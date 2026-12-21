@@ -198,7 +198,6 @@ export default function ServiciosPage() {
   }, [user]);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSaving(true);
     const fd = new FormData(e.currentTarget);
     const wantsVerification = fd.get("requestVerification") === "true";
     const credentialTitle = String(fd.get("credentialTitle") || "").trim();
@@ -207,6 +206,24 @@ export default function ServiciosPage() {
     ).trim();
     const referenceName = String(fd.get("referenceName") || "").trim();
     const referenceContact = String(fd.get("referenceContact") || "").trim();
+    const nursing = fd.getAll("trades").some(t => /enfermer/i.test(String(t)));
+    const missingLicense = nursing && !String(fd.get("professionalRegistration") || "").trim();
+    const invalidEvidence = wantsVerification && (
+      (!credentialTitle && !referenceName) ||
+      Boolean(credentialTitle) !== Boolean(credentialInstitution) ||
+      Boolean(referenceName) !== Boolean(referenceContact) ||
+      (nursing && !credentialTitle)
+    );
+    if (missingLicense || invalidEvidence) {
+      await Swal.fire({icon:"warning", title:"Faltan datos", text:missingLicense
+        ? "Para publicar en enfermería, completá tu matrícula profesional."
+        : nursing ? "Completá título e institución. Si agregás una referencia, incluí nombre y contacto."
+        : "Indicá título e institución o nombre y contacto de referencia. Completá ambos campos de cada par que uses."});
+      return;
+    }
+    setSaving(true);
+    let saved = false;
+    try {
     [
       "requestVerification",
       "credentialTitle",
@@ -219,8 +236,9 @@ export default function ServiciosPage() {
       headers: { Authorization: `Bearer ${token}` },
       body: fd,
     });
+    saved = r.ok;
     if (r.ok && wantsVerification) {
-      await fetch(`${API}/services/mine/verification`, {
+      const review = await fetch(`${API}/services/mine/verification`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -241,12 +259,18 @@ export default function ServiciosPage() {
             : [],
         }),
       });
+      if (!review.ok) throw new Error("verification");
     }
-    setSaving(false);
-    if (r.ok) {
-      setFormOpen(false);
-      await load();
-    } else await Swal.fire({ icon:"error", title:"No se pudo guardar", text:(await r.json()).message || "Intentá nuevamente.", confirmButtonColor:"#f97316" });
+    if (!r.ok) throw new Error("profile");
+    } catch {
+      await Swal.fire({icon:"error",title:saved ? "Perfil guardado" : "No se pudo confirmar el guardado",
+        text:saved ? "No pudimos confirmar la solicitud de verificación. Revisá el estado antes de reenviar." : "Revisá tu conexión y los datos del perfil."});
+      return;
+    } finally {
+      setSaving(false);
+    }
+    setFormOpen(false);
+    await load();
   };
   const removeAvatar = async () => {
     const confirmation = await Swal.fire({ icon:"warning", title:"¿Eliminar la foto del perfil?", showCancelButton:true, confirmButtonText:"Eliminar", cancelButtonText:"Cancelar", confirmButtonColor:"#f97316", cancelButtonColor:"#123a5a" });
@@ -424,8 +448,7 @@ export default function ServiciosPage() {
           <div>
             <h2>Profesionales disponibles</h2>
             <p>
-              Los títulos ayudan a sumar confianza, pero no son obligatorios
-              para publicar.
+              Antes de contratar, comprobá las referencias y la matrícula vigente cuando corresponda.
             </p>
           </div>
         </div>
@@ -461,6 +484,7 @@ export default function ServiciosPage() {
                       <BadgeCheck aria-label="Verificado" />
                     )}
                   </div>
+                  <small>{p.verificationStatus === "verified" ? "Perfil verificado" : p.verificationStatus === "pending" ? "En revisión" : "Sin verificar"}{p.serviceArea === "care" && " · Confirmá las credenciales"}</small>
                   <p className="provider-headline">
                     {p.headline || p.trades.join(" · ")}
                   </p>
@@ -846,7 +870,7 @@ export default function ServiciosPage() {
                   </label>
                 </div>
                 <label>
-                  Matrícula profesional (privada hasta verificar)
+                  Matrícula profesional (obligatoria para enfermería)
                   <input
                     name="professionalRegistration"
                     defaultValue={mine?.professionalRegistration}
@@ -887,8 +911,7 @@ export default function ServiciosPage() {
                   <ShieldCheck size={18} /> Verificación de experiencia
                 </legend>
                 <p>
-                  Opcional. Rosario Market revisará la información antes de
-                  mostrar la insignia.
+                  Con autorización de la referencia, completá sus datos o indicá tu formación. Para verificar enfermería incluí título e institución. No compartas información de pacientes.
                 </p>
                 <div className="form-two">
                   <label>

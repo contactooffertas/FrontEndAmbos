@@ -91,12 +91,16 @@ export default function ServiceDetail() {
               </span>
               {p.verificationStatus === "verified" && (
                 <span>
-                  <ShieldCheck /> Identidad y experiencia verificadas
+                  <ShieldCheck /> Perfil verificado por Rosario Market
                 </span>
               )}
             </div>
           </div>
           <aside className="contact-box">
+            <p style={{padding:12,background:"#fff4dc",color:"#583904",borderRadius:10}}>
+              <strong>{p.verificationStatus === "verified" ? "Perfil verificado" : p.verificationStatus === "pending" ? "Perfil en revisión" : "Perfil sin verificar"}</strong>
+              {p.serviceArea === "care" ? ". Antes de contratar, pedí referencias y consultá la matrícula en el registro profesional cuando corresponda. La insignia no acredita habilitación sanitaria." : ". Confirmá referencias y habilitaciones antes de contratar."}
+            </p>
             <div className="contact-box-title">
               <b>Contactar a {p.displayName}</b>
               <span>Consultá disponibilidad y condiciones directamente.</span>
