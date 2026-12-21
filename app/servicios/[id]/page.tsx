@@ -1,4 +1,5 @@
 "use client";
+import { LicenseLabel } from "../License";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -97,6 +98,7 @@ export default function ServiceDetail() {
             </div>
           </div>
           <aside className="contact-box">
+            <LicenseLabel profile={p}/>
             <p style={{padding:12,background:"#fff4dc",color:"#583904",borderRadius:10}}>
               <strong>{p.verificationStatus === "verified" ? "Perfil verificado" : p.verificationStatus === "pending" ? "Perfil en revisión" : "Perfil sin verificar"}</strong>
               {p.serviceArea === "care" ? ". Antes de contratar, pedí referencias y consultá la matrícula en el registro profesional cuando corresponda. La insignia no acredita habilitación sanitaria." : ". Confirmá referencias y habilitaciones antes de contratar."}

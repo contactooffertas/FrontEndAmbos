@@ -1,4 +1,5 @@
 "use client";
+import { LicenseLabel, LicenseAdmin, compressProof, type License } from "./License";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import MainLayout from "../componentes/MainLayout";
@@ -70,7 +71,7 @@ const RELATED_BUSINESS_SEARCH: Record<string, string> = {
   "Cuidado de pacientes": "farmacia ortopedia insumos medicos",
 };
 
-type Provider = {
+type Provider = License & {
   _id: string;
   displayName: string;
   avatar?: string;
@@ -184,6 +185,7 @@ export default function ServiciosPage() {
     const r = await fetch(`${API}/services/mine`, {
       headers: { Authorization: `Bearer ${token}` },
     });
+    if (!r.ok) {await Swal.fire({icon:"error",title:"No se pudo cargar tu perfil"});return;}
     const current = (await r.json()) || {};
     setMine(current);
     setProfileArea(current.serviceArea || "technical");
@@ -207,21 +209,37 @@ export default function ServiciosPage() {
     const referenceName = String(fd.get("referenceName") || "").trim();
     const referenceContact = String(fd.get("referenceContact") || "").trim();
     const nursing = fd.getAll("trades").some(t => /enfermer/i.test(String(t)));
-    const missingLicense = nursing && !String(fd.get("professionalRegistration") || "").trim();
+    const number = String(fd.get("professionalRegistration") || "").trim();
+    const publish = fd.get("publishLicense") === "yes";
+    const photo = fd.get("proofPhoto");
+    fd.delete("proofPhoto");
+    const chosen = fd.getAll("trades").map(x=>String(x).trim()).filter(Boolean);
+    const specialty = chosen.length===1 ? chosen[0] : String(fd.get("licenseTrade")||"").trim();
+    const matched = chosen.find(x=>x.toLowerCase()===specialty.toLowerCase());
+    if ((publish && (!/\d/.test(number) || !matched || (nursing && !/enfermer/i.test(matched)))) ||
+        (!publish && ((photo instanceof File && photo.size) || nursing || (number && (mine?.publicLicense || number!==mine?.professionalRegistration))))) {
+      await Swal.fire({icon:"warning",title:"Revisá la matrícula",text:"Para declarar una matrícula, ingresá su número y autorizá su publicación. Si elegiste varios oficios, indicá a cuál corresponde. En enfermería es obligatoria. Para otros oficios podés dejar los campos vacíos y no adjuntar foto."});
+      return;
+    }
+    fd.set("publishLicense",publish?"yes":"no");
+    fd.set("licenseTrade",matched||"");
+
     const invalidEvidence = wantsVerification && (
       (!credentialTitle && !referenceName) ||
       Boolean(credentialTitle) !== Boolean(credentialInstitution) ||
       Boolean(referenceName) !== Boolean(referenceContact) ||
       (nursing && !credentialTitle)
     );
-    if (missingLicense || invalidEvidence) {
-      await Swal.fire({icon:"warning", title:"Faltan datos", text:missingLicense
-        ? "Para publicar en enfermería, completá tu matrícula profesional."
-        : nursing ? "Completá título e institución. Si agregás una referencia, incluí nombre y contacto."
+    if (invalidEvidence) {
+      await Swal.fire({icon:"warning", title:"Faltan datos", text:nursing ? "Completá título e institución. Si agregás una referencia, incluí nombre y contacto."
         : "Indicá título e institución o nombre y contacto de referencia. Completá ambos campos de cada par que uses."});
       return;
     }
     setSaving(true);
+    if (photo instanceof File && photo.size) {
+      try { fd.set("licenseProof",await compressProof(photo)); }
+      catch {setSaving(false);await Swal.fire({icon:"warning",title:"Revisá la foto",text:"Elegí una imagen JPG, PNG o WebP de hasta 10 MB y recortá el comprobante."});return;}
+    }
     let saved = false;
     try {
     [
@@ -329,6 +347,7 @@ export default function ServiciosPage() {
             <p className="provider-account-note">Los servicios se publican desde una cuenta común independiente del negocio.</p>
           )}
         </section>
+        {user?.role==="admin" && token && <LicenseAdmin api={API} token={token}/>}
         <section className="service-sections">
           <button
             className={!area ? "active" : ""}
@@ -485,6 +504,7 @@ export default function ServiciosPage() {
                     )}
                   </div>
                   <small>{p.verificationStatus === "verified" ? "Perfil verificado" : p.verificationStatus === "pending" ? "En revisión" : "Sin verificar"}{p.serviceArea === "care" && " · Confirmá las credenciales"}</small>
+                  <LicenseLabel profile={p}/>
                   <p className="provider-headline">
                     {p.headline || p.trades.join(" · ")}
                   </p>
@@ -709,6 +729,24 @@ export default function ServiciosPage() {
                   />
                 </label>
               </fieldset>
+              <fieldset className="verification-box">
+                <legend>Matrícula profesional</legend>
+                <p>Obligatoria para enfermería. En otros oficios podés crear un perfil sin matrícula. Esto no habilita a realizar trabajos que exijan una credencial.</p>
+                {mine?.licenseStatus==="rejected" && <p>La matrícula no fue aprobada. Revisá los datos antes de volver a enviarla.</p>}
+                <label>Número de matrícula
+                  <input name="professionalRegistration" maxLength={80} defaultValue={mine?.professionalRegistration||""} placeholder="Número y jurisdicción"/>
+                </label>
+                <label>Oficio de la matrícula (si seleccionaste varios)
+                  <input name="licenseTrade" list="license-trades" maxLength={90} defaultValue={mine?.licenseTrade||""} placeholder="Ej. Electricista"/>
+                  <datalist id="license-trades">{[...CARE,...TRADES].map(t=><option key={t} value={t}/>)}</datalist>
+                </label>
+                <label>Foto del comprobante (opcional)
+                  <input name="proofPhoto" type="file" accept="image/jpeg,image/png,image/webp"/>
+                </label>
+                <p>Mostrá solo nombre, matrícula, entidad y vigencia. Tapá DNI, domicilio, firmas y códigos. Solo administración puede consultar la foto y se elimina al aprobar o rechazar la solicitud.</p>
+                <label className="check"><input type="checkbox" name="publishLicense" value="yes" defaultChecked={!!mine?.publicLicense}/> Autorizo a publicar el número y el oficio, y a enviar el comprobante para revisión si lo adjunto.</label>
+                <p>Para publicar sin matrícula dejá los campos vacíos y la casilla sin marcar. La revisión de la matrícula es independiente de las referencias.</p>
+              </fieldset>
               <div className="form-section-title">
                 <span>2</span>
                 <div>
@@ -869,13 +907,6 @@ export default function ServiciosPage() {
                     Turno nocturno
                   </label>
                 </div>
-                <label>
-                  Matrícula profesional (obligatoria para enfermería)
-                  <input
-                    name="professionalRegistration"
-                    defaultValue={mine?.professionalRegistration}
-                  />
-                </label>
               </fieldset>
               <div className="check-row">
                 <label className="check">
