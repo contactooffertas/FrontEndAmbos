@@ -40,69 +40,69 @@ interface Props {
 // ── Contenido real de rosariomarket.com.ar ──────────────────────────────────────────
 const defaultSecciones: Seccion[] = [
   {
-    titulo: "Bienvenida",
+    titulo: "Alcance de estas condiciones",
     contenido:
-      "¡Bienvenido a la comunidad de rosariomarket.com.ar! Para que todos estemos seguros y las cosas fluyan bien, acá te explicamos clarito cómo funcionamos. Leé con calma, porque al usarnos aceptás todo esto.",
+      "Estas condiciones regulan el uso de Rosario Market por parte de quienes buscan, publican o contratan productos y servicios. Se aplican tanto a las cuentas personales como a las comerciales.",
   },
   {
-    titulo: "¿Qué somos?",
+    titulo: "Función de Rosario Market",
     contenido:
-      "Somos una cartelera digital simple y efectiva. Conectamos a vendedores con compradores que están cerca, en tu zona. Nada más: publicás, ofrecés y contactás. Nosotros solo ponemos el puente.",
+      "Rosario Market permite consultar ofertas, localizar comercios y profesionales cercanos y comunicarse con ellos. La plataforma facilita el contacto. Cada vendedor o prestador ofrece sus productos o servicios en su propio nombre.",
   },
   {
-    titulo: "El trato es 100% entre vos y el otro",
+    titulo: "Acuerdos entre compradores y vendedores",
     contenido:
-      "La compra, el pago, la entrega y cualquier arreglo se hace directo entre vendedor y comprador (por chat de la web, WhatsApp o como quieran). rosariomarket.com.ar NO toca un peso de las ventas, NO verifica productos, NO se hace responsable por el estado, calidad, origen o entrega de lo que se vende. Si algo sale mal (daños, retrasos, mentiras), es problema tuyo y del otro. Nosotros no intervenimos ni respondemos por eso. Usá tu criterio y protegéte siempre.",
+      "Las partes acuerdan directamente el precio, la forma de pago, los plazos y la entrega o prestación del servicio. Rosario Market no recibe el dinero de las ventas ni verifica el estado, la calidad o el origen de los productos. Antes de confirmar una operación, recomendamos dejar por escrito las condiciones acordadas.",
   },
   {
-    titulo: "Pagos y comisiones",
+    titulo: "Suscripciones y publicaciones destacadas",
     contenido:
-      "Nosotros solo cobramos la suscripción mensual a locales y el servicio de \"Destacados\" para que tus avisos brillen más. Cero comisiones por ventas. Punto final. No hay sorpresas ni cobros escondidos.",
+      "Rosario Market cobra a los comercios por la suscripción mensual y por el servicio de publicaciones destacadas. Este último permite dar mayor visibilidad a un anuncio. La plataforma no cobra comisiones por las ventas.",
   },
   {
-    titulo: "Cero tolerancia al despelote",
+    titulo: "Normas de conducta y contenido prohibido",
     contenido:
-      "Si te portás mal, estafás, subís cosas ilegales (drogas, armas, robados, piratería, lo que sea prohibido por ley), acosás, spameás o violás estas reglas, borramos tu cuenta al toque, para siempre, sin aviso ni reclamo. Podemos reportarte a autoridades si es grave. Vos asumís toda la responsabilidad legal por lo que subís o hacés.",
+      "Se prohíben el fraude, el acoso, el envío de mensajes no solicitados y la publicación de ofertas ilegales. Esto incluye artículos robados, copias no autorizadas, armas y drogas ilícitas. Ante un incumplimiento, Rosario Market podrá eliminar la cuenta de forma definitiva y sin aviso previo. En casos graves, podrá informar a las autoridades competentes.",
   },
   {
-    titulo: "Devoluciones y reclamos",
+    titulo: "Cancelaciones, devoluciones y reclamos",
     contenido:
-      "Si recibís algo que no te gusta o no llega, arreglalo directo con el vendedor según lo que pactaron. Nosotros solo facilitamos un botón para marcar la orden como \"Anulada\" (sin garantía de nada). No mediamos ni resolvemos disputas. Si hay problemas, es entre ustedes.",
+      "Si un pedido no llega, presenta defectos o difiere de la oferta, el comprador debe comunicarse con el vendedor. Conviene conservar el anuncio, los mensajes y el comprobante de pago. Marcar una orden como anulada solo modifica su estado en la plataforma. Esa acción no genera un reembolso automático. Rosario Market no resuelve las disputas entre las partes.",
   },
   {
-    titulo: "Protección de datos y uso",
+    titulo: "Datos personales y privacidad",
     contenido:
-      "Respetamos tu info básica (nombre, zona, contacto), pero no la vendemos ni compartimos sin tu OK. Usala con cuidado. No subas fotos o datos sensibles. Podemos usar tus avisos anónimamente para mejorar el sitio.",
+      "Rosario Market utiliza datos como el nombre, la zona y los medios de contacto para prestar el servicio. No vende ni comparte datos personales sin autorización. Puede utilizar información anonimizada de los anuncios para mejorar la plataforma. Evite publicar datos sensibles o imágenes que revelen información privada.",
   },
   {
-    titulo: "Limitación de responsabilidad — Responsabilidad máxima: $0",
+    titulo: "Alcance de la responsabilidad de Rosario Market",
     contenido:
-      "rosariomarket.com.ar es exclusivamente un intermediario tecnológico que facilita el contacto entre usuarios. En ningún caso rosariomarket.com.ar, sus fundadores, empleados, representantes o socios serán responsables por daños directos, indirectos, incidentales, especiales, consecuentes o punitivos de ningún tipo — incluyendo pero no limitado a: pérdida de dinero, bienes, datos, ganancias esperadas, daño moral o cualquier otro perjuicio — que surjan del uso o imposibilidad de uso de la plataforma, o de transacciones entre usuarios. La responsabilidad máxima de rosariomarket.com.ar frente a cualquier usuario, en cualquier circunstancia y por cualquier concepto, es de CERO PESOS ($0 ARS). Esta limitación aplica incluso si rosariomarket.com.ar fue advertido de la posibilidad de dichos daños.",
+      "En la medida permitida por la legislación aplicable, Rosario Market, sus fundadores, empleados, representantes y socios excluyen su responsabilidad por daños directos o indirectos derivados del uso de la plataforma, de su falta de disponibilidad o de operaciones entre usuarios. Esto incluye pérdidas de dinero, bienes, datos o ingresos y daños morales. El límite de responsabilidad previsto es de $0 (cero pesos argentinos). Este límite no restringe los derechos irrenunciables que reconoce la ley.",
   },
   {
-    titulo: "Operaciones fuera de la plataforma — Responsabilidad nula",
+    titulo: "Operaciones por canales externos",
     contenido:
-      "rosariomarket.com.ar no tiene ningún tipo de responsabilidad civil, comercial ni penal sobre transacciones, pagos, acuerdos, entregas o cualquier tipo de operación que se realice fuera de los canales oficiales de la plataforma (por ejemplo: pagos por transferencia bancaria, Mercado Pago, efectivo, WhatsApp u otras aplicaciones externas). Si un usuario acuerda o paga fuera de rosariomarket.com.ar y sufre un perjuicio, la responsabilidad recae exclusiva y totalmente sobre las partes involucradas en dicha operación. El hecho de que el contacto inicial haya ocurrido dentro de la plataforma no genera ninguna responsabilidad sobre rosariomarket.com.ar respecto del resultado de esa transacción.",
+      "Cuando las partes utilizan WhatsApp, transferencias bancarias, efectivo u otros medios externos, gestionan directamente los pagos y las entregas. Rosario Market no controla esos canales ni garantiza el resultado de la operación. El contacto inicial a través de la plataforma no implica que Rosario Market asuma las obligaciones de las partes.",
   },
   {
-    titulo: "Responsabilidad exclusiva del usuario por sus actos",
+    titulo: "Responsabilidad de cada usuario",
     contenido:
-      "Cada usuario es el único y exclusivo responsable de todo lo que publica, ofrece, vende, compra, acuerda o comunica dentro y fuera de la plataforma. rosariomarket.com.ar no verifica la identidad, solvencia, honestidad ni legalidad de los usuarios ni de los productos y servicios publicados. Al aceptar estos términos, el usuario reconoce que actúa bajo su propio riesgo y libera a rosariomarket.com.ar de toda responsabilidad derivada de sus acciones o de las acciones de terceros.",
+      "Cada usuario responde por la información que publica, los mensajes que envía y los compromisos que asume. La publicación de un perfil no garantiza la identidad, la solvencia ni la conducta de su titular. Antes de contratar un servicio, recomendamos consultar referencias y comprobar la matrícula profesional cuando corresponda.",
   },
   {
-    titulo: "Indemnidad — El usuario nos deja a salvo",
+    titulo: "Reclamos de terceros",
     contenido:
-      "Al usar rosariomarket.com.ar, el usuario acepta indemnizar, defender y mantener indemne a rosariomarket.com.ar y a sus representantes frente a cualquier reclamo, demanda, pérdida, gasto (incluyendo honorarios legales) o daño que surja de: (a) su uso de la plataforma; (b) su incumplimiento de estos términos; (c) cualquier operación o conducta suya dentro o fuera de la plataforma; (d) cualquier infracción a derechos de terceros. Esto significa que si alguien nos demanda por algo que vos hiciste, vos asumís los costos.",
+      "Si la conducta de un usuario genera un reclamo contra Rosario Market o sus representantes, el usuario deberá asumir su defensa y cubrir los daños y gastos que le correspondan, incluidos los honorarios legales. Esta obligación comprende los reclamos derivados del uso de la plataforma, del incumplimiento de estas condiciones, de las operaciones del usuario o de la vulneración de derechos de terceros.",
   },
   {
-    titulo: "Aceptación expresa de estos términos como condición de uso",
+    titulo: "Aceptación de las condiciones",
     contenido:
-      "El uso de la plataforma, el registro de una cuenta o la publicación de cualquier contenido implica la aceptación plena, voluntaria e informada de todos estos términos y condiciones. Esta aceptación tiene el mismo valor legal que una firma manuscrita. Si no estás de acuerdo con alguno de estos términos, debés dejar de usar la plataforma de inmediato. La aceptación queda registrada con fecha, hora y datos del dispositivo al momento del registro.",
+      "El registro, la publicación de contenido y el uso de Rosario Market implican la aceptación de estas condiciones. Al registrarse, el usuario confirma su aceptación de forma expresa. La plataforma registra la fecha, la hora y los datos del dispositivo. Quienes no estén de acuerdo deberán abstenerse de utilizar el servicio.",
   },
   {
-    titulo: "Actualizaciones flexibles",
+    titulo: "Actualizaciones",
     contenido:
-      "Para que la plataforma siga mejorando, podemos actualizar estos términos cuando sea necesario. Te avisaremos por mail o en la web para que estés al tanto. Si seguís usando rosariomarket.com.ar después de los cambios, significa que los aceptás.",
+      "Rosario Market podrá actualizar estas condiciones. Los cambios se comunicarán por correo electrónico o mediante un aviso en el sitio. El uso continuado de la plataforma después de la comunicación implica la aceptación de los cambios.",
   },
 ];
 
@@ -122,7 +122,7 @@ export default function Terminos({ onAccept }: Props) {
   } | null>(null);
 
   const [datos, setDatos] = useState<TerminosData>({
-    fechaActualizacion: new Date().toISOString(),
+    fechaActualizacion: "2026-12-21T12:00:00-03:00",
     secciones: defaultSecciones,
   });
   const [edicion, setEdicion] = useState<TerminosData>(datos);
@@ -228,7 +228,7 @@ export default function Terminos({ onAccept }: Props) {
     return (
       <div className="tyc-loading">
         <RefreshCw size={32} className="tyc-spin" />
-        <p>Cargando términos...</p>
+        <p>Cargando términos…</p>
       </div>
     );
   }
@@ -243,7 +243,7 @@ export default function Terminos({ onAccept }: Props) {
           <FileText size={26} />
         </div>
         <div className="tyc-header-text">
-          <h1>Términos y Condiciones</h1>
+          <h1>Términos y condiciones</h1>
           <span className="tyc-fecha">
             <Clock size={13} />
             Última actualización: {fechaFormateada}
@@ -305,9 +305,7 @@ export default function Terminos({ onAccept }: Props) {
         {/* Intro visible siempre */}
         <div className="tyc-intro">
           <p>
-            Leé nuestros términos antes de usar la plataforma. Al registrarte o
-            continuar usando <strong>rosariomarket.com.ar</strong>, aceptás todo lo
-            que figura acá abajo.
+            Consulte las condiciones de uso de <strong>Rosario Market</strong> antes de registrarse, publicar una oferta o contratar un servicio. Seleccione un apartado para leerlo.
           </p>
         </div>
 
@@ -351,6 +349,8 @@ export default function Terminos({ onAccept }: Props) {
               <div key={idx} className="tyc-seccion">
                 <button
                   className="tyc-seccion-header"
+                  type="button"
+                  aria-expanded={abiertas.includes(idx)}
                   onClick={() => toggleSeccion(idx)}
                 >
                   <span className="tyc-seccion-titulo">{sec.titulo}</span>
@@ -383,11 +383,7 @@ export default function Terminos({ onAccept }: Props) {
                 {aceptado && <CheckCircle2 size={13} />}
               </span>
               <span className="tyc-checkbox-text">
-                Leí y acepto los <strong>Términos y Condiciones</strong> de
-                rosariomarket.com.ar. Entiendo que la plataforma no intermedia
-                transacciones, que no es responsable por operaciones realizadas
-                fuera de la misma, y que su responsabilidad máxima frente a
-                cualquier reclamo es de <strong>$0 (cero pesos)</strong>.
+                Leí y acepto los <strong>Términos y condiciones de Rosario Market</strong>. Entiendo que las partes acuerdan directamente sus operaciones y que el límite de responsabilidad indicado es de <strong>$0 (cero pesos argentinos)</strong>, en la medida permitida por la ley.
               </span>
             </label>
 
@@ -397,8 +393,8 @@ export default function Terminos({ onAccept }: Props) {
               onClick={() => aceptado && onAccept()}
             >
               {aceptado
-                ? <><CheckCircle2 size={17} /> Acepté — Continuar Registro</>
-                : <><AlertTriangle size={17} /> Debés aceptar los términos</>}
+                ? <><CheckCircle2 size={17} /> Continuar con el registro</>
+                : <><AlertTriangle size={17} /> Acepte las condiciones para continuar</>}
             </button>
           </div>
         )}
