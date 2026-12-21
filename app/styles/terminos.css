@@ -1,14 +1,14 @@
 /* =============================================
    TÉRMINOS Y CONDICIONES
-   Brand: #2563eb  |  Texto negro legible
-   Mobile-first — max 480px → 600px tablet
+   Brand: #9a3412  |  Texto negro legible
+   Mobile-first — max 480px → 760px tablet
    ============================================= */
 
-:root {
-  --brand:        #2563eb;
-  --brand-dark:   #1d4ed8;
-  --brand-light:  #eff6ff;
-  --brand-border: #bfdbfe;
+.tyc-wrapper, .tyc-loading {
+  --brand:        #9a3412;
+  --brand-dark:   #7c2d12;
+  --brand-light:  #fff7ed;
+  --brand-border: #fed7aa;
   --text:         #111827;
   --text-muted:   #6b7280;
   --text-light:   #9ca3af;
@@ -20,8 +20,8 @@
   --success-light:#f0fdf4;
   --radius:       12px;
   --radius-sm:    8px;
-  --shadow:       0 2px 12px rgba(37, 99, 235, 0.08);
-  --shadow-lg:    0 8px 32px rgba(37, 99, 235, 0.16);
+  --shadow:       0 2px 12px rgba(24, 24, 27, 0.08);
+  --shadow-lg:    0 8px 32px rgba(24, 24, 27, 0.16);
 }
 
 /* ─── Reset mínimo ──────────────────────────────────────────────────────────── */
@@ -36,7 +36,7 @@
   font-family: -apple-system, "Segoe UI", Arial, sans-serif;
   background:  var(--bg);
   min-height:  100vh;
-  max-width:   480px;
+  max-width:   100%;
   margin:      0 auto;
   color:       var(--text);
   padding-bottom: 48px;
@@ -63,7 +63,8 @@
 
 /* ─── Header sticky ─────────────────────────────────────────────────────────── */
 .tyc-header {
-  background:  var(--brand);
+  background:  #18181b;
+  border-bottom: 3px solid #f97316;
   color:       #fff;
   padding:     20px 16px 18px;
   display:     flex;
@@ -77,7 +78,8 @@
 
 .tyc-header-icon {
   flex-shrink:     0;
-  background:      rgba(255, 255, 255, 0.18);
+  background:      #f97316;
+  color:           #18181b;
   border-radius:   10px;
   padding:         8px;
   display:         flex;
@@ -164,7 +166,7 @@
 
 /* ─── Barra admin ───────────────────────────────────────────────────────────── */
 .tyc-admin-bar {
-  background:      #1e3a8a;
+  background:      #18181b;
   padding:         10px 16px;
   display:         flex;
   align-items:     center;
@@ -177,7 +179,7 @@
   display:        flex;
   align-items:    center;
   gap:            5px;
-  color:          #bfdbfe;
+  color:          #fed7aa;
   font-size:      11px;
   font-weight:    700;
   text-transform: uppercase;
@@ -208,7 +210,7 @@
 .tyc-btn-guardar:active,
 .tyc-btn-cancelar:active { transform: scale(0.96); }
 
-.tyc-btn-agregar  { background: #dbeafe; color: var(--brand-dark); }
+.tyc-btn-agregar  { background: #ffedd5; color: var(--brand-dark); }
 .tyc-btn-guardar  { background: #22c55e; color: #fff; }
 .tyc-btn-guardar:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
 .tyc-btn-cancelar { background: rgba(255, 255, 255, 0.14); color: #fff; }
@@ -252,7 +254,7 @@
   transition:    box-shadow 0.2s;
 }
 .tyc-seccion:hover {
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.10);
+  box-shadow: 0 2px 8px rgba(24, 24, 27, 0.10);
 }
 
 /* Botón título de sección */
@@ -301,7 +303,7 @@
 /* ─── Edición inline (admin) ────────────────────────────────────────────────── */
 .tyc-seccion-edit {
   padding:    14px;
-  background: #f8faff;
+  background: #fffaf5;
 }
 
 .tyc-edit-header {
@@ -350,7 +352,7 @@
 .tyc-input-titulo:focus,
 .tyc-textarea-contenido:focus {
   border-color: var(--brand);
-  box-shadow:   0 0 0 3px rgba(37, 99, 235, 0.10);
+  box-shadow:   0 0 0 3px rgba(24, 24, 27, 0.10);
 }
 
 .tyc-input-titulo {
@@ -436,15 +438,15 @@
   background: var(--brand);
   color:      #fff;
   cursor:     pointer;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.30);
+  box-shadow: 0 4px 14px rgba(24, 24, 27, 0.30);
 }
 .tyc-btn-continuar--active:hover  { background: var(--brand-dark); }
 .tyc-btn-continuar--active:active { transform: scale(0.98); }
 
 /* ─── Tablet / desktop ──────────────────────────────────────────────────────── */
-@media (min-width: 600px) {
+@media (min-width: 760px) {
   .tyc-wrapper {
-    max-width:     600px;
+    max-width:     760px;
     margin:        32px auto;
     border-radius: var(--radius);
     box-shadow:    var(--shadow-lg);
@@ -464,3 +466,7 @@
   .tyc-accept-area { padding: 22px 20px; margin-top: 4px; margin-bottom: 20px; }
   .tyc-btn-continuar { font-size: 16px; padding: 15px; }
 }
+.tyc-seccion-header[aria-expanded="true"] { background: #fff7ed; box-shadow: inset 4px 0 #f97316; }
+.tyc-seccion-header:focus-visible { outline: 2px solid #9a3412; outline-offset: -3px; }
+.tyc-seccion-header svg { flex-shrink: 0; color: #c2410c; }
+.tyc-seccion-contenido p { font-size: 1rem; line-height: 1.65; }
