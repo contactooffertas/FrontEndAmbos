@@ -77,7 +77,7 @@ const defaultSecciones: Seccion[] = [
   {
     titulo: "Alcance de la responsabilidad de Rosario Market",
     contenido:
-      "En la medida permitida por la legislación aplicable, Rosario Market, sus fundadores, empleados, representantes y socios excluyen su responsabilidad por daños directos o indirectos derivados del uso de la plataforma, de su falta de disponibilidad o de operaciones entre usuarios. Esto incluye pérdidas de dinero, bienes, datos o ingresos y daños morales. El límite de responsabilidad previsto es de $0 (cero pesos argentinos). Este límite no restringe los derechos irrenunciables que reconoce la ley.",
+      "Rosario Market facilita el contacto entre usuarios, comercios y prestadores de servicios. Las partes acuerdan directamente las condiciones comerciales, los pagos, las entregas y la prestación de los servicios. Rosario Market no garantiza que terceros cumplan sus obligaciones. La plataforma conserva las responsabilidades que le corresponden según la legislación vigente. Estas condiciones no limitan los derechos irrenunciables de los consumidores.",
   },
   {
     titulo: "Operaciones por canales externos",
@@ -383,7 +383,7 @@ export default function Terminos({ onAccept }: Props) {
                 {aceptado && <CheckCircle2 size={13} />}
               </span>
               <span className="tyc-checkbox-text">
-                Leí y acepto los <strong>Términos y condiciones de Rosario Market</strong>. Entiendo que las partes acuerdan directamente sus operaciones y que el límite de responsabilidad indicado es de <strong>$0 (cero pesos argentinos)</strong>, en la medida permitida por la ley.
+                Leí y acepto los <strong>Términos y condiciones de Rosario Market</strong>. Entiendo que las partes acuerdan directamente las condiciones de cada operación.
               </span>
             </label>
 

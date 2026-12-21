@@ -287,13 +287,11 @@ export default function RegisterPage() {
                   href="/terminos"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: "#2563eb", fontWeight: 700, textDecoration: "underline" }}
+                  style={{ color: "#9a3412", fontWeight: 700, textDecoration: "underline" }}
                 >
                   Términos y Condiciones
                 </Link>
-                {" "}de Offertas.com.ar. Entiendo que la plataforma no intermedia
-                transacciones y que su responsabilidad máxima es de{" "}
-                <strong style={{ color: "#2563eb" }}>ARS 0</strong>.
+                {" "}de Rosario Market.
               </span>
             </label>
           </div>
