@@ -1,5 +1,5 @@
 'use client';
-// app/admin/page.tsx
+import { LicenseAdmin } from "../servicios/License";
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -784,6 +784,7 @@ export default function AdminPage() {
           ))}
         </div>
 
+        <LicenseAdmin api={API} token={getToken() || ""} panel />
         {tab === 'funnel' && <AdminFunnel />}
         {tab === 'search-dictionary' && <AdminSearchDictionary />}
 
