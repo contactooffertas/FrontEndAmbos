@@ -20,8 +20,7 @@ export default function Footer() {
           </div>
           <p>
             La plataforma donde encontrás las mejores ofertas de negocios
-            cercanos a vos. Ofertas reales, negocios verificados, entrega
-            rápida.
+            cercanos a vos. Consultá precio y entrega con cada negocio.
           </p>
         {/* Contenedor principal de los íconos sociales del footer */}
 <div className="footer-social">
@@ -90,9 +89,9 @@ export default function Footer() {
             reservados.
           </p>
           <div className="footer-bottom-links">
-            <Link href="#">Privacidad</Link>
+            <Link href="/privacidad">Privacidad</Link>
             <Link href="/terminos">Términos</Link>
-            <Link href="#">Cookies</Link>
+            <Link href="/cookies">Cookies</Link>
           </div>
         </div>
       </div>
