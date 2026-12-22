@@ -1,4 +1,5 @@
 "use client";
+import { publicRead } from "./publicRead";
 import { LicenseLabel, LicenseAdmin, compressProof, type License } from "./License";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -156,22 +157,28 @@ export default function ServiciosPage() {
     );
   };
 
+  const activeSearch = useRef<AbortController | null>(null);
+  const [loadError,setLoadError] = useState(false);
   const load = async () => {
+    activeSearch.current?.abort();
+    const request = new AbortController();
+    activeSearch.current = request;
     setLoading(true);
+    setLoadError(false);
     try {
-      const r = await fetch(
-        `${API}/services?${new URLSearchParams({ q, trade, zone, area, gender, minRating })}`,
-        { cache: "no-store" },
-      );
-      const d = await r.json();
-      setProfiles(d.profiles || []);
+      const d = await publicRead(new URLSearchParams({q,trade,zone,area,gender,minRating}),request.signal);
+      if (request.signal.aborted) return;
+      setProfiles(d.profiles);
       void loadRelatedBusinesses();
+    } catch {
+      if (!request.signal.aborted) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (!request.signal.aborted) setLoading(false);
     }
   };
   useEffect(() => {
     void load();
+    return () => activeSearch.current?.abort();
   }, [trade, area, gender, minRating]);
   const openForm = async () => {
     if (!token) {
@@ -183,9 +190,10 @@ export default function ServiciosPage() {
       return;
     }
     const r = await fetch(`${API}/services/mine`, {
+      signal: AbortSignal.timeout(12000),
       headers: { Authorization: `Bearer ${token}` },
-    });
-    if (!r.ok) {await Swal.fire({icon:"error",title:"No se pudo cargar tu perfil"});return;}
+    }).catch(()=>null);
+    if (!r?.ok) {await Swal.fire({icon:"error",title:"No se pudo cargar tu perfil"});return;}
     const current = (await r.json()) || {};
     setMine(current);
     setProfileArea(current.serviceArea || "technical");
@@ -241,6 +249,8 @@ export default function ServiciosPage() {
       catch {setSaving(false);await Swal.fire({icon:"warning",title:"Revisá la foto",text:"Elegí una imagen JPG, PNG o WebP de hasta 10 MB y recortá el comprobante."});return;}
     }
     let saved = false;
+    let created = false;
+    let mailAccepted = false;
     try {
     [
       "requestVerification",
@@ -255,6 +265,12 @@ export default function ServiciosPage() {
       body: fd,
     });
     saved = r.ok;
+    if (saved) {
+      const profile = await r.json();
+      created = profile.profileCreated === true;
+      mailAccepted = profile.registrationEmail === "accepted";
+      setMine(profile);
+    }
     if (r.ok && wantsVerification) {
       const review = await fetch(`${API}/services/mine/verification`, {
         method: "POST",
@@ -288,6 +304,13 @@ export default function ServiciosPage() {
       setSaving(false);
     }
     setFormOpen(false);
+    if (created) {
+      await Swal.fire({icon:"success",title:"Tu perfil profesional se creó correctamente",
+        text:mailAccepted?"Te enviamos un correo con el enlace a tu panel.":"Tu perfil quedó guardado. No pudimos confirmar el envío del correo.",
+        timer:2600,confirmButtonText:"Ir a mi panel",confirmButtonColor:"#9a3412"});
+      window.location.replace("/profile?panel=servicios");
+      return;
+    }
     await load();
   };
   const removeAvatar = async () => {
@@ -473,6 +496,11 @@ export default function ServiciosPage() {
         </div>
         {loading ? (
           <div className="services-empty">Cargando profesionales…</div>
+        ) : loadError ? (
+          <div className="services-empty" role="alert">
+            <p>No pudimos cargar los profesionales. Conservamos tus filtros.</p>
+            <button type="button" className="provider-cta" onClick={()=>void load()}>Reintentar</button>
+          </div>
         ) : profiles.length === 0 ? (
           <div className="services-empty">
             <Wrench />

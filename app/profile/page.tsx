@@ -344,7 +344,12 @@ export default function ProfilePage() {
   const [affiliateBadge,       setAffiliateBadge]       = useState(0);
   const [affiliateBuyerHasNew, setAffiliateBuyerHasNew] = useState(false);
 
-  useEffect(() => { if (!loading && !user) router.push("/login"); }, [user, loading, router]);
+  useEffect(() => { if (!loading && !user) {
+    if (new URLSearchParams(window.location.search).get("panel") === "servicios") {
+      localStorage.setItem("post_login_redirect","/profile?panel=servicios");
+    }
+    router.push("/login");
+  } }, [user, loading, router]);
   useEffect(() => { if (user) { setProfileName(user.name); setProfileEmail(user.email); } }, [user?.id]);
 
   useEffect(() => {

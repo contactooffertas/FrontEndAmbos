@@ -1,4 +1,5 @@
 "use client";
+import { publicRead } from "../publicRead";
 import { LicenseLabel } from "../License";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -24,15 +25,25 @@ export default function ServiceDetail() {
   const [data, setData] = useState<any>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
+  const [error,setError] = useState("");
+  const [attempt,retry] = useState(0);
   useEffect(() => {
-    fetch(`${API}/services/${id}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then(setData);
-  }, [id]);
+    const request=new AbortController();
+    setData(null);
+    setError("");
+    publicRead(new URLSearchParams({id:String(id)}),request.signal)
+      .then(result=>{if(!request.signal.aborted)setData(result)})
+      .catch(e=>{if(!request.signal.aborted)setError(e.message==="not-found"?"Este perfil no está disponible.":"No pudimos cargar el perfil.")});
+    return ()=>request.abort();
+  }, [id,attempt]);
   if (!data?.profile)
     return (
       <MainLayout>
-        <div className="services-empty">Cargando perfil…</div>
+        <div className="services-empty" role="status">
+          {error ? <><p>{error}</p>
+            <button className="provider-cta" type="button" onClick={()=>retry(n=>n+1)}>Reintentar</button>
+            <Link href="/servicios">Volver a profesionales</Link></> : "Cargando perfil…"}
+        </div>
       </MainLayout>
     );
   const p = data.profile;
