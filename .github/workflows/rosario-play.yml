@@ -24,7 +24,7 @@ jobs:
       - run: sdkmanager "platforms;android-36"
       - name: Compilar versión de distribución sin firma
         working-directory: android-v2
-        run: gradle :app:bundleRelease --stacktrace
+        run: gradle :app:bundleRelease --stacktrace --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Rosario-Market-4.0.1-unsigned
