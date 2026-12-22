@@ -80,7 +80,7 @@ export default function EliminarUsuarioPage() {
     }
   };
 
-  if (!user) return null;
+  if (!user) return <main style={{padding:24,textAlign:"center"}}><h1>Eliminar mi cuenta de Rosario Market</h1><a style={{textDecoration:"underline"}} href="/terminos#eliminar-cuenta">Ver los pasos e iniciar sesión para solicitar la baja</a></main>;
 
   return (
     <MainLayout>
@@ -110,7 +110,7 @@ export default function EliminarUsuarioPage() {
               <h2 className="elimina-title">¿Eliminar tu cuenta?</h2>
               <p className="elimina-subtitle">
                 Esta acción es <strong>permanente e irreversible</strong>.<br />
-                Se eliminarán todos tus datos de nuestros servidores.
+                Se borrarán tu perfil y los datos asociados que se indican abajo. Conservamos un <a style={{textDecoration:"underline"}} href="/terminos#eliminar-cuenta">registro de la baja</a> sin fecha de borrado programada.
               </p>
 
               <ul className="elimina-list">
@@ -186,7 +186,7 @@ export default function EliminarUsuarioPage() {
               </p>
 
               <div className="elimina-warning-box">
-                <p>Esta acción <strong>no se puede deshacer</strong>. Una vez eliminada, todos tus datos desaparecerán de forma permanente.</p>
+                <p>Esta acción <strong>no se puede deshacer</strong>. El registro de la baja se conserva sin fecha de borrado programada.</p>
               </div>
 
               <div className="elimina-actions">
@@ -223,7 +223,7 @@ export default function EliminarUsuarioPage() {
               </div>
               <h2 className="elimina-title">Cuenta eliminada</h2>
               <p className="elimina-subtitle">
-                Tu cuenta y todos tus datos fueron eliminados.<br />
+                Tu cuenta de Rosario Market fue eliminada.<br />
                 Recibirás un correo de confirmación. ¡Hasta pronto!
               </p>
             </div>
