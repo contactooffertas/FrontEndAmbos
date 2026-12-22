@@ -5,8 +5,16 @@ import { createPortal } from "react-dom";
 import { Download, RefreshCw } from "lucide-react";
 import { useTracking } from "../context/TrackingContext";
 
-type AppVersion = { version: string; versionCode: number; apkUrl: string; label?: string };
-const FALLBACK_APK = "/downloads/Rosario-Market-4.0.0.apk";
+type AppVersion = { version: string; versionCode: number; playUrl?: string; label?: string };
+const STORE = "https://play.google.com/store/apps/details?id=com.rosariomarket.app";
+function playLink(value?: string) {
+  if (!value) return STORE;
+  try {
+    const url = new URL(value);
+    if (url.origin === "https://play.google.com" && url.pathname === "/apps/testing/com.rosariomarket.app") return url.href;
+  } catch { /* Si falta un enlace de prueba válido, usar la ficha. */ }
+  return STORE;
+}
 
 function compareVersions(a: string, b: string) {
   const aa = a.split(".").map(n => Number(n) || 0);
@@ -54,7 +62,7 @@ export default function AndroidDownloadButton() {
     fetch("/app-version.json", { cache: "no-store" })
       .then(r => r.ok ? r.json() : Promise.reject())
       .then(setLatest)
-      .catch(() => setLatest({ version: "4.0.0", versionCode: 52, apkUrl: FALLBACK_APK }));
+      .catch(() => setLatest(null));
 
     return () => observer.disconnect();
   }, []);
@@ -69,16 +77,16 @@ export default function AndroidDownloadButton() {
   if (!target || (insideAndroidApp && !hasUpdate)) return null;
 
   const isUpdate = insideAndroidApp && hasUpdate;
-  const href = latest?.apkUrl || FALLBACK_APK;
+  const href = playLink(latest?.playUrl);
 
   return createPortal(
     <a
       id="rosario-market-apk-action"
       href={href}
-      download={isUpdate ? undefined : "Rosario-Market-4.0.0.apk"}
-      aria-label={isUpdate ? "Actualizar Rosario Market" : "Descargar Rosario Market para Android"}
-      title={isUpdate ? `Actualizar a Rosario Market ${latest?.version}` : "Descargar Rosario Market"}
-      onClick={() => track(isUpdate ? "apk_update" : "apk_download", { version: latest?.version || "4.0.0", source: "navbar" })}
+      rel="noopener noreferrer"
+      aria-label={isUpdate ? "Actualizar Rosario Market" : "Descargar Rosario Market en Google Play"}
+      title={isUpdate ? `Actualizar a Rosario Market ${latest?.version}` : "Descargar Rosario Market en Google Play"}
+      onClick={() => track(isUpdate ? "apk_update" : "apk_download", { version: latest?.version || "4.0.0", source: "navbar_google_play" })}
       style={{ order:9999,width:38,height:38,minWidth:38,flex:"0 0 38px",display:"inline-flex",alignItems:"center",justifyContent:"center",background:"rgba(249,115,22,0.08)",border:"1px solid rgba(249,115,22,0.28)",borderRadius:10,color:"#f97316",textDecoration:"none",padding:0,boxSizing:"border-box" }}
     >
       {isUpdate ? <RefreshCw size={18} /> : <Download size={18} />}
