@@ -980,3 +980,12 @@
   .nearby-business-row > img { width:56px; height:56px; border-radius:12px; }
   .nearby-business-go { width:40px; height:40px; border-radius:12px; }
 }
+
+/* Los avisos de profesionales deben quedar encima del formulario móvil. */
+body .swal2-container.rm-professional-dialog {
+  z-index: 100010;
+}
+.service-form .save-provider:disabled {
+  cursor: progress;
+  opacity: .82;
+}
