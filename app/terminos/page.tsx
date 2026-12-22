@@ -302,6 +302,21 @@ export default function Terminos({ onAccept }: Props) {
       {/* ── Body ── */}
       <div className="tyc-body">
 
+        <section id="eliminar-cuenta" style={{background:"#eef7ff",color:"#123a5a",padding:20,borderRadius:16,marginBottom:20,lineHeight:1.55,scrollMarginTop:100}}>
+          <h2 style={{fontSize:21,fontWeight:750}}>Eliminar mi cuenta de Rosario Market</h2>
+          <p>Podés pedir la baja desde este navegador sin instalar la app. La eliminación es permanente.</p>
+          <ol style={{listStyle:"decimal",paddingLeft:22,margin:"12px 0"}}>
+            <li>Usá el botón de abajo e iniciá sesión si hace falta.</li>
+            <li>Revisá los datos que se borrarán y elegí <strong>Continuar</strong>. El motivo es opcional.</li>
+            <li>Tocá <strong>Siguiente</strong>, verificá la cuenta y elegí <strong>Sí, eliminar mi cuenta</strong>.</li>
+          </ol>
+          <a href={user ? "/eliminaUsuario" : "/login"} onClick={() => { if (!user) localStorage.setItem("post_login_redirect", "/eliminaUsuario"); }} style={{display:"inline-block",background:"#07568e",color:"white",padding:"12px 16px",borderRadius:10,fontWeight:700}}>
+            {user ? "Solicitar eliminación de cuenta" : "Iniciar sesión para eliminar mi cuenta"}
+          </a>
+          <p style={{marginTop:14}}><strong>Qué se borra.</strong> Al confirmar, se procesa la baja del perfil, datos de acceso y contacto, negocio o perfil profesional, productos, chats, órdenes, reportes, carrito y notificaciones asociados. Los mensajes enviados por WhatsApp quedan fuera de Rosario Market.</p>
+          <p style={{marginTop:10}}><strong>Qué se conserva y por cuánto tiempo.</strong> Para auditar la baja se guarda un registro sin fecha de borrado programada. Puede incluir identificador, nombre, correo, tipo de cuenta, IP, motivo, fechas, estado, nombre del negocio, resumen de la eliminación y estado del correo de confirmación.</p>
+        </section>
+
         {/* Intro visible siempre */}
         <div className="tyc-intro">
           <p>
