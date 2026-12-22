@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  Mail, Store, ShoppingBag, LogOut, Bell, MapPin, Package, Save, KeyRound,
+  Eye, EyeOff, Mail, Store, ShoppingBag, LogOut, Bell, MapPin, Package, Save, KeyRound,
   User, Pin, Camera, TrendingUp, Heart, LayoutGrid, MessageCircle, ChevronRight,
   Clock, ExternalLink, X, Star, Navigation, CheckCircle2, RefreshCw, Flag,
   AlertTriangle, CheckCircle, XCircle, Shield, ShieldCheck, ChevronLeft, Locate, 
@@ -293,6 +293,23 @@ function ProfileBannerTrigger({ hasUnseen, glowActive, onClick }: { hasUnseen:bo
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
+function PasswordField({name,label,value,change}:{name:string;label:string;value:string;change:(value:string)=>void}) {
+  const [visible,toggle]=useState(false);
+  useEffect(()=>{if(!value)toggle(false)},[value]);
+  return <div className="profile-field">
+    <label htmlFor={name}>{label}</label>
+    <div style={{position:"relative"}}>
+      <input id={name} type={visible?"text":"password"} autoComplete={name==="currentPwd"?"current-password":"new-password"}
+        placeholder="••••••" value={value} onChange={e=>change(e.target.value)} required
+        style={{width:"100%",paddingRight:46,boxSizing:"border-box"}}/>
+      <button type="button" aria-label={(visible?"Ocultar ":"Mostrar ")+label.toLowerCase()} aria-pressed={visible}
+        onClick={()=>toggle(v=>!v)} style={{position:"absolute",right:0,top:0,height:"100%",width:44,display:"grid",placeItems:"center",background:"transparent",border:0,color:"#9a3412",cursor:"pointer"}}>
+        {visible?<EyeOff size={19}/>:<Eye size={19}/>}
+      </button>
+    </div>
+  </div>;
+}
+
 export default function ProfilePage() {
   const { user, loading, logout, enableNotifications, updateUser } = useAuth();
   const router         = useRouter();
@@ -1203,9 +1220,9 @@ export default function ProfilePage() {
               <h3><KeyRound size={15} strokeWidth={1.75}/> Seguridad</h3>
               <form className="profile-form" onSubmit={handleChangePassword}>
                 <div className="profile-form-grid profile-form-grid-3">
-                  <div className="profile-field"><label>Contraseña actual</label><input type="password" placeholder="••••••" value={currentPwd} onChange={e=>setCurrentPwd(e.target.value)} required/></div>
-                  <div className="profile-field"><label>Nueva contraseña</label><input type="password" placeholder="••••••" value={newPwd} onChange={e=>setNewPwd(e.target.value)} required/></div>
-                  <div className="profile-field"><label>Confirmar nueva</label><input type="password" placeholder="••••••" value={confirmPwd} onChange={e=>setConfirmPwd(e.target.value)} required/></div>
+                  <PasswordField name="currentPwd" label="Contraseña actual" value={currentPwd} change={setCurrentPwd}/>
+                  <PasswordField name="newPwd" label="Nueva contraseña" value={newPwd} change={setNewPwd}/>
+                  <PasswordField name="confirmPwd" label="Confirmar nueva contraseña" value={confirmPwd} change={setConfirmPwd}/>
                 </div>
                 <button type="submit" className="btn btn-outline profile-save-btn" disabled={pwdSaving}><KeyRound size={15} strokeWidth={1.75}/>{pwdSaving?"Cambiando...":"Cambiar contraseña"}</button>
               </form>
@@ -1213,7 +1230,7 @@ export default function ProfilePage() {
                 <h3 style={{ color:"#ef4444" }}><AlertTriangle size={15} strokeWidth={1.75}/> Zona de peligro</h3>
                 <div className="profile-danger-zone">
                   <div className="profile-danger-info"><h4>Eliminar cuenta permanentemente</h4><p>Una vez eliminada, no podrás recuperar tus datos, productos ni conversaciones.</p></div>
-                  <Link href="/eliminausuario" className="profile-danger-btn"><XCircle size={16} strokeWidth={1.75}/>Eliminar cuenta</Link>
+                  <Link href="/eliminaUsuario" className="profile-danger-btn"><XCircle size={16} strokeWidth={1.75}/>Eliminar cuenta</Link>
                 </div>
               </div>
             </div>
