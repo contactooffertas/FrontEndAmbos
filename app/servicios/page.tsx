@@ -22,6 +22,11 @@ import {
 } from "lucide-react";
 import "../styles/servicios.css";
 
+const profileDialog = Swal.mixin({
+  customClass: {container:"rm-professional-dialog"},
+  confirmButtonColor:"#9a3412",
+  heightAuto:false,
+});
 const API = "https://new-backend-lovat.vercel.app/api";
 const TRADES = [
   "Electricista",
@@ -208,7 +213,25 @@ export default function ServiciosPage() {
   }, [user]);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    if (saving) return;
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const warn = async (name:string,text:string) => {
+      await profileDialog.fire({icon:"warning", title:"Revisá tu perfil", text, confirmButtonText:"Corregir"});
+      const field=form.querySelector<HTMLElement>('[name="'+name+'"]');
+      field?.scrollIntoView({block:"center"});
+      field?.focus({preventScroll:true});
+    };
+    if (!String(fd.get("displayName")||"").trim()) return warn("displayName","Ingresá el nombre que querés mostrar.");
+    if (!fd.getAll("trades").some(v=>String(v).trim())) return warn("trades","Elegí al menos un oficio o escribí otra especialidad.");
+    const invalid = form.querySelector<HTMLInputElement>("input:invalid");
+    if (invalid) {
+      const label=invalid.closest("label")?.textContent?.trim() || "Campo";
+      return warn(invalid.name,label+" — "+invalid.validationMessage);
+    }
+    const avatar=fd.get("avatar");
+    if (avatar instanceof File && avatar.size>5*1024*1024) return warn("avatar","La foto de perfil supera los 5 MB. Elegí una imagen más pequeña.");
+    if (avatar instanceof File && !avatar.size) fd.delete("avatar");
     const wantsVerification = fd.get("requestVerification") === "true";
     const credentialTitle = String(fd.get("credentialTitle") || "").trim();
     const credentialInstitution = String(
@@ -226,7 +249,7 @@ export default function ServiciosPage() {
     const matched = chosen.find(x=>x.toLowerCase()===specialty.toLowerCase());
     if ((publish && (!/\d/.test(number) || !matched || (nursing && !/enfermer/i.test(matched)))) ||
         (!publish && ((photo instanceof File && photo.size) || nursing || (number && (mine?.publicLicense || number!==mine?.professionalRegistration))))) {
-      await Swal.fire({icon:"warning",title:"Revisá la matrícula",text:"Para declarar una matrícula, ingresá su número y autorizá su publicación. Si elegiste varios oficios, indicá a cuál corresponde. En enfermería es obligatoria. Para otros oficios podés dejar los campos vacíos y no adjuntar foto."});
+      await profileDialog.fire({icon:"warning",title:"Revisá la matrícula",text:"Para declarar una matrícula, ingresá su número y autorizá su publicación. Si elegiste varios oficios, indicá a cuál corresponde. En enfermería es obligatoria. Para otros oficios podés dejar los campos vacíos y no adjuntar foto."});
       return;
     }
     fd.set("publishLicense",publish?"yes":"no");
@@ -239,15 +262,24 @@ export default function ServiciosPage() {
       (nursing && !credentialTitle)
     );
     if (invalidEvidence) {
-      await Swal.fire({icon:"warning", title:"Faltan datos", text:nursing ? "Completá título e institución. Si agregás una referencia, incluí nombre y contacto."
+      await profileDialog.fire({icon:"warning", title:"Faltan datos", text:nursing ? "Completá título e institución. Si agregás una referencia, incluí nombre y contacto."
         : "Indicá título e institución o nombre y contacto de referencia. Completá ambos campos de cada par que uses."});
       return;
     }
     setSaving(true);
+    const progress=(title:string)=>{
+      void profileDialog.fire({title,text:"Esperá un momento y mantené esta ventana abierta.",
+        allowOutsideClick:false,allowEscapeKey:false,showConfirmButton:false,
+        didOpen:()=>Swal.showLoading()});
+    };
+    progress("Guardando tu perfil…");
     if (photo instanceof File && photo.size) {
       try { fd.set("licenseProof",await compressProof(photo)); }
-      catch {setSaving(false);await Swal.fire({icon:"warning",title:"Revisá la foto",text:"Elegí una imagen JPG, PNG o WebP de hasta 10 MB y recortá el comprobante."});return;}
+      catch {setSaving(false);await profileDialog.fire({icon:"warning",title:"Revisá la foto",text:"Elegí una imagen JPG, PNG o WebP de hasta 10 MB y recortá el comprobante."});return;}
     }
+    const controller = new AbortController();
+    const timeout = window.setTimeout(()=>controller.abort(),35000);
+    let detail = "";
     let saved = false;
     let created = false;
     let mailAccepted = false;
@@ -263,8 +295,16 @@ export default function ServiciosPage() {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: fd,
+      signal: controller.signal,
     });
-    saved = r.ok;
+    if (!r.ok) {
+      detail = r.status===401 || r.status===403 ? "Revisá tu sesión y los permisos de tu cuenta."
+        : r.status===413 ? "Las fotos son demasiado grandes. Elegí imágenes más pequeñas."
+        : r.status===400 || r.status===422 ? (await r.json().catch(()=>null))?.message || "Revisá los datos ingresados."
+        : "El servidor no pudo guardar el perfil. Conservamos los datos del formulario para que puedas volver a intentar.";
+      throw Error("profile");
+    }
+    saved = true;
     if (saved) {
       const profile = await r.json();
       created = profile.profileCreated === true;
@@ -272,8 +312,10 @@ export default function ServiciosPage() {
       setMine(profile);
     }
     if (r.ok && wantsVerification) {
+      progress("Enviando tu solicitud de verificación…");
       const review = await fetch(`${API}/services/mine/verification`, {
         method: "POST",
+        signal:controller.signal,
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
@@ -295,26 +337,28 @@ export default function ServiciosPage() {
       });
       if (!review.ok) throw new Error("verification");
     }
-    if (!r.ok) throw new Error("profile");
+
     } catch {
-      await Swal.fire({icon:"error",title:saved ? "Perfil guardado" : "No se pudo confirmar el guardado",
-        text:saved ? "No pudimos confirmar la solicitud de verificación. Revisá el estado antes de reenviar." : "Revisá tu conexión y los datos del perfil."});
+      await profileDialog.fire({icon:"error",title:saved ? "Perfil guardado" : "No se pudo confirmar el guardado",
+        text:saved ? "No pudimos confirmar la solicitud de verificación. Revisá el estado antes de reenviar." : controller.signal.aborted ? "La respuesta demoró demasiado. Revisá si el perfil se guardó antes de reenviar." : detail || "Revisá tu conexión. Los datos siguen en el formulario."});
       return;
     } finally {
+      window.clearTimeout(timeout);
       setSaving(false);
     }
     setFormOpen(false);
     if (created) {
-      await Swal.fire({icon:"success",title:"Tu perfil profesional se creó correctamente",
+      await profileDialog.fire({icon:"success",title:"Tu perfil profesional se creó correctamente",
         text:mailAccepted?"Te enviamos un correo con el enlace a tu panel.":"Tu perfil quedó guardado. No pudimos confirmar el envío del correo.",
         timer:2600,confirmButtonText:"Ir a mi panel",confirmButtonColor:"#9a3412"});
       window.location.replace("/profile?panel=servicios");
       return;
     }
+    await profileDialog.fire({icon:"success",title:"Perfil actualizado",text:"Los cambios se guardaron correctamente.",timer:1800,confirmButtonText:"Aceptar"});
     await load();
   };
   const removeAvatar = async () => {
-    const confirmation = await Swal.fire({ icon:"warning", title:"¿Eliminar la foto del perfil?", showCancelButton:true, confirmButtonText:"Eliminar", cancelButtonText:"Cancelar", confirmButtonColor:"#f97316", cancelButtonColor:"#123a5a" });
+    const confirmation = await profileDialog.fire({ icon:"warning", title:"¿Eliminar la foto del perfil?", showCancelButton:true, confirmButtonText:"Eliminar", cancelButtonText:"Cancelar", confirmButtonColor:"#f97316", cancelButtonColor:"#123a5a" });
     if (!confirmation.isConfirmed) return;
     const r = await fetch(`${API}/services/mine/avatar`, {
       method: "DELETE",
@@ -323,7 +367,7 @@ export default function ServiciosPage() {
     if (r.ok) setMine((await r.json()).profile);
   };
   const deleteProfile = async () => {
-    const confirmation = await Swal.fire({ icon:"warning", title:"¿Eliminar el perfil profesional?", text:"También se eliminarán sus opiniones. Esta acción es definitiva.", showCancelButton:true, confirmButtonText:"Eliminar perfil", cancelButtonText:"Cancelar", confirmButtonColor:"#f97316", cancelButtonColor:"#123a5a" });
+    const confirmation = await profileDialog.fire({ icon:"warning", title:"¿Eliminar el perfil profesional?", text:"También se eliminarán sus opiniones. Esta acción es definitiva.", showCancelButton:true, confirmButtonText:"Eliminar perfil", cancelButtonText:"Cancelar", confirmButtonColor:"#f97316", cancelButtonColor:"#123a5a" });
     if (!confirmation.isConfirmed) return;
     const r = await fetch(`${API}/services/mine`, {
       method: "DELETE",
@@ -602,13 +646,13 @@ export default function ServiciosPage() {
           <div
             className="service-modal"
             onMouseDown={(e) =>
-              e.target === e.currentTarget && setFormOpen(false)
+              !saving && e.target === e.currentTarget && setFormOpen(false)
             }
           >
-            <form className="service-form" onSubmit={submit}>
+            <form className="service-form" noValidate aria-busy={saving} onSubmit={submit}>
               <button
                 type="button"
-                className="modal-close"
+                className="modal-close" disabled={saving}
                 onClick={() => setFormOpen(false)}
               >
                 <X />
@@ -828,7 +872,7 @@ export default function ServiciosPage() {
                 <label>
                   Precio desde (opcional)
                   <input
-                    name="startingPrice"
+                    name="startingPrice" step="0.01"
                     type="number"
                     min="0"
                     defaultValue={mine?.startingPrice}
@@ -1010,7 +1054,7 @@ export default function ServiciosPage() {
                   Enviar estos datos para verificación
                 </label>
               </fieldset>
-              <button className="save-provider" disabled={saving}>
+              <button type="submit" className="save-provider" disabled={saving}>
                 {saving ? "Guardando…" : "Publicar perfil"}
               </button>
               {mine?._id && (
