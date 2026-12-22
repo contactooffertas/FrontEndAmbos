@@ -311,7 +311,7 @@ class MainActivity : AppCompatActivity() {
             (host == "wa.me" || host == "api.whatsapp.com" || host.endsWith(".whatsapp.com"))
         val isExternalScheme = scheme !in setOf("http", "https", "about", "data", "javascript")
 
-        if (!isWhatsAppWebLink && !isExternalScheme) return false
+        if (!isWhatsAppWebLink && !isExternalScheme && host != "play.google.com") return false
 
         val externalIntent = Intent(Intent.ACTION_VIEW, uri).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)

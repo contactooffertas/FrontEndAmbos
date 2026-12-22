@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.rosariomarket.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.rosariomarket.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 52
-        versionName = "4.0.0"
+        targetSdk = 36
+        versionCode = 53
+        versionName = "4.0.1"
     }
 
     compileOptions {
