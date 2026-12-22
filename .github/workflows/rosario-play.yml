@@ -21,7 +21,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - run: sdkmanager "platforms;android-36"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;35.0.0"
       - name: Compilar versión de distribución sin firma
         working-directory: android-v2
         run: gradle :app:bundleRelease --stacktrace --no-daemon
