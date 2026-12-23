@@ -1,0 +1,13 @@
+name: Rosario Market Android App Bundle
+# GitHub requiere workflow_dispatch en la rama predeterminada para mostrar el botón.
+# Elegir play/rosario-market en Run workflow para ejecutar la versión de Android.
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  elegir-rama:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::En Run workflow elegí la rama play/rosario-market. main solo contiene la web."
+          exit 1
