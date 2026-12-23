@@ -10,7 +10,7 @@ const STORE = "https://play.google.com/store/apps/details?id=com.rosariomarket.a
 const WHATSAPP = "https://wa.me/543413559323?text=Hola%2C%20Gabriel.%20Me%20gustar%C3%ADa%20ser%20tester%20de%20tu%20app%20Rosario%20Market.%20%C2%BFMe%20pas%C3%A1s%20la%20invitaci%C3%B3n%3F";
 const INVITE = "https://play.google.com/apps/testing/com.rosariomarket.app";
 // Enable only after the owner has linked this group to the Alpha track.
-const groupId = process.env.NEXT_PUBLIC_ALPHA_GOOGLE_GROUP?.trim() ?? "rosariomarket-testers@googlegroups.com";
+const groupId = process.env.NEXT_PUBLIC_ALPHA_GOOGLE_GROUP?.trim() ?? "rosario-market-testers@googlegroups.com";
 const GROUP = groupId && /^[a-z0-9_-]+@googlegroups\.com$/i.test(groupId)
   ? "https://groups.google.com/g/" + groupId.split("@")[0] : "";
 const initiallyTesting = process.env.NEXT_PUBLIC_ANDROID_RELEASE_CHANNEL !== "production";
