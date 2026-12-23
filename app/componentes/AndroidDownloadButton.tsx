@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, RefreshCw } from "lucide-react";
 import { useTracking } from "../context/TrackingContext";
 
 type AppVersion = { version: string; versionCode: number; apkUrl: string; label?: string };
-const FALLBACK_APK = "/downloads/Rosario-Market-4.0.0.apk";
+const STORE = "https://play.google.com/store/apps/details?id=com.rosariomarket.app";
+const INVITE = "https://play.google.com/apps/internaltest/4699739460189615495";
+const testing = process.env.NEXT_PUBLIC_ANDROID_RELEASE_CHANNEL !== "production";
 
 function compareVersions(a: string, b: string) {
   const aa = a.split(".").map(n => Number(n) || 0);
@@ -37,6 +39,7 @@ function removeLegacyInstallButtons() {
 }
 
 export default function AndroidDownloadButton() {
+  const dialog = useRef<HTMLDialogElement>(null);
   const { track } = useTracking();
   const [target, setTarget] = useState<Element | null>(null);
   const [latest, setLatest] = useState<AppVersion | null>(null);
@@ -54,7 +57,7 @@ export default function AndroidDownloadButton() {
     fetch("/app-version.json", { cache: "no-store" })
       .then(r => r.ok ? r.json() : Promise.reject())
       .then(setLatest)
-      .catch(() => setLatest({ version: "4.0.0", versionCode: 52, apkUrl: FALLBACK_APK }));
+      .catch(() => setLatest({ version: "4.0.0", versionCode: 52, apkUrl: STORE }));
 
     return () => observer.disconnect();
   }, []);
@@ -69,20 +72,39 @@ export default function AndroidDownloadButton() {
   if (!target || (insideAndroidApp && !hasUpdate)) return null;
 
   const isUpdate = insideAndroidApp && hasUpdate;
-  const href = latest?.apkUrl || FALLBACK_APK;
-
-  return createPortal(
-    <a
-      id="rosario-market-apk-action"
-      href={href}
-      download={isUpdate ? undefined : "Rosario-Market-4.0.0.apk"}
-      aria-label={isUpdate ? "Actualizar Rosario Market" : "Descargar Rosario Market para Android"}
-      title={isUpdate ? `Actualizar a Rosario Market ${latest?.version}` : "Descargar Rosario Market"}
-      onClick={() => track(isUpdate ? "apk_update" : "apk_download", { version: latest?.version || "4.0.0", source: "navbar" })}
+  const ask = testing && !isUpdate;
+  const label = isUpdate ? "Actualizar Rosario Market" : ask ? "¿Querés ser tester?" : "Descargar Rosario Market para Android";
+  const action = { display: "block", padding: "13px 10px", borderRadius: 12, textAlign: "center" as const, fontWeight: 700, textDecoration: "none" };
+  return <>
+    {createPortal(
+      <a id="rosario-market-apk-action" href={ask ? INVITE : STORE}
+        aria-label={label} title={label} aria-haspopup={ask ? "dialog" : undefined}
+        onClick={e => {
+          if (ask && dialog.current?.showModal) {
+            e.preventDefault();
+            dialog.current.showModal();
+          } else {
+            track(isUpdate ? "apk_update" : "apk_download", { source: "navbar" });
+          }
+        }}
       style={{ order:9999,width:38,height:38,minWidth:38,flex:"0 0 38px",display:"inline-flex",alignItems:"center",justifyContent:"center",background:"rgba(249,115,22,0.08)",border:"1px solid rgba(249,115,22,0.28)",borderRadius:10,color:"#f97316",textDecoration:"none",padding:0,boxSizing:"border-box" }}
-    >
-      {isUpdate ? <RefreshCw size={18} /> : <Download size={18} />}
-    </a>,
-    target
-  );
+      >
+        {isUpdate ? <RefreshCw size={18} /> : <Download size={18} />}
+      </a>, target)}
+    {ask && createPortal(
+      <dialog ref={dialog} aria-labelledby="rm-test-title" id="rm-test-dialog"
+        style={{ margin:"auto", padding:24, border:0, borderRadius:20, background:"white", color:"#123a5a", width:"min(390px, 92vw)", boxSizing:"border-box", maxHeight:"90dvh", overflowY:"auto", lineHeight:1.45 }}>
+        <style>{`#rm-test-dialog::backdrop{background:rgba(7,25,45,.66)}`}</style>
+        <p style={{color:"#a44109",fontWeight:700,fontSize:14}}>Rosario Market · Prueba interna</p>
+        <h2 id="rm-test-title" style={{fontSize:25,fontWeight:800,margin:"6px 0 12px"}}>¿Querés ser tester?</h2>
+        <p>Usá la cuenta de Google que recibió la invitación. Si ya aceptaste, podés ir directo a la descarga.</p>
+        <a href={STORE} style={{...action,background:"#123a5a",color:"white",margin:"18px 0 10px"}}
+          onClick={() => { dialog.current?.close(); track("apk_download", {source:"tester"}); }}>
+          Ya soy tester · Descargar en Google Play
+        </a>
+        <a href={INVITE} style={{...action,background:"#fff0e4",color:"#933700"}}>Quiero ser tester · Ver invitación</a>
+        <p style={{fontSize:14,marginTop:14}}>Si Google indica que no tenés acceso, revisá qué cuenta está activa en Play Store. Para participar, el equipo de Rosario Market tiene que agregar tu correo a la lista de prueba.</p>
+        <button type="button" onClick={() => dialog.current?.close()} style={{...action,width:"100%",color:"#123a5a",background:"transparent",border:0,cursor:"pointer",marginTop:6}}>Ahora no</button>
+      </dialog>, document.body)}
+  </>;
 }
