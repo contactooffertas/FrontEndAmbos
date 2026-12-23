@@ -20,18 +20,13 @@ export default function Footer() {
           </div>
           <p>
             La plataforma donde encontrás las mejores ofertas de negocios
-            cercanos a vos en Rosario. Consultá precio y entrega con cada negocio.
+            cercanos a vos. Consultá precio y entrega con cada negocio.
           </p>
         {/* Contenedor principal de los íconos sociales del footer */}
 <div className="footer-social">
   {/* Enlace a Facebook */}
   {/* 
      href="#" → ahora mismo no lleva a ningún lado.
-     Deberías reemplazarlo por la URL real, por ejemplo:
-     https://facebook.com/offertas
-     
-     aria-label="Facebook" → mejora accesibilidad.
-     Permite que lectores de pantalla identifiquen el botón.
   */}
     {/* 
   <a href="#" aria-label="Facebook">
@@ -49,11 +44,7 @@ export default function Footer() {
     <Twitter size={16} strokeWidth={1.75} />
   </a> */}
   {/* Enlace a WhatsApp */}
- {/*  <a href="#" aria-label="WhatsApp">
-    
-       MessageCircle se usa como representación de WhatsApp.
-       Si querés algo más preciso podrías usar el ícono específico de WhatsApp.
-   
+ {/*  <a href="#" aria-label="WhatsApp">   
     <MessageCircle size={16} strokeWidth={1.75} />
   </a> */}
 </div>
