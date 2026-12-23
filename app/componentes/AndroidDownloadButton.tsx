@@ -10,7 +10,7 @@ const STORE = "https://play.google.com/store/apps/details?id=com.rosariomarket.a
 const WHATSAPP = "https://wa.me/543413559323?text=Hola%2C%20Gabriel.%20Me%20gustar%C3%ADa%20ser%20tester%20de%20tu%20app%20Rosario%20Market.%20%C2%BFMe%20pas%C3%A1s%20la%20invitaci%C3%B3n%3F";
 const INVITE = "https://play.google.com/apps/testing/com.rosariomarket.app";
 // Enable only after the owner has linked this group to the Alpha track.
-const groupId = process.env.NEXT_PUBLIC_ALPHA_GOOGLE_GROUP?.trim();
+const groupId = process.env.NEXT_PUBLIC_ALPHA_GOOGLE_GROUP?.trim() ?? "rosariomarket-testers@googlegroups.com";
 const GROUP = groupId && /^[a-z0-9_-]+@googlegroups\.com$/i.test(groupId)
   ? "https://groups.google.com/g/" + groupId.split("@")[0] : "";
 const initiallyTesting = process.env.NEXT_PUBLIC_ANDROID_RELEASE_CHANNEL !== "production";
@@ -114,13 +114,14 @@ export default function AndroidDownloadButton() {
         <a href={GROUP || WHATSAPP} target="_blank" rel="noopener noreferrer" style={{...action,background:"#08764c",color:"white",margin:"16px 0 8px"}}>
           {GROUP ? "1. Unirme al grupo de Google" : "1. Pedir acceso por WhatsApp"}
         </a>
-        <p style={{fontSize:14}}>{GROUP ? "Tocá «Unirme al grupo» y volvé acá para aceptar la prueba." : "Cuando te confirmen que agregaron tu correo, volvé acá. Si ya estás en la lista, seguí con el paso 2."}</p>
+        <p style={{fontSize:14}}>{GROUP ? "En Google Groups, tocá «Unirme al grupo». Si ya sos miembro, seguí con el paso 2." : "Cuando te confirmen que agregaron tu correo, volvé acá. Si ya estás en la lista, seguí con el paso 2."}</p>
         <a href={INVITE} target="_blank" rel="noopener noreferrer" style={{...action,background:"#fff0e4",color:"#933700",margin:"10px 0"}}>2. Aceptar la prueba cerrada</a>
         <p style={{fontSize:14}}>Confirmá tu participación en Google Play. Si ya aceptaste, andá directo a la descarga.</p>
         <a href={STORE} style={{...action,background:"#123a5a",color:"white",margin:"10px 0"}}
           onClick={() => { dialog.current?.close(); track("apk_download", {source:"tester"}); }}>
           3. Descargar en Google Play
         </a>
+        {GROUP && <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" style={{...action,color:"#08764c",textDecoration:"underline",fontSize:14}}>¿Problemas para unirte? Escribinos por WhatsApp</a>}
         <button type="button" onClick={() => dialog.current?.close()} style={{...action,width:"100%",color:"#123a5a",background:"transparent",border:0,cursor:"pointer",marginTop:6}}>Ahora no</button>
       </dialog>, document.body)}
   </>;
