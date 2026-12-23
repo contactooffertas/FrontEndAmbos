@@ -4,12 +4,21 @@ on:
     branches: [play/rosario-market]
     paths: ['android-v2/**', '.github/workflows/rosario-play.yml']
   workflow_dispatch:
+
 permissions:
   contents: read
+concurrency:
+  group: rosario-market-play-internal
+  cancel-in-progress: false
+
 jobs:
   bundle:
+    if: github.ref == 'refs/heads/play/rosario-market'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    outputs:
+      artifact: ${{ steps.artifact.outputs.artifact-id }}
+      code: ${{ steps.version.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,12 +33,93 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-36 build-tools;35.0.0"
-      - name: Compilar versión de distribución sin firma
+      - name: Numerar desde la versión 53 sin modificar Git
+        id: version
         working-directory: android-v2
-        run: gradle :app:bundleRelease --stacktrace --no-daemon
-      - uses: actions/upload-artifact@v4
+        run: |
+          set -eu
+          code=$((53 + GITHUB_RUN_NUMBER))
+          file=app/build.gradle.kts
+          grep -Fq 'applicationId = "com.rosariomarket.app"' "$file"
+          sed -Ei "s/^([[:space:]]*versionCode = )[0-9]+$/\1$code/" "$file"
+          grep -Eq "^[[:space:]]*versionCode = $code$" "$file"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Probar y compilar el AAB
+        working-directory: android-v2
+        run: gradle :app:testReleaseUnitTest :app:bundleRelease --no-daemon
+      - id: artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: Rosario-Market-4.0.1-unsigned
-          path: android-v2/app/build/outputs/bundle/release/*.aab
+          name: rosario-${{ github.run_id }}-${{ github.run_attempt }}
+          path: android-v2/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
+      - if: vars.RM_PLAY_ENABLED != 'true'
+        run: echo "::warning::Solo compilación. Falta activar RM_PLAY_ENABLED para publicar."
+
+  internal:
+    needs: bundle
+    if: vars.RM_PLAY_ENABLED == 'true' && github.ref == 'refs/heads/play/rosario-market'
+    environment: rosario-internal
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.bundle.outputs.artifact }}
+          merge-multiple: true
+      - name: Firmar y verificar el certificado de Rosario Market
+        env:
+          KEY_B64: ${{ secrets.RM_UPLOAD_P12_BASE64 }}
+          PASS: ${{ secrets.RM_UPLOAD_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$PASS" && test -n "$KEY_B64" || { echo "::error::Faltan secretos de firma"; exit 1; }
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEY_B64" | base64 -d > "$key"
+          unset KEY_B64
+          alias_rm=gabodev2026
+          expected=05aa9419af3a09363c5dd732fcfa2965a88a8fc5a43b6acd0b826f262c61a846
+          actual=$(keytool -exportcert -keystore "$key" -storetype PKCS12 -storepass:env PASS -alias "$alias_rm" | sha256sum | cut -d' ' -f1)
+          test "$actual" = "$expected" || { echo "::error::Certificado incorrecto"; exit 1; }
+          jarsigner -keystore "$key" -storetype PKCS12 -storepass:env PASS -keypass:env PASS -signedjar signed.aab app-release.aab "$alias_rm"
+          jarsigner -verify -keystore "$key" -storepass:env PASS signed.aab "$alias_rm"
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.RM_WIF_PROVIDER }}
+          service_account: ${{ vars.RM_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          create_credentials_file: false
+      - name: Publicar únicamente en pruebas internas
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CODE: ${{ needs.bundle.outputs.code }}
+        run: |
+          set -euo pipefail
+          path_api="androidpublisher/v3/applications/com.rosariomarket.app/edits"
+          host=https://androidpublisher.googleapis.com
+          api="$host/$path_api"
+          request() {
+            curl -fsS --show-error --max-time 240 -H "Authorization: Bearer $PLAY_TOKEN" "$@"
+          }
+          json() {
+            request -H 'Content-Type: application/json' "$@"
+          }
+          edit=$(json -d '{}' "$api" | jq -er '.id')
+          [[ "$edit" =~ ^[a-zA-Z0-9_-]+$ ]]
+          trap 'request -X DELETE "$api/$edit" >/dev/null || true' EXIT
+          version=$(request -H 'Content-Type: application/octet-stream' --data-binary @signed.aab "$host/upload/$path_api/$edit/bundles?uploadType=media" | jq -er '.versionCode')
+          test "$version" = "$CODE"
+          body=$(jq -nc --arg code "$CODE" '{track:"internal",releases:[{status:"completed",versionCodes:[$code]}]}')
+          json -X PUT -d "$body" "$api/$edit/tracks/internal" | jq -e --arg code "$CODE" '.track=="internal" and (.releases[0].versionCodes|index($code)!=null)'
+          json -X POST "$api/$edit:validate" >/dev/null
+          json -X POST "$api/$edit:commit" >/dev/null
+          trap - EXIT
+          echo "Rosario Market · código $CODE · envío interno aceptado por Google Play" >> "$GITHUB_STEP_SUMMARY"
