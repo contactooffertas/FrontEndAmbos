@@ -170,6 +170,18 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean =
                 url?.let { openExternalUrlIfNeeded(Uri.parse(it)) } ?: false
 
+            override fun onReceivedHttpError(
+                view: WebView, request: WebResourceRequest, response: android.webkit.WebResourceResponse
+            ) {
+                if (request.isForMainFrame && response.statusCode in listOf(429, 503) &&
+                    request.url.host in setOf("rosariomarket.com.ar", "www.rosariomarket.com.ar")) {
+                    val seconds = response.responseHeaders?.entries
+                        ?.firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }
+                        ?.value?.toLongOrNull()?.coerceIn(1L, 120L) ?: 10L
+                    retryAfterTime = android.os.SystemClock.elapsedRealtime() + seconds * 1000L
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 pageLoaded = true
@@ -263,11 +275,25 @@ class MainActivity : AppCompatActivity() {
         GeofenceManager.refresh(this)
     }
 
+    private var lastDestination: String? = null
+    private var lastNavigationAt = 0L
+    private var retryAfterTime = 0L
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        NotificationHelper.opened(this, intent)
         val target = intent.getStringExtra("url")
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!target.isNullOrBlank()) {
+            if (now < retryAfterTime) {
+                android.widget.Toast.makeText(this, "Esperá unos segundos antes de volver a intentar.", android.widget.Toast.LENGTH_SHORT).show()
+                return
+            }
+            if (target == lastDestination && now - lastNavigationAt < 2000L) return
+            lastDestination = target
+            lastNavigationAt = now
+        }
+        NotificationHelper.opened(this, intent)
         if (::webView.isInitialized && !target.isNullOrBlank()) {
             webView.loadUrl(NotificationHelper.normalizeTargetUrl(target))
         }
