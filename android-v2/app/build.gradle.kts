@@ -13,7 +13,15 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 53
-        versionName = "4.0.1"
+        versionName = "4.0.2"
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
 
     compileOptions {

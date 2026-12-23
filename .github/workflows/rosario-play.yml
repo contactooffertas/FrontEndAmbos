@@ -29,7 +29,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '8.13'
       - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-36 build-tools;35.0.0"
@@ -47,6 +47,12 @@ jobs:
       - name: Probar y compilar el AAB
         working-directory: android-v2
         run: gradle :app:testReleaseUnitTest :app:bundleRelease --no-daemon
+      - name: Verificar optimización y mapa de ofuscación
+        working-directory: android-v2/app/build/outputs
+        run: |
+          test -s mapping/release/mapping.txt
+          unzip -Z1 bundle/release/app-release.aab | grep -E 'BUNDLE-METADATA/.*/proguard[.]map$'
+          wc -c bundle/release/app-release.aab
       - id: artifact
         uses: actions/upload-artifact@v4
         with:
@@ -123,3 +129,32 @@ jobs:
           json -X POST "$api/$edit:commit" >/dev/null
           trap - EXIT
           echo "Rosario Market · código $CODE · envío interno aceptado por Google Play" >> "$GITHUB_STEP_SUMMARY"
+      # Promote only future updates after the first public rollout is complete.
+      - name: Actualizar producción si ya existe una versión pública completa
+        if: github.event_name == 'push' && vars.RM_PLAY_PRODUCTION != 'false'
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CODE: ${{ needs.bundle.outputs.code }}
+        run: |
+          set -euo pipefail
+          api=https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.rosariomarket.app/edits
+          call() {
+            curl -fsS --max-time 120 -H "Authorization: Bearer $PLAY_TOKEN" -H "Content-Type: application/json" "$@"
+          }
+          edit=$(call -d '{}' "$api" | jq -er '.id')
+          [[ "$edit" =~ ^[a-zA-Z0-9_-]+$ ]]
+          trap 'call -X DELETE "$api/$edit" >/dev/null || true' EXIT
+          tracks=$(call "$api/$edit/tracks")
+          if ! jq -e '.tracks[] | select(.track=="production") | (.releases | length)==1 and .releases[0].status=="completed" and (.releases[0].versionCodes | length)==1' <<< "$tracks" >/dev/null; then
+            echo "Sin versión pública estable o con despliegue pendiente. Se conserva la prueba interna." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          jq -e --arg code "$CODE" '.tracks[] | select(.track=="internal") | .releases[0].versionCodes==[$code] and .releases[0].status=="completed"' <<< "$tracks" >/dev/null
+          old=$(jq -er '.tracks[] | select(.track=="production") | .releases[0].versionCodes[0]' <<< "$tracks")
+          [[ "$old" =~ ^[0-9]+$ ]] && (( CODE > old )) || exit 0
+          body=$(jq -nc --arg code "$CODE" '{track:"production",releases:[{status:"completed",versionCodes:[$code]}]}')
+          call -X PUT -d "$body" "$api/$edit/tracks/production" | jq -e --arg code "$CODE" '.track=="production" and .releases[0].versionCodes==[$code]'
+          call -X POST "$api/$edit:validate" >/dev/null
+          call -X POST "$api/$edit:commit" >/dev/null
+          trap - EXIT
+          echo "Google Play aceptó el envío a producción del código $CODE. Verificar revisión y publicación en la consola." >> "$GITHUB_STEP_SUMMARY"

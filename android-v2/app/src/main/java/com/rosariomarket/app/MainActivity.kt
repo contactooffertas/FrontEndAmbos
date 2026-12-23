@@ -500,14 +500,42 @@ class MainActivity : AppCompatActivity() {
         startActivity(intent)
     }
 
+    private val permissionCheck = Runnable {
+        if (!isFinishing && !isDestroyed) showPermissionPrompt()
+    }
+
+    override fun onPause() {
+        if (::webView.isInitialized) {
+            webView.removeCallbacks(permissionCheck)
+            webView.onPause()
+        }
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        pageLoaded = false
+        filePathCallback?.onReceiveValue(null)
+        filePathCallback = null
+        if (::webView.isInitialized) {
+            webView.removeCallbacks(permissionCheck)
+            rootView.removeView(webView)
+            webView.stopLoading()
+            webView.webChromeClient = null
+            webView.webViewClient = WebViewClient()
+            webView.destroy()
+        }
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
+        if (::webView.isInitialized) webView.onResume()
         if (allRequiredPermissionsGranted()) {
             hidePermissionPrompt()
             GeofenceManager.scheduleRefresh(this)
             GeofenceManager.refresh(this)
         } else if (::webView.isInitialized) {
-            webView.postDelayed({ showPermissionPrompt() }, 500)
+            webView.postDelayed(permissionCheck, 500)
         }
     }
 
