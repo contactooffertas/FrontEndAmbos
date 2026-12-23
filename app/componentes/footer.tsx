@@ -20,7 +20,7 @@ export default function Footer() {
           </div>
           <p>
             La plataforma donde encontrás las mejores ofertas de negocios
-            cercanos a vos. Consultá precio y entrega con cada negocio.
+            cercanos a vos en Rosario. Consultá precio y entrega con cada negocio.
           </p>
         {/* Contenedor principal de los íconos sociales del footer */}
 <div className="footer-social">
