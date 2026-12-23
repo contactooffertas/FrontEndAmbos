@@ -8,7 +8,7 @@ import { useTracking } from "../context/TrackingContext";
 type AppVersion = { version: string; versionCode: number; apkUrl: string; label?: string };
 const STORE = "https://play.google.com/store/apps/details?id=com.rosariomarket.app";
 const INVITE = "https://play.google.com/apps/internaltest/4699739460189615495";
-const testing = process.env.NEXT_PUBLIC_ANDROID_RELEASE_CHANNEL !== "production";
+const initiallyTesting = process.env.NEXT_PUBLIC_ANDROID_RELEASE_CHANNEL !== "production";
 
 function compareVersions(a: string, b: string) {
   const aa = a.split(".").map(n => Number(n) || 0);
@@ -39,6 +39,7 @@ function removeLegacyInstallButtons() {
 }
 
 export default function AndroidDownloadButton() {
+  const [testing, setTesting] = useState(initiallyTesting);
   const dialog = useRef<HTMLDialogElement>(null);
   const { track } = useTracking();
   const [target, setTarget] = useState<Element | null>(null);
@@ -46,6 +47,13 @@ export default function AndroidDownloadButton() {
   const [ua, setUa] = useState("");
 
   useEffect(() => {
+    const ctrl = new AbortController();
+    if (initiallyTesting) {
+      fetch("/api/android-release", {signal: ctrl.signal, credentials: "omit"})
+        .then(r => r.ok ? r.json() : null)
+        .then(data => { if (data?.available === true && !dialog.current?.open) setTesting(false); })
+        .catch(() => { /* Keep the invitation and direct link available offline. */ });
+    }
     setUa(navigator.userAgent || "");
     const actions = document.querySelector(".navbar-actions");
     setTarget(actions);
@@ -59,7 +67,7 @@ export default function AndroidDownloadButton() {
       .then(setLatest)
       .catch(() => setLatest({ version: "4.0.0", versionCode: 52, apkUrl: STORE }));
 
-    return () => observer.disconnect();
+    return () => { ctrl.abort(); observer.disconnect(); };
   }, []);
 
   const nativeVersion = useMemo(
