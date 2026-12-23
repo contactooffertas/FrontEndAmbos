@@ -8,7 +8,11 @@ import { useTracking } from "../context/TrackingContext";
 type AppVersion = { version: string; versionCode: number; apkUrl: string; label?: string };
 const STORE = "https://play.google.com/store/apps/details?id=com.rosariomarket.app";
 const WHATSAPP = "https://wa.me/543413559323?text=Hola%2C%20Gabriel.%20Me%20gustar%C3%ADa%20ser%20tester%20de%20tu%20app%20Rosario%20Market.%20%C2%BFMe%20pas%C3%A1s%20la%20invitaci%C3%B3n%3F";
-const INVITE = "https://play.google.com/apps/internaltest/4699739460189615495";
+const INVITE = "https://play.google.com/apps/testing/com.rosariomarket.app";
+// Enable only after the owner has linked this group to the Alpha track.
+const groupId = process.env.NEXT_PUBLIC_ALPHA_GOOGLE_GROUP?.trim();
+const GROUP = groupId && /^[a-z0-9_-]+@googlegroups\.com$/i.test(groupId)
+  ? "https://groups.google.com/g/" + groupId.split("@")[0] : "";
 const initiallyTesting = process.env.NEXT_PUBLIC_ANDROID_RELEASE_CHANNEL !== "production";
 
 function compareVersions(a: string, b: string) {
@@ -86,7 +90,7 @@ export default function AndroidDownloadButton() {
   const action = { display: "block", padding: "13px 10px", borderRadius: 12, textAlign: "center" as const, fontWeight: 700, textDecoration: "none" };
   return <>
     {createPortal(
-      <a id="rosario-market-apk-action" href={ask ? WHATSAPP : STORE}
+      <a id="rosario-market-apk-action" href={ask ? (GROUP || WHATSAPP) : STORE}
         aria-label={label} title={label} aria-haspopup={ask ? "dialog" : undefined}
         onClick={e => {
           if (ask && dialog.current?.showModal) {
@@ -104,15 +108,19 @@ export default function AndroidDownloadButton() {
       <dialog ref={dialog} aria-labelledby="rm-test-title" id="rm-test-dialog"
         style={{ margin:"auto", padding:24, border:0, borderRadius:20, background:"white", color:"#123a5a", width:"min(390px, 92vw)", boxSizing:"border-box", maxHeight:"90dvh", overflowY:"auto", lineHeight:1.45 }}>
         <style>{`#rm-test-dialog::backdrop{background:rgba(7,25,45,.66)}`}</style>
-        <p style={{color:"#a44109",fontWeight:700,fontSize:14}}>Rosario Market · Prueba interna</p>
+        <p style={{color:"#a44109",fontWeight:700,fontSize:14}}>Rosario Market · Prueba cerrada</p>
         <h2 id="rm-test-title" style={{fontSize:25,fontWeight:800,margin:"6px 0 12px"}}>¿Querés ser tester?</h2>
-        <p>Pedí tu invitación por WhatsApp. Si ya aceptaste la invitación, podés descargar la app directamente.</p>
-        <a href={STORE} style={{...action,background:"#123a5a",color:"white",margin:"18px 0 10px"}}
-          onClick={() => { dialog.current?.close(); track("apk_download", {source:"tester"}); }}>
-          Ya soy tester · Descargar en Google Play
+        <p>Probá Rosario Market durante 14 días y contanos qué mejorarías. Usá la misma cuenta de Google en todos los pasos.</p>
+        <a href={GROUP || WHATSAPP} target="_blank" rel="noopener noreferrer" style={{...action,background:"#08764c",color:"white",margin:"16px 0 8px"}}>
+          {GROUP ? "1. Unirme al grupo de Google" : "1. Pedir acceso por WhatsApp"}
         </a>
-        <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" style={{...action,background:"#08764c",color:"white"}}>Quiero ser tester · Abrir WhatsApp</a>
-        <p style={{fontSize:14,marginTop:14}}>¿Ya te agregaron a la lista? <a href={INVITE} style={{textDecoration:"underline",fontWeight:700}}>Aceptá la invitación</a> con la cuenta de Google que vas a usar en Play Store.</p>
+        <p style={{fontSize:14}}>{GROUP ? "Tocá «Unirme al grupo» y volvé acá para aceptar la prueba." : "Cuando te confirmen que agregaron tu correo, volvé acá. Si ya estás en la lista, seguí con el paso 2."}</p>
+        <a href={INVITE} target="_blank" rel="noopener noreferrer" style={{...action,background:"#fff0e4",color:"#933700",margin:"10px 0"}}>2. Aceptar la prueba cerrada</a>
+        <p style={{fontSize:14}}>Confirmá tu participación en Google Play. Si ya aceptaste, andá directo a la descarga.</p>
+        <a href={STORE} style={{...action,background:"#123a5a",color:"white",margin:"10px 0"}}
+          onClick={() => { dialog.current?.close(); track("apk_download", {source:"tester"}); }}>
+          3. Descargar en Google Play
+        </a>
         <button type="button" onClick={() => dialog.current?.close()} style={{...action,width:"100%",color:"#123a5a",background:"transparent",border:0,cursor:"pointer",marginTop:6}}>Ahora no</button>
       </dialog>, document.body)}
   </>;
