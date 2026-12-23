@@ -7,6 +7,7 @@ import { useTracking } from "../context/TrackingContext";
 
 type AppVersion = { version: string; versionCode: number; apkUrl: string; label?: string };
 const STORE = "https://play.google.com/store/apps/details?id=com.rosariomarket.app";
+const WHATSAPP = "https://wa.me/543413559323?text=Hola%2C%20Gabriel.%20Me%20gustar%C3%ADa%20ser%20tester%20de%20tu%20app%20Rosario%20Market.%20%C2%BFMe%20pas%C3%A1s%20la%20invitaci%C3%B3n%3F";
 const INVITE = "https://play.google.com/apps/internaltest/4699739460189615495";
 const initiallyTesting = process.env.NEXT_PUBLIC_ANDROID_RELEASE_CHANNEL !== "production";
 
@@ -85,7 +86,7 @@ export default function AndroidDownloadButton() {
   const action = { display: "block", padding: "13px 10px", borderRadius: 12, textAlign: "center" as const, fontWeight: 700, textDecoration: "none" };
   return <>
     {createPortal(
-      <a id="rosario-market-apk-action" href={ask ? INVITE : STORE}
+      <a id="rosario-market-apk-action" href={ask ? WHATSAPP : STORE}
         aria-label={label} title={label} aria-haspopup={ask ? "dialog" : undefined}
         onClick={e => {
           if (ask && dialog.current?.showModal) {
@@ -105,13 +106,13 @@ export default function AndroidDownloadButton() {
         <style>{`#rm-test-dialog::backdrop{background:rgba(7,25,45,.66)}`}</style>
         <p style={{color:"#a44109",fontWeight:700,fontSize:14}}>Rosario Market · Prueba interna</p>
         <h2 id="rm-test-title" style={{fontSize:25,fontWeight:800,margin:"6px 0 12px"}}>¿Querés ser tester?</h2>
-        <p>Usá la cuenta de Google que recibió la invitación. Si ya aceptaste, podés ir directo a la descarga.</p>
+        <p>Pedí tu invitación por WhatsApp. Si ya aceptaste la invitación, podés descargar la app directamente.</p>
         <a href={STORE} style={{...action,background:"#123a5a",color:"white",margin:"18px 0 10px"}}
           onClick={() => { dialog.current?.close(); track("apk_download", {source:"tester"}); }}>
           Ya soy tester · Descargar en Google Play
         </a>
-        <a href={INVITE} style={{...action,background:"#fff0e4",color:"#933700"}}>Quiero ser tester · Ver invitación</a>
-        <p style={{fontSize:14,marginTop:14}}>Si Google indica que no tenés acceso, revisá qué cuenta está activa en Play Store. Para participar, el equipo de Rosario Market tiene que agregar tu correo a la lista de prueba.</p>
+        <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" style={{...action,background:"#08764c",color:"white"}}>Quiero ser tester · Abrir WhatsApp</a>
+        <p style={{fontSize:14,marginTop:14}}>¿Ya te agregaron a la lista? <a href={INVITE} style={{textDecoration:"underline",fontWeight:700}}>Aceptá la invitación</a> con la cuenta de Google que vas a usar en Play Store.</p>
         <button type="button" onClick={() => dialog.current?.close()} style={{...action,width:"100%",color:"#123a5a",background:"transparent",border:0,cursor:"pointer",marginTop:6}}>Ahora no</button>
       </dialog>, document.body)}
   </>;
