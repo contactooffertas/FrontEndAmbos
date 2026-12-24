@@ -8,7 +8,7 @@ export default function Footer() {
       <div className="footer-top">
         <div className="footer-brand">
           <div className="footer-logo">
-            <Link href="/" className="footer-logo-link" aria-label="RosarioMarket — Ir al inicio">
+            <Link href="/" className="footer-logo-link" aria-label="Rosario Market — Ir al inicio">
               <span className="footer-logo-badge">
                 <img src="/assets/navbarbolsa.png" alt="" className="footer-logo-badge-img" />
               </span>

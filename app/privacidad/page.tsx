@@ -1,16 +1,53 @@
 import Link from "next/link";
 
-export const metadata = { title: "Privacidad | Rosario Market" };
+export const metadata = { title: "Política de privacidad" };
 
 export default function Page() {
   return (
-    <main style={{maxWidth:760,margin:"32px auto",padding:24,lineHeight:1.7,color:"#123a5a",background:"white",borderRadius:16}}>
+    <main style={{overflowWrap:"anywhere",maxWidth:760,margin:"32px auto",padding:24,lineHeight:1.7,color:"#123a5a",background:"white",borderRadius:16}}>
       <Link href="/">← Rosario Market</Link>
-      <h1 style={{fontSize:32,fontWeight:800}}>Privacidad</h1>
-      <section key="0" style={{marginTop:24}}><h2 style={{fontSize:21,fontWeight:700}}>Cuenta y publicaciones</h2><p>Rosario Market usa tus datos de cuenta para iniciar sesión y gestionar tus publicaciones. En un perfil público se pueden ver tu nombre, foto, zona, experiencia y los medios de contacto que habilites.</p></section>
-      <section key="1" style={{marginTop:24}}><h2 style={{fontSize:21,fontWeight:700}}>Ubicación y contactos</h2><p>Si autorizás la ubicación, se usa para buscar opciones cercanas. Podés quitar el permiso desde los ajustes del navegador. Al abrir WhatsApp, continuás en un servicio externo.</p></section>
-      <section key="2" style={{marginTop:24}}><h2 style={{fontSize:21,fontWeight:700}}>Referencias profesionales</h2><p>La solicitud de revisión envía los datos de formación y referencias que completes. Pedí permiso antes de compartir datos de terceros. Evitá incluir historias clínicas, diagnósticos o datos de pacientes.</p></section>
-      <section key="3" style={{marginTop:24}}><h2 style={{fontSize:21,fontWeight:700}}>Control de tu cuenta</h2><p>Desde tu perfil podés revisar tus datos. La opción de eliminación abre una pantalla de confirmación.</p></section>
+      <h1 style={{fontSize:32,fontWeight:800}}>Política de privacidad de Rosario Market</h1>
+      <p>Última actualización: 24 de diciembre de 2026</p>
+      <section style={{marginTop:24}}>
+        <h2 style={{fontSize:21,fontWeight:700}}>Responsable de los datos</h2>
+        <p style={{marginTop:8}}>Rosario Market es responsable del tratamiento de los datos de su sitio web y su aplicación para Android. Para consultar qué información tenemos sobre vos, pedir una corrección o solicitar la eliminación de tus datos, escribinos a <a style={{textDecoration:"underline"}} href="mailto:contacto.offertas@gmail.com">contacto.offertas@gmail.com</a>.</p>
+      </section>
+      <section style={{marginTop:24}}>
+        <h2 style={{fontSize:21,fontWeight:700}}>Cuenta y perfil comercial</h2>
+        <p style={{marginTop:8}}>Al registrarte usamos tu nombre, correo electrónico, contraseña y tipo de cuenta para identificarte, verificar el acceso y recuperar la cuenta. Si agregás una foto, teléfono o dirección, los usamos para las funciones que elijas. En los perfiles comerciales y publicaciones se muestran el nombre, la zona o dirección, los medios de contacto habilitados, las imágenes, descripciones, precios y ofertas que publiques. Si pedís verificar un perfil, usamos los datos y documentos que aportes para revisarlo.</p>
+      </section>
+      <section style={{marginTop:24}}>
+        <h2 style={{fontSize:21,fontWeight:700}}>Ubicación y avisos cercanos</h2>
+        <p style={{marginTop:8}}>Si das permiso, usamos la ubicación aproximada o precisa de tu dispositivo para mostrar negocios y ofertas cercanas. Podemos guardar las últimas coordenadas y la fecha de actualización asociadas a tu cuenta. En Android, si habilitás el acceso permanente para recibir avisos de cercanía, Rosario Market puede recopilar y usar tu ubicación en segundo plano, incluso cuando la app está cerrada o no la estás usando.</p>
+        <p style={{marginTop:8}}>Podés cambiar los permisos de ubicación y notificaciones en los ajustes de Android o del navegador. Si los desactivás, podés seguir explorando el catálogo, pero algunas funciones de cercanía dejan de estar disponibles. Para enviar avisos usamos identificadores de suscripción y, en Android, Firebase Cloud Messaging.</p>
+      </section>
+      <section style={{marginTop:24}}>
+        <h2 style={{fontSize:21,fontWeight:700}}>Pedidos y chat interno</h2>
+        <p style={{marginTop:8}}>Para gestionar una operación registramos los artículos, cantidades, importes, fecha, estado y datos de contacto necesarios. El comercio recibe los datos del pedido y del comprador necesarios para atenderlo. Guardamos los mensajes del chat y sus datos de envío y lectura para que los participantes puedan consultar la conversación.</p>
+        <p style={{marginTop:8}}>No solicitamos ni recopilamos datos sensibles de salud ni credenciales financieras como claves bancarias, números completos de tarjeta o códigos de seguridad. No los incluyas en mensajes ni publicaciones. Si elegís un pago externo, podemos registrar el medio, importe, referencia y estado del pago. Al vincular un comercio con Mercado Pago, guardamos los permisos de conexión necesarios para gestionar ese cobro.</p>
+      </section>
+      <section style={{marginTop:24}}>
+        <h2 style={{fontSize:21,fontWeight:700}}>Cookies y datos de uso</h2>
+        <p style={{marginTop:8}}>Usamos almacenamiento local para mantener la sesión, recordar preferencias y retomar acciones. El navegador también puede enviar cookies. Consultá <Link style={{textDecoration:"underline"}} href="/cookies">cómo administrar los datos del sitio</Link>.</p>
+        <p style={{marginTop:8}}>Registramos información técnica como la dirección IP, el navegador, identificadores de dispositivo o sesión y un identificador derivado de la IP y el navegador. Usamos estos datos para prevenir abusos, resolver errores y medir el uso. Las búsquedas, favoritos, visitas, clics y tiempo de consulta nos ayudan a ordenar resultados y mostrar a los comercios estadísticas e interacciones con sus publicaciones. Parte de esa actividad puede vincularse a tu cuenta cuando iniciás sesión.</p>
+      </section>
+      <section style={{marginTop:24}}>
+        <h2 style={{fontSize:21,fontWeight:700}}>Con quién compartimos información</h2>
+        <p style={{marginTop:8}}>No vendemos datos personales. Los proveedores de alojamiento, almacenamiento de imágenes, correo y notificaciones procesan los datos necesarios para prestar esos servicios. Si elegís pagar mediante Mercado Pago, se envían los artículos, importes y referencia del pedido para iniciar el pago.</p>
+        <p style={{marginTop:8}}>Cuando abrís WhatsApp o Google Maps, pasás a servicios externos con sus propias políticas de privacidad. Según la acción, el enlace puede incluir el teléfono del negocio, un mensaje preparado o la ubicación de destino. Revisá el contenido antes de enviarlo.</p>
+      </section>
+      <section style={{marginTop:24}}>
+        <h2 style={{fontSize:21,fontWeight:700}}>Seguridad</h2>
+        <p style={{marginTop:8}}>La comunicación entre tu dispositivo y los servidores de Rosario Market se cifra en tránsito mediante HTTPS. Para proteger la cuenta y las operaciones usamos controles de acceso y límites de solicitudes. Nunca te pediremos tu contraseña por correo.</p>
+      </section>
+      <section style={{marginTop:24}}>
+        <h2 style={{fontSize:21,fontWeight:700}}>Conservación y eliminación de cuenta y datos</h2>
+        <p style={{marginTop:8}}>Conservamos los datos de cuenta mientras esté activa y los de uso y operaciones mientras sean necesarios para prestar el servicio, resolver reclamos y prevenir abusos. Quitar una compra o venta de tu historial solo la oculta en tu cuenta. La operación y la copia de la otra parte se conservan.</p>
+        <p style={{marginTop:8}}>Para eliminar tu cuenta y los datos asociados, entrá en <a style={{textDecoration:"underline"}} href="https://www.rosariomarket.com.ar/eliminaUsuario">Eliminar mi cuenta de Rosario Market</a>, iniciá sesión y confirmá la baja. También podés escribir a <a style={{textDecoration:"underline"}} href="mailto:contacto.offertas@gmail.com?subject=Baja%20de%20Rosario%20Market">contacto.offertas@gmail.com</a> desde el correo registrado. Podemos pedirte que verifiques tu identidad. No necesitás tener la app instalada.</p>
+        <p style={{marginTop:8}}>La baja es permanente. Se eliminan el perfil y los datos de acceso y se procesa la eliminación de las publicaciones, el negocio, los chats, pedidos y demás datos asociados. La baja no elimina mensajes enviados a servicios externos. Desinstalar la app no elimina tu cuenta.</p>
+        <p style={{marginTop:8}}>Para auditar la baja conservamos un registro sin fecha de borrado programada. Puede incluir identificador, nombre, correo, tipo de cuenta, IP, motivo opcional, fechas, estado, nombre del negocio, resumen de la eliminación y estado del correo de confirmación.</p>
+      </section>
+      <br />
       <Link href="/profile">Mi perfil</Link> · <Link href="/eliminaUsuario">Eliminar cuenta</Link>
       <nav style={{marginTop:30,textDecoration:"underline"}}>
         <Link href="/privacidad">Privacidad</Link> · <Link href="/cookies">Cookies</Link> · <Link href="/terminos">Términos</Link>

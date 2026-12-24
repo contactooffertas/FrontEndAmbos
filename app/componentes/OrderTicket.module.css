@@ -1,0 +1,24 @@
+.ticket {
+  margin: 14px 0;
+  padding: clamp(12px, 4vw, 20px);
+  color: #12263e;
+  background: white;
+  border: 1px solid #dce4ec;
+  border-top: 4px solid #f97316;
+  border-radius: 14px;
+  box-shadow: 0 4px 16px #081e3510;
+  font-size: 14px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.head, .row, .total { display:flex; align-items:baseline; justify-content:space-between; gap:6px 12px; flex-wrap:wrap; }
+.head strong { font: bold 21px Georgia, serif; color:#12263e; }
+.head span { color:#bd4700; }
+.ticket small { display:block; color:#526479; font-size:12px; }
+.store { font-weight:700; margin-top:8px; }
+.row { padding:10px 0; border-bottom:1px solid #edf0f5; }
+.row > div { flex:1 1 110px; min-width:0; }
+.row > :last-child, .total > :last-child { margin-left:auto; text-align:right; }
+.total { padding:14px 0 8px; border-top:2px dashed #cbd5df; font-size:18px; }
+.total strong { color:#12263e; }

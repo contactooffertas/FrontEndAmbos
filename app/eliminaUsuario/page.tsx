@@ -80,7 +80,7 @@ export default function EliminarUsuarioPage() {
     }
   };
 
-  if (!user) return <main style={{padding:24,textAlign:"center"}}><h1>Eliminar mi cuenta de Rosario Market</h1><a style={{textDecoration:"underline"}} href="/terminos#eliminar-cuenta">Ver los pasos e iniciar sesión para solicitar la baja</a></main>;
+  if (!user) return <main style={{padding:24,textAlign:"center"}}><h1>Eliminar mi cuenta de Rosario Market</h1><a style={{textDecoration:"underline"}} href="/terminos#eliminar-cuenta">Ver los pasos e iniciar sesión para solicitar la baja</a><p style={{margin:"18px auto",maxWidth:540,overflowWrap:"anywhere"}}>También podés solicitar la eliminación de tu cuenta y tus datos desde tu correo registrado a <a style={{textDecoration:"underline"}} href="mailto:contacto.offertas@gmail.com?subject=Baja%20de%20Rosario%20Market">contacto.offertas@gmail.com</a>. No envíes contraseñas. Consultá <a style={{textDecoration:"underline"}} href="/privacidad">qué datos se conservan</a>.</p></main>;
 
   return (
     <MainLayout>

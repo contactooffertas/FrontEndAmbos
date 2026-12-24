@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params; // ← await acá
   const cat = categories.find((c) => c.slug === slug);
   const name = cat?.name || slug;
-  const title = `${name} en Rosario | RosarioMarket`;
+  const title = `${name} en Rosario | Rosario Market`;
   const description = `Comprá ${name.toLowerCase()} en negocios locales de Rosario. Ofertas y envío rápido cerca tuyo.`;
 
   return {
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
       url: `${SITE}/categoria/${slug}`,
-      siteName: "RosarioMarket",
+      siteName: "Rosario Market",
       locale: "es_AR",
       type: "website",
     },

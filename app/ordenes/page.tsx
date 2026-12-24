@@ -1,4 +1,6 @@
 "use client";
+import OrderTicket from "../componentes/OrderTicket";
+import { removeHistory } from "../componentes/removeHistory";
 // deploy-retry-2026-09-11
 
 import { useEffect, useState, useRef } from "react";
@@ -398,20 +400,8 @@ export default function OrdenesPage() {
   };
 
   const handleDelete = async (orderId: string) => {
-    const Swal = (await import("sweetalert2")).default;
-    const { isConfirmed } = await Swal.fire({
-      title: "¿Borrar esta orden?", text: "Se eliminará del historial permanentemente.",
-      icon: "warning", showCancelButton: true,
-      confirmButtonText: "Sí, borrar", cancelButtonText: "Cancelar",
-      confirmButtonColor: "#ef4444",
-    });
-    if (!isConfirmed) return;
-    const res = await fetch(`${API}/orders/${orderId}`, {
-      method: "DELETE", headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
+    if (await removeHistory(API, token, orderId, "seller")) {
       setOrders(prev => prev.filter(o => o._id !== orderId));
-      Swal.fire({ icon: "success", title: "Orden eliminada", timer: 1500, showConfirmButton: false });
     }
   };
 
@@ -528,7 +518,7 @@ export default function OrdenesPage() {
                       {(order.buyer?.buyerTotalRatings ?? 0) > 0 && (
                         <div className="orden-buyer-rep">
                           <Star size={11} fill="#60a5fa" color="#60a5fa" />
-                          <span>{order.buyer?.buyerRating?.toFixed(1)} reputación ({order.buyer?.buyerTotalRatings} votes)</span>
+                          <span>{order.buyer?.buyerRating?.toFixed(1)} reputación ({order.buyer?.buyerTotalRatings} opiniones)</span>
                         </div>
                       )}
                     </div>
@@ -537,34 +527,15 @@ export default function OrdenesPage() {
                         {si.icon} {si.label}
                       </div>
                       {(status === "delivered" || status === "returned") && (
-                        <button className="btn-borrar-orden" onClick={() => handleDelete(order._id)} title="Borrar orden">
+                        <button className="btn-borrar-orden" onClick={() => handleDelete(order._id)} aria-label="Quitar venta de mi historial" title="Quitar de mi historial">
                           <Trash2 size={14} />
                         </button>
                       )}
                     </div>
                   </div>
 
-                  {/* Items */}
-                  <div className="orden-items">
-                    {(order.items || []).map((item, i) => (
-                      <div key={i} className="orden-item-row">
-                        <span className="orden-item-name">
-                          <span className="orden-item-qty">{item.quantity}x</span>{item.name}
-                        </span>
-                        <span className="orden-item-price">
-                          ${(Number(item.price || 0) * Number(item.quantity || 0)).toLocaleString("es-AR")}
-                        </span>
-                      </div>
-                    ))}
-                    <div className="orden-total-row">
-                      <span className="orden-total-label">Total</span>
-                      <span className="orden-total-val">${Number(order.total || 0).toLocaleString("es-AR")}</span>
-                    </div>
-              <h3 style={{ color: "#ffffff" }}>
-            Esperá la confirmación del comprador. 
-            Una vez que reciba el pedido y confirme la entrega, vas a poder calificar la operación y dejar tu valoración.
-             </h3>
-                  </div>
+                  <OrderTicket order={order} sale />
+                  {status === "shipped" && <p>Cuando el comprador confirme la entrega, vas a poder calificar la operación.</p>}
                   <PaymentStatusBox order={order} onRefresh={() => fetchOrders(true)} />
 
                   {/* Acciones según estado */}

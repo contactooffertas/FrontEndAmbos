@@ -1,4 +1,6 @@
 "use client";
+import OrderTicket from "../componentes/OrderTicket";
+import { removeHistory } from "../componentes/removeHistory";
 
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -145,7 +147,7 @@ function buildWhatsappUrl(group: BusinessGroup): string {
     return `- ${item.quantity}x ${item.name}: $${unitPrice.toLocaleString("es-AR")} c/u = $${(unitPrice * item.quantity).toLocaleString("es-AR")}`;
   });
   const mensaje =
-    `Hola! Realize un pedido en tu tienda desde Mercado Rosario:\n\n` +
+    `¡Hola! Realicé un pedido en tu tienda desde Rosario Market:\n\n` +
     lines.join("\n") +
     `\n\nTotal: $${group.subtotal.toLocaleString("es-AR")}\n\n` +
     `Quedo a la espera para coordinar pago y envio.`;
@@ -714,30 +716,8 @@ function PanelContent() {
   };
 
   const handleDeleteOrder = async (orderId: string) => {
-    const Swal = (await import("sweetalert2")).default;
-    const { isConfirmed } = await Swal.fire({
-      title: "Borrar esta orden?",
-      text: "Se eliminara de tu historial permanentemente.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Si, borrar",
-      cancelButtonText: "Cancelar",
-      confirmButtonColor: "#ef4444",
-    });
-    if (!isConfirmed) return;
-    const token = localStorage.getItem("marketplace_token");
-    const res = await fetch(`${API}/orders/${orderId}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.ok) {
-      setPurchases((prev) => prev.filter((o) => o._id!== orderId));
-      Swal.fire({
-        icon: "success",
-        title: "Orden eliminada",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+    if (await removeHistory(API, localStorage.getItem("marketplace_token"), orderId, "buyer")) {
+      setPurchases(prev => prev.filter(o => o._id !== orderId));
     }
   };
 
@@ -986,8 +966,8 @@ function PanelContent() {
             {purchases.length === 0? (
               <div className="panel-empty">
                 <Package size={52} strokeWidth={1} />
-                <h3>No tenes compras aun</h3>
-                <p>Tus pedidos confirmados apareceran aca.</p>
+                <h3>Todavía no tenés compras</h3>
+                <p>Tus pedidos confirmados aparecerán acá.</p>
               </div>
             ) : (
               <div className="purchases-list">
@@ -1025,24 +1005,8 @@ function PanelContent() {
                         </div>
                       </div>
 
-                      <div className="purchase-card-body">
-                        {p.items.map((item, i) => (
-                          <div key={i} className="purchase-item-row">
-                            <span>
-                              {item.name} x {item.quantity}
-                            </span>
-                            <span>
-                              ${(item.price * item.quantity).toLocaleString("es-AR")}
-                            </span>
-                          </div>
-                        ))}
-                        <div className="purchase-total">
-                          <span>Total</span>
-                          <span>${p.total.toLocaleString("es-AR")}</span>
-                        </div>
-                      </div>
-
-                      {p.businessPhone && p.status!== "returned" && (
+                      <OrderTicket order={p} />
+                  {p.businessPhone && p.status!== "returned" && (
                         <>
                           <p
                             style={{
@@ -1066,7 +1030,7 @@ function PanelContent() {
                             href={`https://wa.me/${p.businessPhone.replace(/\D/g, "")}?text=${encodeURIComponent(
                               `Hola! Te escribo sobre mi pedido #${p._id
                                .slice(-8)
-                               .toUpperCase()} realizado en Mercado Rosario.\n\n` +
+                               .toUpperCase()} realizado en Rosario Market.\n\n` +
                                 p.items
                                  .map((i) => `- ${i.quantity}x ${i.name}`)
                                  .join("\n") +
@@ -1206,7 +1170,7 @@ function PanelContent() {
                                 cursor: "pointer",
                               }}
                             >
-                              <Trash2 size={12} /> Borrar orden
+                              <Trash2 size={12} /> Quitar de mi historial
                             </button>
                           </div>
                         </div>
@@ -1248,7 +1212,7 @@ function PanelContent() {
                               cursor: "pointer",
                             }}
                           >
-                            <Trash2 size={12} /> Borrar orden
+                            <Trash2 size={12} /> Quitar de mi historial
                           </button>
                         </div>
                       )}

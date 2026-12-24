@@ -535,7 +535,7 @@ export default function NegocioPublicoPage() {
       return;
     }
     if (!isOwner) track('lead_conversion', { businessId: id, action: 'whatsapp_click' }); // <-- TRACKING
-    const message = "Vi tu negocio en MercadoRosario, la web de Rosario, quiero saber qué otros productos tenés, gracias";
+    const message = "¡Hola! Vi tu negocio en Rosario Market. ¿Qué otros productos tenés disponibles? Gracias.";
     const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
     window.open(url, "_blank", "noopener,noreferrer");
   };

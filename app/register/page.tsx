@@ -129,11 +129,10 @@ export default function RegisterPage() {
       {/* ── Left ── */}
       <div className="auth-left">
         <div className="auth-left-content">
-          <div className="auth-left-logo">Offertas</div>
+          <div className="auth-left-logo">Rosario Market</div>
           <h2>Sumate a la comunidad</h2>
           <p>
-            Miles de compradores y vendedores confían en Offertas para sus
-            transacciones del día a día.
+            Encontrá productos y ofertas de negocios de Rosario en un solo lugar.
           </p>
           <ul className="auth-left-features">
             <li><span><ShoppingBag size={18} /></span><span>Registro 100% gratuito</span></li>

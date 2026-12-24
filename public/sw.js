@@ -132,7 +132,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     Promise.all([
       // 1️⃣ Notificación nativa del SO — visible aunque la app esté cerrada
-      self.registration.showNotification(data.title || "Offertas", options),
+      self.registration.showNotification(data.title || "Rosario Market", options),
 
       // 2️⃣ Badge en el ícono de la app instalada (número, como WhatsApp)
       updateBadge(data.badgeCount || 1),

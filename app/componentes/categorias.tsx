@@ -245,7 +245,7 @@ function SellBanner() {
             ¿Querés vender en esta categoría?
           </h3>
           <p className="cat-sell-banner-desc">
-            Sumate a Offerton, publicá tus productos y llegá a miles de compradores.
+            Sumate a Rosario Market y acercá tus productos a compradores de la zona.
           </p>
         </div>
         <Link href="/register" className="cat-sell-banner-btn">
