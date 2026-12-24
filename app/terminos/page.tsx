@@ -313,7 +313,7 @@ export default function Terminos({ onAccept }: Props) {
           <a href={user ? "/eliminaUsuario" : "/login"} onClick={() => { if (!user) localStorage.setItem("post_login_redirect", "/eliminaUsuario"); }} style={{display:"inline-block",background:"#07568e",color:"white",padding:"12px 16px",borderRadius:10,fontWeight:700}}>
             {user ? "Solicitar eliminación de cuenta" : "Iniciar sesión para eliminar mi cuenta"}
           </a>
-          <p style={{marginTop:14}}><strong>Qué se borra.</strong> Al confirmar, se procesa la baja del perfil, datos de acceso y contacto, negocio o perfil profesional, productos, chats, órdenes, reportes, carrito y notificaciones asociados. Los mensajes enviados por WhatsApp quedan fuera de Rosario Market.</p>
+          <p style={{marginTop:14}}><strong>Qué se borra.</strong> Al confirmar, se procesa la baja del perfil, datos de acceso y contacto, negocio o perfil profesional, productos, chats, reportes, carrito y notificaciones asociados. Al eliminar la cuenta desvinculamos los pedidos de tu perfil. La otra parte conserva el detalle de los artículos, importes, fechas y estado de la operación para su historial y posibles reclamos, sin un plazo de borrado programado. Los mensajes enviados por WhatsApp quedan fuera de Rosario Market.</p>
           <p style={{marginTop:10}}><strong>Qué se conserva y por cuánto tiempo.</strong> Para auditar la baja se guarda un registro sin fecha de borrado programada. Puede incluir identificador, nombre, correo, tipo de cuenta, IP, motivo, fechas, estado, nombre del negocio, resumen de la eliminación y estado del correo de confirmación.</p>
         </section>
 
