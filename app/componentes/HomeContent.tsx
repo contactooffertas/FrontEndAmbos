@@ -245,35 +245,68 @@ function StarRow({ rating = 0, size = 13 }: { rating?: number; size?: number }) 
   );
 }
 
+function catalogOrder(items: Product[]) {
+  const shops = new Map<string, Product[]>();
+  for (const item of shuffleArray(items)) {
+    const key = item.business?._id;
+    if (!key || !item.name || !Number.isFinite(item.price) || item.stock === 0) continue;
+    if (!shops.has(key)) shops.set(key, []);
+    shops.get(key)!.push(item);
+  }
+  const result: Product[] = [];
+  while (shops.size) {
+    for (const [id, group] of shops) {
+      result.push(group.pop()!);
+      if (!group.length) shops.delete(id);
+    }
+  }
+  return result;
+}
+
 function HeroSlider({ products }: { products: Product[] }) {
-  // Si una foto falta, mantenemos el producto relacionado usando el logo del
-  // negocio o la imagen institucional; nunca lo reemplazamos por otro rubro.
   const [brokenImageIds, setBrokenImageIds] = useState<Set<string>>(new Set());
-  const usePool = products.filter((p) => !brokenImageIds.has(p._id));
-  const [idx, setIdx] = useState(0);
-  const [fade, setFade] = useState(true);
-
-  useEffect(() => {
-    if (usePool.length <= 3) return;
-    const t = setInterval(() => {
-      setFade(false);
-      setTimeout(() => {
-        setIdx((i) => (i + 3) % usePool.length);
-        setFade(true);
-      }, 350);
-    }, 10_000);
-    return () => clearInterval(t);
-  }, [usePool.length]);
-
-  useEffect(() => {
-    setIdx(0);
-  }, [products.length]);
-
-  if (!usePool.length) return null;
-  const slice = Array.from({ length: Math.min(3, usePool.length) }, (_, offset) => usePool[(idx + offset) % usePool.length]);
-
+  const [order,setOrder] = useState<Product[]>([]);
+  const [idx,setIdx] = useState(0);
+  const [paused,setPaused] = useState(false);
+  const [hover,setHover] = useState(false);
+  const [wide,setWide] = useState(false);
+  const touch = useRef<number|null>(null);
+  const poolKey=products.map(p=>p._id).join(",");
+  const latest=useRef(products);
+  useEffect(()=>{latest.current=products},[products]);
+  useEffect(()=>{setOrder(catalogOrder(latest.current));setIdx(0)},[poolKey]);
+  useEffect(()=>{
+    const mq=window.matchMedia("(min-width: 961px)");
+    const sync=()=>setWide(mq.matches);
+    sync();
+    setPaused(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    mq.addEventListener("change",sync);
+    return ()=>mq.removeEventListener("change",sync);
+  },[]);
+  const pool=order.filter(p=>!brokenImageIds.has(p._id));
+  const count=pool.length;
+  useEffect(()=>{
+    if(count<2 || paused || hover)return;
+    const id=window.setInterval(()=>{if(!document.hidden)setIdx(i=>(i+1)%count)},7000);
+    return ()=>window.clearInterval(id);
+  },[count,paused,hover]);
+  if(!count)return null;
+  const move=(direction:number)=>{setPaused(true);setIdx(i=>(i+direction+count)%count)};
+  const slice=Array.from({length:Math.min(wide?2:1,count)},(_,i)=>pool[(idx+i)%count]);
   return (
-    <div className="rmShowcase" aria-label="Productos destacados" style={{opacity:fade?1:0}}>
+    <section className="rmCatalog" aria-label="Selección de los catálogos" onMouseEnter={()=>setHover(true)} onMouseLeave={()=>setHover(false)}
+      onFocus={e=>{if(e.target.matches("a"))setPaused(true)}}>
+      <div className="rmCatalogBar">
+        <span>En catálogo</span>
+        {count>1 && <div>
+          <small>{idx%count+1} / {count}</small>
+          <button type="button" aria-label="Producto anterior" onClick={()=>move(-1)}>‹</button>
+          <button type="button" aria-label={paused?"Reanudar rotación":"Pausar rotación"} onMouseDown={e=>e.preventDefault()} onClick={()=>setPaused(v=>!v)}>{paused?"▶":"Ⅱ"}</button>
+          <button type="button" aria-label="Producto siguiente" onClick={()=>move(1)}>›</button>
+        </div>}
+      </div>
+      <div className="rmShowcase" onTouchStart={e=>{touch.current=e.touches[0].clientX}}
+        onTouchEnd={e=>{if(touch.current!==null && count>1){const d=e.changedTouches[0].clientX-touch.current;if(Math.abs(d)>48)move(d<0?1:-1)}touch.current=null}}>
       {slice.map(p=>{
         const bizId=p.business?._id;
         return <article key={p._id} className="rmSpot">
@@ -296,6 +329,7 @@ function HeroSlider({ products }: { products: Product[] }) {
         </article>
       })}
     </div>
+    </section>
   );
 }
 
@@ -843,7 +877,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
 }
 
 function HomeHero({ showRegister = true, children, searchValue = "" }: { showRegister?: boolean; children?: React.ReactNode; searchValue?: string }) {
-  return (<section className="hero"><div className="hero-inner"><div className="hero-copy"><div className="hero-tag"><MapPin size={14} /> Rosario cerca tuyo</div><h1>Encontrá lo que buscás<br /><em>cerca de vos</em></h1><p className="hero-desc">Productos, negocios y servicios de Rosario. Encontrá una opción cercana y llegá desde la misma app.</p><div className="hero-actions"><button className="btn btn-primary" style={{ fontSize: "0.95rem", padding: "0.75rem 1.75rem" }} onClick={() => document.getElementById("negocios-cerca")?.scrollIntoView({ behavior: "smooth" })}><Navigation size={16} /> Ver cerca mío</button>{showRegister && <a href="/register" className="btn btn-outline" style={{ color: "white", borderColor: "rgba(255,255,255,0.4)" }}>Registrarse gratis</a>}</div><HeroSmartSearch initialValue={searchValue} />{/* Estadísticas futuras: productos, negocios y 98% satisfacción. Mantener comentado hasta tener volumen real. */}</div>{children}</div></section>);
+  return (<section className="hero"><div className="hero-inner"><div className="hero-copy"><div className="hero-tag"><MapPin size={14} /> Rosario, Santa Fe</div><h1>Descubrí lo que hay<br /><em>cerca de vos</em></h1><p className="hero-desc">Explorá productos, ofertas y servicios de los negocios de tu barrio.</p><div className="hero-actions"><button className="btn btn-primary" style={{ fontSize: "0.95rem", padding: "0.75rem 1.75rem" }} onClick={() => document.getElementById("negocios-cerca")?.scrollIntoView({ behavior: "smooth" })}><Navigation size={16} /> Ver negocios cerca</button>{showRegister && <a href="/register" className="btn btn-outline" style={{ color: "white", borderColor: "rgba(255,255,255,0.4)" }}>Registrarse gratis</a>}</div><HeroSmartSearch initialValue={searchValue} />{/* Estadísticas futuras: productos, negocios y 98% satisfacción. Mantener comentado hasta tener volumen real. */}</div>{children}</div></section>);
 }
 
 function HomePageBody() {
@@ -1125,7 +1159,7 @@ function HomePageBody() {
       if (!merged.length && active) {
         merged = dedupeById(await readList(`${API}/products?limit=50`, 12000));
       }
-      if (active && merged.length) setPublicHeroProducts(shuffleArray(merged));
+      if (active && merged.length) setPublicHeroProducts(merged);
     };
 
     void loadPublicHero();
@@ -1151,7 +1185,7 @@ function HomePageBody() {
   const heroProducts = (searchParam && allProducts.length
     ? dedupeById([...allProducts, ...publicHeroProducts])
     : dedupeById([...publicHeroProducts, ...allProducts]))
-    .slice(0, 12);
+    .filter(p=>!reportedProductIds.has(p._id));
   const hasFeatured = allProducts.some((p) => p._isFeatured);
   const gridProducts = allProducts.filter((p) => !reportedProductIds.has(p._id));
   const formatRadius = (meters: number) => meters === 0
