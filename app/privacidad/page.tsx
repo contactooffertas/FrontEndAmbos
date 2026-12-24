@@ -1,12 +1,18 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export const metadata = { title: "Política de privacidad" };
 
 export default function Page() {
   return (
-    <main style={{overflowWrap:"anywhere",maxWidth:760,margin:"32px auto",padding:24,lineHeight:1.7,color:"#123a5a",background:"white",borderRadius:16}}>
-      <Link href="/">← Rosario Market</Link>
-      <h1 style={{fontSize:32,fontWeight:800}}>Política de privacidad de Rosario Market</h1>
+    <main style={{overflowWrap:"anywhere",maxWidth:760,margin:"clamp(8px,3vw,32px) auto",padding:"clamp(16px,4vw,30px)",lineHeight:1.7,color:"#123a5a",background:"white",borderRadius:16}}>
+      <Link href="/" aria-label="Rosario Market, volver al inicio" style={{display:"inline-flex",alignItems:"center",gap:12,color:"#142338",textDecoration:"none",marginBottom:20}}>
+        <Image src="/assets/navbarbolsa.png" width={56} height={56} alt="" priority unoptimized style={{objectFit:"contain"}} />
+        <span><strong style={{display:"block",font:"bold 23px Georgia,serif"}}>Rosario <span style={{color:"#c64d05"}}>Market</span></strong>
+          <span style={{fontSize:14}}>← Volver al inicio</span>
+        </span>
+      </Link>
+      <h1 style={{fontSize:"clamp(26px,5vw,32px)",lineHeight:1.2,marginBottom:10,fontWeight:800}}>Política de privacidad de Rosario Market</h1>
       <p>Última actualización: 24 de diciembre de 2026</p>
       <section style={{marginTop:24}}>
         <h2 style={{fontSize:21,fontWeight:700}}>Responsable de los datos</h2>

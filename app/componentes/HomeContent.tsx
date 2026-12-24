@@ -1,4 +1,5 @@
 "use client";
+import near from "./Nearby.module.css";
 
 // app/componentes/HomeContent.tsx
 // Antes vivía en app/page.tsx. Se movió acá para que app/page.tsx pueda ser
@@ -433,18 +434,21 @@ function NearbyBusinessCard({ biz }: { biz: NearbyHomeBusiness }) {
   const routeHref = coords
     ? `/recorrido/${biz._id}?lat=${coords[1]}&lng=${coords[0]}&name=${encodeURIComponent(biz.name)}`
     : null;
-  return <article className="nearby-home-card">
-    <Link href={`/negocio/${biz._id}`} className="nearby-home-card-main">
-      <img decoding="async" src={logoUrl(biz.name, biz.logo)} alt={biz.name} className="nearby-home-card-logo" />
-      <div className="nearby-home-card-info">
-        <div className="nearby-home-card-name-row"><span className="nearby-home-card-name">{biz.name}</span>{biz.verified && <CheckCircle size={12} className="nearby-home-card-verified" />}</div>
-        <div className="nearby-home-card-distance"><Navigation size={12} /> A {biz.distanceLabel}</div>
-        {biz.categories?.length ? <div className="nearby-home-card-category">{biz.categories.slice(0, 2).join(" · ")}</div> : null}
-        {biz.address && <div className="nearby-home-card-address"><MapPin size={11} />{biz.address}</div>}
-        <div className="nearby-home-card-rating">Ver negocio</div>
+  const href = `/negocio/${biz._id}`;
+  return <article className={near.card}>
+    <Link href={href} className={near.info}>
+      <img className={near.logo} src={logoUrl(biz.name, biz.logo)} alt="" decoding="async" loading="lazy" />
+      <div className={near.copy}>
+        <span className={near.distance}><Navigation size={15} aria-hidden /> A {biz.distanceLabel}</span>
+        <h3 className={near.name}>{biz.name}{biz.verified && <CheckCircle size={18} aria-label="Negocio verificado" />}</h3>
+        {!!biz.categories?.length && <p className={near.category}>{biz.categories.slice(0, 2).join(" · ")}</p>}
+        {biz.address && <p className={near.address}><MapPin size={16} aria-hidden />{biz.address}</p>}
       </div>
     </Link>
-    {routeHref ? <Link href={routeHref} className="nearby-route-btn" title="Cómo llegar" aria-label={`Cómo llegar a ${biz.name}`}><Navigation size={16}/><span>Cómo llegar</span></Link> : <Link href={`/negocio/${biz._id}`} className="nearby-route-btn nearby-route-btn--secondary"><span>Ver negocio</span><ArrowRight size={15}/></Link>}
+    <div className={near.actions}>
+      <Link href={href} aria-label={`Ver negocio: ${biz.name}`}>Ver negocio <ArrowRight size={17} aria-hidden /></Link>
+      {routeHref && <Link href={routeHref} className={near.route} aria-label={`Cómo llegar a ${biz.name}`}><Navigation size={17} aria-hidden />Cómo llegar</Link>}
+    </div>
   </article>;
 }
 
@@ -485,14 +489,14 @@ function NearbyBusinessesSection({ geoStatus, businesses, loading, error, radius
       {geoStatus !== "denied" && <button className="btn btn-primary nearby-prompt-btn" onClick={onRequestLocation}><Navigation size={15} /> Ver negocios cerca tuyo</button>}
     </div>
   ) : geoStatus === "loading" || loading ? (
-    <div className="nearby-home-list nearby-home-list--paged">{[...Array(3)].map((_, i) => <div key={i} className="nearby-home-skeleton" />)}</div>
+    <div className={near.grid}>{[...Array(3)].map((_, i) => <div key={i} className={near.placeholder} />)}</div>
   ) : error ? (
     <p className="nearby-error-text">{error}</p>
   ) : businesses.length === 0 ? (
     <div className="nearby-empty"><Store size={32} strokeWidth={1} className="nearby-empty-icon" /><p>No encontramos negocios en {radiusLabel}. Probá con un radio más amplio.</p></div>
   ) : (
     <>
-      <div className="nearby-home-list nearby-home-list--paged" key={`${radius}-${safePage}`}>
+      <div className={near.grid} key={`${radius}-${safePage}`}>
         {visibleBusinesses.map((biz) => <NearbyBusinessCard key={biz._id} biz={biz} />)}
       </div>
       {totalPages > 1 && (
@@ -515,7 +519,7 @@ function NearbyBusinessesSection({ geoStatus, businesses, loading, error, radius
       <div className="nearby-section-header">
         <div className="nearby-section-header-text">
           <h2 className="section-title"><span className="section-title-icon"><Navigation size={20} strokeWidth={2} /></span>Negocios cerca tuyo</h2>
-          <p className="section-subtitle">{geoStatus === "ok" ? <>{businesses.length} negocio{businesses.length !== 1 ? "s" : ""} - {radiusLabel} a la redonda{live && <span style={{ marginLeft: 8, color: "#4ade80", fontSize: "0.7rem", fontWeight: 700 }}>● en vivo</span>}</> : "Encontrá un comercio cercano y llegá desde Rosario Market"}</p>
+          <p className="section-subtitle">{geoStatus === "ok" ? <>{businesses.length} negocio{businesses.length !== 1 ? "s" : ""} - {radiusLabel} a la redonda{live && <span style={{ marginLeft: 8, color: "#137446", fontSize: "0.85rem", fontWeight: 700 }}>● en vivo</span>}</> : "Encontrá un comercio cercano y llegá desde Rosario Market"}</p>
         </div>
         {geoStatus === "ok" && (
           <div className="nearby-radius-group">
