@@ -1,4 +1,5 @@
 "use client";
+import ReturnInvite from "../componentes/ReturnInvite";
 // app/profile/page.tsx
 
 import { useEffect, useRef, useState, useCallback } from "react";
@@ -928,6 +929,8 @@ export default function ProfilePage() {
           <div className="profile-sidebar">
             <div className="profile-card">
               <h3>Configuración</h3>
+              <NearbyAlerts />
+              <ReturnInvite />
               <div className="profile-setting">
                 <div className="profile-setting-info">
                   <h4><Bell size={13} strokeWidth={1.75}/> Notificaciones</h4>
@@ -1240,4 +1243,26 @@ export default function ProfilePage() {
       </div>
     </MainLayout>
   );
+}
+
+function NearbyAlerts(){
+  const [state,setState]=useState("");
+  const bridge=()=> (window as unknown as {RosarioMarketPermissions?:{nearbyState?:()=>string, configureNearby:()=>void, stopNearby:()=>void}}).RosarioMarketPermissions;
+  useEffect(()=>{
+    const sync=()=>setState(bridge()?.nearbyState?.()||"");
+    sync();
+    window.addEventListener("focus",sync);
+    window.addEventListener("rm-nearby",sync);
+    document.addEventListener("visibilitychange",sync);
+    return ()=>{ window.removeEventListener("focus",sync);window.removeEventListener("rm-nearby",sync);document.removeEventListener("visibilitychange",sync) };
+  },[]);
+  if(!state)return null;
+  const style={padding:12,borderRadius:12,border:"1px solid #18354f",width:"100%",marginTop:8,fontWeight:700};
+  return <section style={{marginBlock:16,lineHeight:1.5}}>
+    <strong>Avisos de cercanía · 300 m</strong>
+    <p>Solo para tiendas que seguís. Android usa tu ubicación precisa incluso cuando la app está cerrada o no está en uso. Necesitás conexión para confirmar que seguís a la tienda.</p>
+    {state==="on" ? <p>Activados para hasta 90 tiendas con ubicación.</p> :
+      <button type="button" style={{...style,color:"white",background:"#18354f"}} onClick={()=>bridge()?.configureNearby()}>{state==="pending"?"Revisar permisos":"Activar avisos a 300 m"}</button>}
+    {state!=="off" && <button type="button" style={{...style,color:"#18354f",background:"white"}} onClick={()=>bridge()?.stopNearby()}>Desactivar avisos de cercanía</button>}
+  </section>
 }

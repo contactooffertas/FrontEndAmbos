@@ -8,6 +8,7 @@ const API = "https://new-backend-lovat.vercel.app/api";
 
 type FunnelData = {
   rangeDays:number;
+  privacy?:Record<string,number>;
   funnel:{
     visitors:number; sessions:number; productViews:number; whatsappClicks:number;
     apkDownloads:number; apkUpdates:number; registrations:number; conversions:number;
@@ -78,13 +79,13 @@ export default function AdminFunnel(){
 
   const f=data.funnel;
   const cards=[
-    ["Visitantes",f.visitors,Users,"Personas únicas detectadas"],
+    ["Visitantes",f.visitors,Users,"Identificadores de navegador"],
     ["Sesiones",f.sessions,Globe2,"Visitas totales agrupadas"],
     ["Vistas producto",f.productViews,MousePointerClick,`${f.visitToProduct}% de visitantes`],
     ["Clicks WhatsApp",f.whatsappClicks,MousePointerClick,`${f.visitToWhatsapp}% de visitantes`],
     ["Descargas APK",f.apkDownloads,Download,`${f.visitToDownload}% de visitantes`],
     ["Actualizaciones APK",f.apkUpdates,Smartphone,"Actualizaciones iniciadas"],
-    ["Usuarios identificados",f.identifiedUsers,UserRoundCheck,"Usuarios logueados detectados"],
+    ["Con sesión iniciada",f.identifiedUsers,UserRoundCheck,"Navegadores con sesión, sin identificar la cuenta"],
     ["Conversiones",f.conversions,BarChart3,`${f.visitToConversion}% de visitantes`],
   ] as const;
 
@@ -106,6 +107,22 @@ export default function AdminFunnel(){
         </div>
       </div>
     </div>
+
+    {data.privacy && <section style={{background:"#fff",borderRadius:18,padding:18,marginBottom:16,color:"#142338",overflowWrap:"anywhere"}}>
+      <h3 style={{fontSize:20,fontWeight:800,color:"#142338"}}>Cookies y actividad de leads</h3>
+      <p style={{fontSize:14,lineHeight:1.55,color:"#485c70"}}>Últimos {data.rangeDays} días · Solo eventos con permiso de estadísticas. Los navegadores no equivalen a personas. Un clic no confirma un mensaje ni una venta.</p>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(140px,100%),1fr))",gap:10,marginBlock:14}}>
+        {Object.entries({browsers:"Navegadores con actividad",measured:"Eventos recibidos",businessEvents:"Eventos de negocios",chat:"Clics en chat",whatsapp:"Clics en WhatsApp",cart:"Acciones de carrito"}).map(([key,label])=>
+          <div key={key} style={{padding:12,background:"#f2f6fb",borderRadius:12,fontSize:14}}><strong style={{display:"block",fontSize:24}}>{data.privacy?.[key]??0}</strong>{label}</div>)}
+      </div>
+      <details><summary style={{cursor:"pointer",fontWeight:700}}>¿Qué información recibe cada negocio?</summary>
+        <p style={{fontSize:14,color:"#485c70"}}>Solo su propio catálogo. Ve puntaje, última visita, tiempo y productos consultados. No recibe correo, teléfono, IP ni identificador de cookie en este informe. La cookie dura hasta un año. El identificador de sesión dura lo que dura la pestaña. No se registran rechazos como visitas.</p>
+      </details>
+      <h3 style={{marginTop:18,color:"#142338",fontSize:18,fontWeight:800}}>Invitaciones de regreso</h3>
+      <p style={{fontSize:14,color:"#485c70"}}>Ahora hay {data.privacy.active} autorizaciones activas, de las cuales {data.privacy.ready} alcanzaron los 30 días. Una sola invitación por cuenta verificada.</p>
+      <p style={{padding:12,background:"#fff3e7",color:"#76330a",borderRadius:10,marginTop:8,fontSize:14}}>En el período · {data.privacy.sent} aceptadas por el servidor de correo · {data.privacy.failed} fallidas · {data.privacy.unsubscribed} bajas o cancelaciones. No se mide la apertura.</p>
+      <p style={{fontSize:13,color:"#485c70",marginTop:8}}>Limpiar las estadísticas de visitas no elimina las preferencias ni habilita nuevos envíos. Las métricas históricas inferiores pueden incluir datos previos al cambio.</p>
+    </section>}
 
     <div className="adm-stats-grid" style={{marginBottom:"1rem"}}>
       {cards.map(([label,value,Icon,sub])=><div className="adm-stat-card" key={label}>
@@ -147,7 +164,7 @@ export default function AdminFunnel(){
         <h3 className="adm-card-title"><Users size={16}/> Leads recientes</h3>
         <div style={{maxHeight:360,overflow:"auto"}}>
           {data.recentLeads.length===0?<p style={{color:"#7f8da3"}}>Sin leads todavía.</p>:data.recentLeads.slice(0,25).map(l=><div key={l.id} style={{padding:"10px 0",borderBottom:"1px solid rgba(255,255,255,.06)"}}>
-            <div style={{display:"flex",justifyContent:"space-between",gap:10}}><strong style={{color:"#fff",fontSize:12}}>{l.userId?"Usuario identificado":"Lead anónimo"}</strong><span style={{fontSize:11,color:"#fb923c",fontWeight:800}}>Score {l.score}</span></div>
+            <div style={{display:"flex",justifyContent:"space-between",gap:10}}><strong style={{color:"#fff",fontSize:12}}>{l.userId?"Usuario identificado":"Perfil de interés"}</strong><span style={{fontSize:11,color:"#fb923c",fontWeight:800}}>Interés {l.score}</span></div>
             <div style={{fontSize:11,color:"#7f8da3",marginTop:4}}>Última visita: {new Date(l.lastSeen).toLocaleString("es-AR")} · {l.sessions} sesión{l.sessions===1?"":"es"}</div>
           </div>)}
         </div>

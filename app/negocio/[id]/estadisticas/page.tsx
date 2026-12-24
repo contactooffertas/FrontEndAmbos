@@ -242,7 +242,7 @@ export default function EstadisticasPage() {
               <div key={lead._id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: "1px solid #f1f5f9" }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
-                    <strong style={{ fontSize: 13, color: "#142033" }}>{lead.user_id ? "Usuario identificado" : "Visitante anónimo"}</strong>
+                    <strong style={{ fontSize: 13, color: "#142033" }}>Perfil de interés</strong>
                     <span style={{ background: score >= 70 ? "#fff7ed" : "#f1f5f9", color: score >= 70 ? "#c2410c" : "#64748b", borderRadius: 99, padding: "3px 7px", fontSize: 9, fontWeight: 900 }}>{status}</span>
                   </div>
                   <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>{Object.keys(lead.top_products || {}).length} productos explorados · {lead.last_seen ? new Date(lead.last_seen).toLocaleDateString("es-AR") : "Sin fecha"}</div>
