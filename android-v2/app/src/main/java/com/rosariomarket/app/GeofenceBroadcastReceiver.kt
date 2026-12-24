@@ -11,30 +11,28 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
         val event = GeofencingEvent.fromIntent(intent) ?: return
         if (event.hasError() || event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
 
-        val now = System.currentTimeMillis()
-        val prefs = context.getSharedPreferences("geofences", Context.MODE_PRIVATE)
-        val cooldown = context.getSharedPreferences("geofence_cooldown", Context.MODE_PRIVATE)
-
-        // Anti-spam: varios negocios pueden avisar; el cooldown se controla por comercio.
-        // Cada comercio tiene su propio cooldown de 6 horas.
-        // Si el usuario entra en el radio de dos comercios distintos, ambos pueden avisar.
-        val sixHours = 6 * 60 * 60 * 1000L
-        for (fence in event.triggeringGeofences.orEmpty()) {
-            val id = fence.requestId
-            val last = cooldown.getLong("business_$id", 0L)
-            if (now - last < sixHours) continue
-
-            val parts = prefs.getString(id, "Negocio cercano|").orEmpty().split("|", limit = 2)
-            cooldown.edit().putLong("business_$id", now).apply()
-
-            // Funciona aunque Rosario Market esté en segundo plano y el usuario
-            // esté usando WhatsApp u otra aplicación.
-            NotificationHelper.showNearby(
-                context,
-                id,
-                parts.getOrElse(0) { "Negocio cercano" },
-                parts.getOrElse(1) { "" }
-            )
-        }
+        val token = GeofenceManager.session(context) ?: return
+        val ids = event.triggeringGeofences.orEmpty().map { it.requestId }.toSet()
+        val pending = goAsync()
+        Thread {
+            try {
+                val shops = GeofenceManager.followed(token)
+                val prefs = context.getSharedPreferences("geofence_cooldown", Context.MODE_PRIVATE)
+                for (shop in shops.filter { it.id in ids }) {
+                    synchronized(GeofenceBroadcastReceiver::class.java) {
+                        val now = System.currentTimeMillis()
+                        val key = "business_" + shop.id
+                        if (GeofenceManager.session(context) == token && now - prefs.getLong(key, 0L) >= 21600000L) {
+                            NotificationHelper.showNearby(context, shop.id, shop.name, "")
+                            prefs.edit().putLong(key, now).apply()
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Sin confirmación de la suscripción, no mostrar avisos.
+            } finally {
+                pending.finish()
+            }
+        }.start()
     }
 }

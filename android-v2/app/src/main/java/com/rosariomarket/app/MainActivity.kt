@@ -31,7 +31,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rootView: FrameLayout
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var pageLoaded = false
-    private var permissionPromptShownThisSession = false
+
+    private var geoRequest: Pair<String, GeolocationPermissions.Callback>? = null
+    private val webLocation = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        geoRequest?.let { (origin, callback) -> callback.invoke(origin, result.values.any { it }, false) }
+        geoRequest = null
+    }
 
     private val foregroundPermission =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
@@ -42,6 +47,7 @@ class MainActivity : AppCompatActivity() {
 
     private val backgroundPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            updateNearby()
             if (it) {
                 GeofenceManager.scheduleRefresh(this)
                 GeofenceManager.refresh(this)
@@ -84,21 +90,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateNearby() {
+        if (::webView.isInitialized) webView.evaluateJavascript("window.dispatchEvent(new Event('rm-nearby'))", null)
+    }
+
     private inner class AndroidPermissionBridge {
         @JavascriptInterface
-        fun startPermissionFlow() {
-            runOnUiThread { continuePermissionFlow() }
+        fun nearbyState(): String = when {
+            GeofenceManager.session(this@MainActivity) == null -> "off"
+            allRequiredPermissionsGranted() -> "on"
+            else -> "pending"
         }
 
         @JavascriptInterface
-        fun permissionsGranted(): Boolean = allRequiredPermissionsGranted()
+        fun configureNearby() {
+            runOnUiThread {
+                val uri = Uri.parse(webView.url ?: return@runOnUiThread)
+                if (uri.scheme != "https" || uri.host !in setOf("www.rosariomarket.com.ar","rosariomarket.com.ar") || uri.path?.trimEnd('/') != "/profile") return@runOnUiThread
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Avisos de tiendas que seguís")
+                    .setMessage("Rosario Market recopila y usa tu ubicación precisa incluso cuando la app está cerrada o no está en uso para avisarte cuando entrás en un radio aproximado de 300 metros de una tienda que seguís. Android detecta la entrada en el dispositivo. Consultamos tus suscripciones por Internet antes de avisarte.\n\nEs opcional. Podés seguir usando la app sin estos avisos y desactivarlos desde tu perfil. Para activarlos, permití las notificaciones y la ubicación precisa. Si Android abre Ajustes, elegí Ubicación y Permitir todo el tiempo.")
+                    .setNegativeButton("Ahora no", null)
+                    .setPositiveButton("Aceptar y continuar") { _, _ ->
+                        if (GeofenceManager.enable(this@MainActivity)) {
+                            updateNearby()
+                            continuePermissionFlow()
+                        } else android.widget.Toast.makeText(this@MainActivity, "Esperá a que se sincronice tu sesión y volvé a intentar.", android.widget.Toast.LENGTH_LONG).show()
+                    }.show()
+            }
+        }
 
         @JavascriptInterface
-        fun deferPermissionPrompt() {
+        fun stopNearby() {
             runOnUiThread {
-                // Permite seguir usando la app. El aviso podrá mostrarse de nuevo
-                // después de que el usuario navegue a otra pantalla.
-                permissionPromptShownThisSession = false
+                GeofenceManager.disable(this@MainActivity)
+                updateNearby()
             }
         }
     }
@@ -123,6 +149,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun logout() {
+            GeofenceManager.disable(this@MainActivity)
             getSharedPreferences("rm_push", MODE_PRIVATE).edit().remove("auth").apply()
         }
     }
@@ -224,7 +251,7 @@ class MainActivity : AppCompatActivity() {
                     """.trimIndent(),
                     null
                 )
-                showPermissionPrompt()
+
             }
         }
 
@@ -233,7 +260,13 @@ class MainActivity : AppCompatActivity() {
                 origin: String?,
                 callback: GeolocationPermissions.Callback?
             ) {
-                callback?.invoke(origin, true, false)
+                if (callback == null || origin == null) return
+                if (origin.trimEnd('/') !in setOf("https://www.rosariomarket.com.ar","https://rosariomarket.com.ar") || geoRequest != null) {
+                    callback.invoke(origin, false, false)
+                    return
+                }
+                geoRequest = origin to callback
+                webLocation.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
             }
 
             override fun onShowFileChooser(
@@ -391,14 +424,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestBackgroundLocation() {
-        if (Build.VERSION.SDK_INT < 29) return
+        if (Build.VERSION.SDK_INT < 29) { GeofenceManager.scheduleRefresh(this); GeofenceManager.refresh(this); updateNearby(); return }
         if (
             ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.ACCESS_BACKGROUND_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
         ) {
+            GeofenceManager.scheduleRefresh(this)
             GeofenceManager.refresh(this)
+            updateNearby()
             return
         }
 
@@ -425,99 +460,6 @@ class MainActivity : AppCompatActivity() {
         return foregroundGranted && backgroundGranted && notificationsGranted
     }
 
-    private fun hidePermissionPrompt() {
-        if (!::webView.isInitialized || !pageLoaded) return
-        webView.evaluateJavascript(
-            "document.getElementById('rm-background-permission-modal')?.remove();",
-            null
-        )
-    }
-
-    private fun showPermissionPrompt() {
-        if (
-            !::webView.isInitialized ||
-            !pageLoaded ||
-            permissionPromptShownThisSession ||
-            allRequiredPermissionsGranted()
-        ) return
-
-        permissionPromptShownThisSession = true
-        val needsForeground = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) != PackageManager.PERMISSION_GRANTED
-        val needsBackground = Build.VERSION.SDK_INT >= 29 && ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_BACKGROUND_LOCATION
-        ) != PackageManager.PERMISSION_GRANTED
-        val needsNotifications = Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.POST_NOTIFICATIONS
-        ) != PackageManager.PERMISSION_GRANTED
-
-        if (needsNotifications) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            return
-        }
-
-        webView.evaluateJavascript(
-            """
-            (function () {
-              if (document.getElementById('rm-background-permission-modal')) return;
-              var style = document.getElementById('rm-background-permission-style');
-              if (!style) {
-                style = document.createElement('style');
-                style.id = 'rm-background-permission-style';
-                style.textContent = `
-                  #rm-background-permission-modal{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,20,38,.72);backdrop-filter:blur(5px);font-family:Arial,sans-serif}
-                  #rm-background-permission-modal .rm-box{width:min(92vw,390px);box-sizing:border-box;background:#fff;border-radius:24px;padding:27px 23px 22px;text-align:center;box-shadow:0 22px 65px rgba(0,0,0,.32);border-top:7px solid #f47b20;animation:rmPop .22s ease-out}
-                  #rm-background-permission-modal .rm-logo{width:70px;height:70px;margin:0 auto 13px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#0b4f8a,#08355e);color:#fff;font-size:26px;font-weight:900;box-shadow:0 8px 22px rgba(11,79,138,.28)}
-                  #rm-background-permission-modal h2{margin:0 0 10px;color:#123a5a;font-size:23px;line-height:1.15}
-                  #rm-background-permission-modal p{margin:0 0 12px;color:#435466;font-size:15px;line-height:1.48}
-                  #rm-background-permission-modal .rm-note{margin:13px 0 19px;padding:11px 12px;border-radius:12px;background:#fff4ea;color:#80400f;font-size:13px;font-weight:700}
-                  #rm-background-permission-modal .rm-primary,#rm-background-permission-modal .rm-later{width:100%;border:0;cursor:pointer;font-weight:800}
-                  #rm-background-permission-modal .rm-primary{padding:14px;border-radius:13px;background:#f47b20;color:#fff;font-size:16px;box-shadow:0 7px 17px rgba(244,123,32,.3)}
-                  #rm-background-permission-modal .rm-later{margin-top:8px;padding:10px;background:transparent;color:#697887;font-size:14px}
-                  @keyframes rmPop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
-                `;
-                document.head.appendChild(style);
-              }
-              var needsForeground = $needsForeground;
-              var needsBackground = $needsBackground;
-              var needsNotifications = $needsNotifications;
-              var title = needsForeground ? 'Activá los avisos cercanos' : (needsBackground ? 'Ubicación en segundo plano' : 'Activá las notificaciones');
-              var message = needsForeground
-                ? 'Android primero solicitará la ubicación mientras usás la app. Después podrás habilitar el acceso permanente para recibir avisos aunque Rosario Market esté cerrada.'
-                : (needsBackground
-                    ? 'Para recibir avisos al acercarte a un negocio aunque la app esté cerrada, falta habilitar la ubicación permanente.'
-                    : 'La ubicación permanente ya está habilitada. Solo falta permitir las notificaciones para poder mostrarte los avisos cercanos.');
-              var note = needsBackground ? 'En la configuración elegí Ubicación > “Permitir todo el tiempo”.' : 'Podés rechazarlo y seguir usando Rosario Market normalmente.';
-              var action = needsForeground ? 'Continuar' : (needsBackground ? 'Abrir configuración' : 'Permitir notificaciones');
-              var modal = document.createElement('div');
-              modal.id = 'rm-background-permission-modal';
-              modal.innerHTML = '<div class="rm-box" role="dialog" aria-modal="true" aria-labelledby="rm-permission-title">' +
-                '<div class="rm-logo">RM</div>' +
-                '<h2 id="rm-permission-title">' + title + '</h2>' +
-                '<p>' + message + '</p>' +
-                '<div class="rm-note">' + note + ' No necesitás iniciar sesión.</div>' +
-                '<button class="rm-primary" type="button">' + action + '</button>' +
-                '<button class="rm-later" type="button">No permitir</button>' +
-                '</div>';
-              modal.querySelector('.rm-primary').onclick = function () {
-                modal.remove();
-                window.RosarioMarketPermissions.startPermissionFlow();
-              };
-              modal.querySelector('.rm-later').onclick = function () {
-                modal.remove();
-                window.RosarioMarketPermissions.deferPermissionPrompt();
-              };
-              document.body.appendChild(modal);
-            })();
-            """.trimIndent(),
-            null
-        )
-    }
-
     private fun openAppLocationSettings() {
         val intent = Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -526,13 +468,10 @@ class MainActivity : AppCompatActivity() {
         startActivity(intent)
     }
 
-    private val permissionCheck = Runnable {
-        if (!isFinishing && !isDestroyed) showPermissionPrompt()
-    }
+
 
     override fun onPause() {
         if (::webView.isInitialized) {
-            webView.removeCallbacks(permissionCheck)
             webView.onPause()
         }
         super.onPause()
@@ -543,7 +482,6 @@ class MainActivity : AppCompatActivity() {
         filePathCallback?.onReceiveValue(null)
         filePathCallback = null
         if (::webView.isInitialized) {
-            webView.removeCallbacks(permissionCheck)
             rootView.removeView(webView)
             webView.stopLoading()
             webView.webChromeClient = null
@@ -557,12 +495,10 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (::webView.isInitialized) webView.onResume()
         if (allRequiredPermissionsGranted()) {
-            hidePermissionPrompt()
             GeofenceManager.scheduleRefresh(this)
             GeofenceManager.refresh(this)
-        } else if (::webView.isInitialized) {
-            webView.postDelayed(permissionCheck, 500)
         }
+        updateNearby()
     }
 
     @Deprecated("Deprecated in Java")

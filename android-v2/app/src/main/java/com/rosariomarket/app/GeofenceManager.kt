@@ -21,8 +21,31 @@ import java.util.concurrent.TimeUnit
 object GeofenceManager {
     private const val RADIUS = 300f
     private const val MAX_GEOFENCES = 90
-    private const val API = "https://new-backend-lovat.vercel.app/api/business/nearby"
-    private val client = OkHttpClient()
+    private const val API = "https://new-backend-lovat.vercel.app/api/user/following-businesses?geofences=1"
+    private val client = OkHttpClient.Builder().callTimeout(6, TimeUnit.SECONDS).build()
+
+    private fun auth(context: Context) = context.getSharedPreferences("rm_push", Context.MODE_PRIVATE).getString("auth", "").orEmpty()
+    private fun key(token: String) = android.util.Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(token.toByteArray()), android.util.Base64.NO_WRAP)
+    fun session(context: Context): String? = auth(context).takeIf {
+        it.isNotBlank() && context.getSharedPreferences("geofence_state", Context.MODE_PRIVATE).getString("optIn300", null) == key(it)
+    }
+    fun enable(context: Context): Boolean {
+        val token = auth(context)
+        if (token.isBlank()) return false
+        context.getSharedPreferences("geofence_state", Context.MODE_PRIVATE).edit().putString("optIn300", key(token)).apply()
+        return true
+    }
+    fun disable(context: Context) {
+        context.getSharedPreferences("geofence_state", Context.MODE_PRIVATE).edit().remove("optIn300").apply()
+        WorkManager.getInstance(context).cancelUniqueWork("rosario-market-geofence-refresh")
+        clearRegions(context)
+    }
+    private fun clearRegions(context: Context) {
+        invalidateRegistration(context)
+        context.getSharedPreferences("geofences", Context.MODE_PRIVATE).edit().clear().apply()
+        val pi = PendingIntent.getBroadcast(context, 2020, Intent(context, GeofenceBroadcastReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+        LocationServices.getGeofencingClient(context).removeGeofences(pi)
+    }
     @Volatile private var registrationInProgress = false
 
     fun invalidateRegistration(context: Context) {
@@ -31,6 +54,7 @@ object GeofenceManager {
     }
 
     fun scheduleRefresh(context: Context) {
+        if (session(context) == null) { clearRegions(context); return }
         val request = PeriodicWorkRequestBuilder<GeofenceRefreshWorker>(15, TimeUnit.MINUTES)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("rosario-market-geofence-refresh", ExistingPeriodicWorkPolicy.UPDATE, request)
@@ -40,19 +64,22 @@ object GeofenceManager {
     fun refresh(context: Context) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         if (Build.VERSION.SDK_INT >= 29 && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) return
-        val fused = LocationServices.getFusedLocationProviderClient(context)
-        fused.lastLocation.addOnSuccessListener { location ->
-            if (location != null) Thread { runCatching { register(context, fetchNearby(location.latitude, location.longitude)) } }.start()
-            else fused.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_BALANCED_POWER_ACCURACY, null).addOnSuccessListener { current ->
-                if (current != null) Thread { runCatching { register(context, fetchNearby(current.latitude, current.longitude)) } }.start()
+        val token = session(context) ?: return
+        Thread {
+            runCatching {
+                val places = followed(token).take(MAX_GEOFENCES)
+                if (session(context) == token) {
+                    if (places.isEmpty()) clearRegions(context) else register(context, places, token)
+                }
             }
-        }
+        }.start()
     }
 
-    private fun fetchNearby(lat: Double, lng: Double): List<BusinessPlace> {
-        val response = client.newCall(Request.Builder().url("$API?lat=$lat&lng=$lng&radius=15000&limit=$MAX_GEOFENCES").get().build()).execute()
-        if (!response.isSuccessful) return emptyList()
-        return parseBusinesses(response.body?.string().orEmpty()).take(MAX_GEOFENCES)
+    internal fun followed(token: String): List<BusinessPlace> {
+        return client.newCall(Request.Builder().url(API).header("Authorization", "Bearer $token").build()).execute().use {
+            check(it.isSuccessful)
+            parseBusinesses(it.body?.string().orEmpty())
+        }
     }
 
     private fun parseBusinesses(raw: String): List<BusinessPlace> {
@@ -68,13 +95,13 @@ object GeofenceManager {
                 val b = array.optJSONObject(i) ?: continue
                 val id = b.optString("_id", b.optString("id")); val loc = b.optJSONObject("location"); val c = loc?.optJSONArray("coordinates")
                 val x = c?.optDouble(0, Double.NaN) ?: Double.NaN; val y = c?.optDouble(1, Double.NaN) ?: Double.NaN
-                if (id.isNotBlank() && !x.isNaN() && !y.isNaN()) add(BusinessPlace(id, b.optString("name", "Negocio cercano"), y, x, b.optString("address").takeIf { it.isNotBlank() }))
+                if (id.isNotBlank() && x in -180.0..180.0 && y in -90.0..90.0 && (x != 0.0 || y != 0.0)) add(BusinessPlace(id, b.optString("name", "Negocio cercano"), y, x, b.optString("address").takeIf { it.isNotBlank() }))
             }
         }
     }
 
     @SuppressLint("MissingPermission")
-    private fun register(context: Context, places: List<BusinessPlace>) {
+    private fun register(context: Context, places: List<BusinessPlace>, token: String) {
         if (places.isEmpty() || ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         if (Build.VERSION.SDK_INT >= 29 && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         val fingerprint = places.sortedBy { it.id }.joinToString(";") {
@@ -101,6 +128,7 @@ object GeofenceManager {
         val pi = PendingIntent.getBroadcast(context, 2020, Intent(context, GeofenceBroadcastReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         val client = LocationServices.getGeofencingClient(context)
         client.removeGeofences(pi).addOnCompleteListener {
+            if (session(context) != token) { registrationInProgress = false; clearRegions(context); return@addOnCompleteListener }
             client.addGeofences(request, pi)
                 .addOnSuccessListener { state.edit().putString("fingerprint", fingerprint).apply() }
                 .addOnCompleteListener { registrationInProgress = false }
