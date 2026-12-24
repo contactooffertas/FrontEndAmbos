@@ -273,55 +273,32 @@ function HeroSlider({ products }: { products: Product[] }) {
   const slice = Array.from({ length: Math.min(3, usePool.length) }, (_, offset) => usePool[(idx + offset) % usePool.length]);
 
   return (
-    <div className="hero-visual" style={{ opacity: fade ? 1 : 0, transition: "opacity 0.35s ease" }}>
-      {slice.map((p, i) => {
-        const rating = p.business?.rating ?? 0;
-        const bizId = p.business?._id;
-        const featured = p._isFeatured;
-        return (
-          <div
-            key={`${p._id}-${i}`}
-            className="hero-card"
-            style={featured ? { outline: "1.5px solid rgba(249,115,22,0.55)", boxShadow: "0 0 0 1px rgba(249,115,22,0.18)" } : undefined}
-          >
-            {featured && (
-              <div style={{ position: "absolute", top: 7, left: 7, zIndex: 2, background: "linear-gradient(135deg,#f97316,#ea580c)", color: "#fff", fontSize: "0.57rem", fontWeight: 800, padding: "2px 6px", borderRadius: 5, display: "flex", alignItems: "center", gap: 2, boxShadow: "0 1px 4px rgba(249,115,22,0.4)" }}>
-                <Crown size={7} /> Dest.
-              </div>
-            )}
-            <img
-              decoding="async"
-              src={getProductDisplayImage(p)}
-              alt={p.name}
-              onError={(event) => {
-                if (!event.currentTarget.src.endsWith("/assets/navbarbolsa.png")) {
-                  event.currentTarget.src = "/assets/navbarbolsa.png";
-                  return;
-                }
-                setBrokenImageIds((current) => new Set(current).add(p._id));
-              }}
-            />
-            <div className="hero-card-body">
-              <p className="hero-card-name">{p.name}</p>
-              <div className="hero-card-footer">
-                <div className="hero-card-footer-row">
-                  <span className="hero-card-price">${p.price.toLocaleString()}</span>
-                  {bizId && <Link href={`/negocio/${bizId}`} className="hero-card-visit">Visitar →</Link>}
-                </div>
-                {p.business?.cuotaSuscriptor === true && (
-                  <div className="hero-card-promo-badge">
-                    <Crown size={9} color="#fff" />
-                    <span>PROMOCIONADO</span>
-                  </div>
-                )}
-              </div>
+    <div className="rmShowcase" aria-label="Productos destacados" style={{opacity:fade?1:0}}>
+      {slice.map(p=>{
+        const bizId=p.business?._id;
+        return <article key={p._id} className="rmSpot">
+          <div className="rmSpotPhoto">
+            <img decoding="async" alt={p.name} src={getProductDisplayImage(p)} onError={event=>{
+              if(!event.currentTarget.src.endsWith("/assets/navbarbolsa.png")){
+                event.currentTarget.src="/assets/navbarbolsa.png";return;
+              }
+              setBrokenImageIds(current=>new Set(current).add(p._id));
+            }}/>
+          </div>
+          <div className="rmSpotInfo">
+            {(p.business?.name||p._isFeatured||p.business?.cuotaSuscriptor) && <small>{p.business?.cuotaSuscriptor?"Promocionado · ":p._isFeatured?"Destacado · ":""}{p.business?.name||"Rosario Market"}</small>}
+            <strong>{p.name}</strong>
+            <div className="rmSpotActions">
+              <b>${p.price.toLocaleString("es-AR")}</b>
+              {bizId && <Link href={`/negocio/${bizId}`} aria-label={`Visitar tienda de ${p.name}`}>Visitar →</Link>}
             </div>
           </div>
-        );
+        </article>
       })}
     </div>
   );
 }
+
 
 function BusinessCard({ featured }: { featured: FeaturedBusiness }) {
   const b = featured.business;
