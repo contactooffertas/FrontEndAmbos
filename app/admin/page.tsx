@@ -1,7 +1,7 @@
 'use client';
 import { LicenseAdmin } from "../servicios/License";
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Home } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -28,27 +28,38 @@ function authH(): Record<string, string> {
   const t = getToken();
   return t ? { Authorization: `Bearer ${t}` } : {};
 }
-async function apiFetch(path: string, opts: RequestInit = {}) {
-  const res = await fetch(`${API}/admin${path}`, {
-    ...opts,
-    headers: { 'Content-Type': 'application/json', ...authH(), ...(opts.headers || {}) },
-  });
-  const ct = res.headers.get('content-type') || '';
-  if (!ct.includes('application/json')) throw new Error(`Error ${res.status}`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || `Error ${res.status}`);
-  return data;
+async function panelRequest(path:string,opts:RequestInit={}){
+  const read=(opts.method||'GET').toUpperCase()==='GET';
+  for(let attempt=0;;attempt++){
+    const ctrl=new AbortController();
+    const abort=()=>ctrl.abort();
+    if(opts.signal?.aborted)throw new Error('Consulta cancelada');
+    opts.signal?.addEventListener('abort',abort);
+    const timer=read?setTimeout(abort,15000):undefined;
+    let transient=true;
+    try{
+      const res=await fetch(API+path,{...opts,cache:'no-store',signal:ctrl.signal,
+        headers:{...(opts.body?{'Content-Type':'application/json'}:{}),...authH(),...opts.headers}});
+      transient=[408,500,502,503,504].includes(res.status);
+      if(res.status===204)return null;
+      const data=await res.json().catch(()=>null);
+      if(res.status===401)throw new Error('Tu sesión venció. Volvé a iniciar sesión.');
+      if(res.status===403)throw new Error('Tu cuenta no tiene permiso para esta sección.');
+      if(res.status===429)throw new Error('Hay demasiadas solicitudes. Esperá un momento e intentá de nuevo.');
+      if(!res.ok||data===null)throw new Error(data?.message||'No se pudo cargar la información ('+res.status+').');
+      return data;
+    }catch(e){
+      if(opts.signal?.aborted)throw e;
+      if(!read||attempt||!transient){
+        if(ctrl.signal.aborted||e instanceof TypeError)throw new Error(read?'El servidor no respondió. Revisá la conexión e intentá de nuevo.':'No pudimos confirmar el cambio. Actualizá antes de repetirlo.');
+        throw e;
+      }
+    }finally{clearTimeout(timer);opts.signal?.removeEventListener('abort',abort)}
+    await new Promise(done=>setTimeout(done,1200));
+  }
 }
-
-async function apiDirectFetch(path: string, opts: RequestInit = {}) {
-  const res = await fetch(`${API}${path}`, {
-    ...opts,
-    headers: { 'Content-Type': 'application/json', ...authH(), ...(opts.headers || {}) },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || `Error ${res.status}`);
-  return data;
-}
+function apiFetch(path:string,opts?:RequestInit){return panelRequest('/admin'+path,opts)}
+function apiDirectFetch(path:string,opts?:RequestInit){return panelRequest(path,opts)}
 
 type Tab = 'dashboard' | 'videos' | 'funnel' | 'search-dictionary' | 'users' | 'businesses' | 'featured-biz' | 'featured-products' | 'reports' | 'product-reviews' | 'subscribers' | 'announcements' | 'business-appeals' | 'delivery-review';
 
@@ -141,7 +152,9 @@ export default function AdminPage() {
   const [businesses, setBusinesses] = useState<BusinessRow[]>([]);
   const [featuredBiz, setFeaturedBiz]     = useState<FeaturedBizRow[]>([]);
   const [featuredProds, setFeaturedProds] = useState<FeaturedProductRow[]>([]);
-  const [search, setSearch]   = useState('');
+  const [userQuery,setUserQuery]=useState('');
+  const [businessQuery,setBusinessQuery]=useState('');
+  const [search,setSearch]=tab==='users'?[userQuery,setUserQuery] as const:[businessQuery,setBusinessQuery] as const;
   const [fetching, setFetching] = useState(false);
 
   const [subscribers, setSubscribers]           = useState<BusinessRow[]>([]);
@@ -211,7 +224,6 @@ export default function AdminPage() {
   const [featProdNote, setFeatProdNote] = useState('');
   const [featProdPaid, setFeatProdPaid] = useState(false);
   const [featProdSaving, setFeatProdSaving] = useState(false);
-  const prodSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [blockModal, setBlockModal]   = useState(false);
   const [blockBizId, setBlockBizId]   = useState('');
@@ -249,8 +261,9 @@ export default function AdminPage() {
     Swal.fire({ icon, title, timer: 2200, showConfirmButton: false, toast: true, position: 'top-end' });
   }, []);
 
-  const loadStats       = useCallback(async () => { try { setStats(await apiFetch('/stats')); } catch (e: any) { toast('error', e.message); } }, []);
-  const loadDeliveryReviews = useCallback(async () => { try { setDeliveryReviews(await apiFetch('/orders/delivery-review')); } catch (e: any) { toast('error', e.message); } }, []);
+  const [failure,setFailure]=useState('');
+  const [revision,refreshPanel]=useState(0);
+  const reloadPanel=()=>refreshPanel(n=>n+1);
   const completeDelivery = async (orderId: string) => {
     const Swal = (await import('sweetalert2')).default;
     const result = await Swal.fire({
@@ -263,96 +276,65 @@ export default function AdminPage() {
     if (!result.isConfirmed) return;
     try {
       await apiFetch(`/orders/${orderId}/complete-delivery`, { method: 'PATCH', body: JSON.stringify({ verificationNote: result.value }) });
-      await loadDeliveryReviews();
+      reloadPanel();
       toast('success', 'Venta terminada con verificación');
     } catch (e: any) { toast('error', e.message); }
   };
-  const loadUsers       = useCallback(async () => { setFetching(true); try { const d = await apiFetch(`/users?search=${search}&limit=50`); setUsers(d.users); } catch (e: any) { toast('error', e.message); } finally { setFetching(false); } }, [search]);
-  const loadBusinesses  = useCallback(async () => { setFetching(true); try { const d = await apiFetch(`/businesses?search=${search}&limit=50`); setBusinesses(d.businesses); } catch (e: any) { toast('error', e.message); } finally { setFetching(false); } }, [search]);
-  const loadFeaturedBiz = useCallback(async () => { setFetching(true); try { setFeaturedBiz(await apiFetch('/featured-businesses')); } catch (e: any) { toast('error', e.message); } finally { setFetching(false); } }, []);
-  const loadFeaturedProds = useCallback(async () => { setFetching(true); try { setFeaturedProds(await apiFetch('/featured-products')); } catch (e: any) { toast('error', e.message); } finally { setFetching(false); } }, []);
+  const filter=tab==='subscribers'?subSearch:tab==='users'||tab==='businesses'?search:'';
+  const statusFilter=tab==='reports'?reportFilter:'all';
+  const targetFilter=tab==='reports'?reportTypeFilter:'all';
+  useEffect(()=>{
+    if(user?.role!=='admin')return;
+    const ctrl=new AbortController();
+    const params=new URLSearchParams({limit:'60'});
+    if(statusFilter!=='all')params.set('status',statusFilter);
+    if(targetFilter!=='all')params.set('targetType',targetFilter);
+    const q=encodeURIComponent(filter.trim());
+    const sources:Partial<Record<Tab,[string,(value:any)=>void,string?]>>={
+      dashboard:['/stats',setStats],
+      users:['/users?search='+q+'&limit=50',setUsers,'users'],
+      businesses:['/businesses?search='+q+'&limit=50',setBusinesses,'businesses'],
+      subscribers:['/subscribers?search='+q+'&limit=100',setSubscribers,'businesses'],
+      reports:['/reports?'+params,setReports,'reports'],
+      'featured-biz':['/featured-businesses',setFeaturedBiz],
+      'featured-products':['/featured-products',setFeaturedProds],
+      'product-reviews':['/products/under-review',setReviewProds,'products'],
+      announcements:['/announcements',setAnnouncements,'announcements'],
+      'business-appeals':['/business-appeals',setBusinessAppeals,'businesses'],
+      'delivery-review':['/orders/delivery-review',setDeliveryReviews]
+    };
+    setFailure('');
+    const source=sources[tab];
+    setFetching(!!source);
+    if(!source)return;
+    const [path,apply,field]=source;
+    const timer=setTimeout(async()=>{
+      try{
+        const data=await apiFetch(path,{signal:ctrl.signal});
+        if(ctrl.signal.aborted)return;
+        const value=field?data[field]:data;
+        if(tab!=='dashboard'&&!Array.isArray(value))throw new Error('Respuesta incompleta. Volvé a intentar.');
+        apply(value);
+      }catch(e){
+        if(!ctrl.signal.aborted)setFailure(e instanceof Error?e.message:'No se pudo cargar la sección.');
+      }finally{if(!ctrl.signal.aborted)setFetching(false)}
+    },filter?350:0);
+    return ()=>{clearTimeout(timer);ctrl.abort()};
+  },[tab,user?.id,user?.role,filter,statusFilter,targetFilter,revision]);
 
-  const loadReports = useCallback(async () => {
-    setFetching(true);
-    try {
-      const params = new URLSearchParams({ limit: '60' });
-      if (reportFilter !== 'all') params.set('status', reportFilter);
-      if (reportTypeFilter !== 'all') params.set('targetType', reportTypeFilter);
-      const d = await apiFetch(`/reports?${params}`);
-      setReports(d.reports || []);
-    } catch (e: any) { toast('error', e.message); }
-    finally { setFetching(false); }
-  }, [reportFilter, reportTypeFilter]);
-
-  const loadReviewProds = useCallback(async () => {
-    setFetching(true);
-    try {
-      const d = await apiFetch('/products/under-review');
-      setReviewProds(d.products || []);
-    } catch (e: any) { toast('error', e.message); }
-    finally { setFetching(false); }
-  }, []);
-
-  const loadSubscribers = useCallback(async () => {
-    setFetching(true);
-    try {
-      const d = await apiFetch(`/subscribers?search=${subSearch}&limit=100`);
-      setSubscribers(d.businesses || []);
-    } catch (e: any) { toast('error', e.message); }
-    finally { setFetching(false); }
-  }, [subSearch]);
-
-  const loadAnnouncements = useCallback(async () => {
-    setFetching(true);
-    try {
-      const d = await apiFetch('/announcements');
-      setAnnouncements(d.announcements || []);
-    } catch (e: any) { toast('error', e.message); }
-    finally { setFetching(false); }
-  }, []);
-
-  const loadBusinessAppeals = useCallback(async () => {
-    setFetching(true);
-    try {
-      const d = await apiFetch('/business-appeals');
-      setBusinessAppeals(d.businesses || []);
-    } catch (e: any) { toast('error', e.message); }
-    finally { setFetching(false); }
-  }, []);
-
-  useEffect(() => {
-    if (!user || user.role !== 'admin') return;
-    if (tab === 'dashboard')              loadStats();
-    else if (tab === 'users')             loadUsers();
-    else if (tab === 'businesses')        loadBusinesses();
-    else if (tab === 'featured-biz')      loadFeaturedBiz();
-    else if (tab === 'featured-products') loadFeaturedProds();
-    else if (tab === 'reports')           loadReports();
-    else if (tab === 'product-reviews')   loadReviewProds();
-    else if (tab === 'subscribers')       loadSubscribers();
-    else if (tab === 'announcements')     loadAnnouncements();
-    else if (tab === 'business-appeals')  loadBusinessAppeals();
-    else if (tab === 'delivery-review') loadDeliveryReviews();
-  }, [tab, user]);
-
-  useEffect(() => {
-    if (tab === 'users') loadUsers();
-    else if (tab === 'businesses') loadBusinesses();
-  }, [search]);
-
-  useEffect(() => { if (tab === 'reports') loadReports(); }, [reportFilter, reportTypeFilter]);
-  useEffect(() => { if (tab === 'subscribers') loadSubscribers(); }, [subSearch]);
-
-  useEffect(() => {
-    if (!prodSearch.trim()) { setProdResults([]); return; }
-    if (prodSearchTimer.current) clearTimeout(prodSearchTimer.current);
-    prodSearchTimer.current = setTimeout(async () => {
+  useEffect(()=>{
+    if(!prodSearch.trim()){setProdResults([]);setProdSearching(false);return}
+    const ctrl=new AbortController();
+    const timer=setTimeout(async()=>{
       setProdSearching(true);
-      try { const r = await apiFetch(`/products/search?q=${encodeURIComponent(prodSearch)}&limit=20`); setProdResults(r); }
-      catch { /* silencioso */ }
-      finally { setProdSearching(false); }
-    }, 400);
-  }, [prodSearch]);
+      try{
+        const data=await apiFetch('/products/search?q='+encodeURIComponent(prodSearch)+'&limit=20',{signal:ctrl.signal});
+        if(!ctrl.signal.aborted)setProdResults(data);
+      }catch(e){if(!ctrl.signal.aborted){setProdResults([]);toast('error','No se pudo buscar el producto. Intentá de nuevo.')}}
+      finally{if(!ctrl.signal.aborted)setProdSearching(false)}
+    },400);
+    return ()=>{clearTimeout(timer);ctrl.abort()};
+  },[prodSearch,toast]);
 
   // Usuarios
   const blockUser = async (id: string, name: string, cur: boolean) => {
@@ -523,7 +505,7 @@ export default function AdminPage() {
     try {
       await apiFetch('/featured-businesses', { method: 'POST', body: JSON.stringify({ businessId: featBizId, type: featBizType, days: featBizDays, note: featBizNote, paid: featBizPaid }) });
       toast('success', featBizPaid ? 'Negocio destacado!' : 'Destacado creado (pendiente de pago)');
-      setFeatBizModal(false); loadBusinesses(); loadFeaturedBiz();
+      setFeatBizModal(false); reloadPanel();
     } catch (e: any) { toast('error', e.message); }
     finally { setFeatBizSaving(false); }
   };
@@ -558,14 +540,14 @@ export default function AdminPage() {
     finally { setBizProdLoading(false); }
   };
   const toggleProdSelect = (id: string) => { setSelectedProdIds(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); };
-  const selectAllFiltered = () => { const filtered = bizProdItems.filter(p => !bizProdFilter || p.name.toLowerCase().includes(bizProdFilter.toLowerCase())); setSelectedProdIds(prev => { const next = new Set(prev); filtered.forEach(p => next.add(p._id)); return next; }); };
+  const selectAllFiltered = () => { const filtered = bizProdItems.filter(p => !bizProdFilter || (p.name||'').toLowerCase().includes(bizProdFilter.toLowerCase())); setSelectedProdIds(prev => { const next = new Set(prev); filtered.forEach(p => next.add(p._id)); return next; }); };
   const deselectAll = () => setSelectedProdIds(new Set());
   const submitBizProds = async () => {
     if (!selectedProdIds.size) return;
     setBizProdSaving(true);
     try {
       const result = await apiFetch('/featured-products/bulk', { method: 'POST', body: JSON.stringify({ productIds: [...selectedProdIds], days: bizProdDays, note: bizProdNote, paid: bizProdPaid }) });
-      toast('success', result.message); setBizProdModal(false); loadFeaturedProds();
+      toast('success', result.message); setBizProdModal(false); reloadPanel();
     } catch (e: any) { toast('error', e.message); }
     finally { setBizProdSaving(false); }
   };
@@ -584,7 +566,7 @@ export default function AdminPage() {
     try {
       await apiFetch('/featured-products', { method: 'POST', body: JSON.stringify({ productId: selectedProd._id, days: featProdDays, note: featProdNote, paid: featProdPaid }) });
       toast('success', featProdPaid ? 'Producto destacado!' : 'Producto marcado (pendiente de pago)');
-      setFeatProdModal(false); loadFeaturedProds();
+      setFeatProdModal(false); reloadPanel();
     } catch (e: any) { toast('error', e.message); }
     finally { setFeatProdSaving(false); }
   };
@@ -655,7 +637,7 @@ export default function AdminPage() {
   const pendingBiz   = featuredBiz.filter(f => !f.paid).length;
   const paidProds    = featuredProds.filter(p => p.featuredPaid).length;
   const pendingProds = featuredProds.filter(p => !p.featuredPaid).length;
-  const filteredBizProds = bizProdItems.filter(p => !bizProdFilter || p.name.toLowerCase().includes(bizProdFilter.toLowerCase()));
+  const filteredBizProds = bizProdItems.filter(p => !bizProdFilter || (p.name||'').toLowerCase().includes(bizProdFilter.toLowerCase()));
   const pendingReports = reports.filter(r => r.status === 'pending').length;
   const activeSubscribers = subscribers.filter(b => b.cuotaSuscriptor).length;
   const expiringSubscribers = subscribers.filter(b => {
@@ -665,7 +647,7 @@ export default function AdminPage() {
   }).length;
 
   const filteredSubscribers = subscribers.filter(b =>
-    !subSearch || b.name.toLowerCase().includes(subSearch.toLowerCase()) || b.owner?.name?.toLowerCase().includes(subSearch.toLowerCase())
+    !subSearch || (b.name||'').toLowerCase().includes(subSearch.toLowerCase()) || b.owner?.name?.toLowerCase().includes(subSearch.toLowerCase())
   );
 
   const navItems: { id: Tab; icon: any; label: string; badge?: number }[] = [
@@ -746,19 +728,7 @@ export default function AdminPage() {
             </h1>
             <p className="adm-page-sub">{new Date().toLocaleDateString('es-AR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
           </div>
-          <button className="adm-refresh" onClick={() => {
-            if (tab === 'dashboard') loadStats();
-            else if (tab === 'users') loadUsers();
-            else if (tab === 'businesses') loadBusinesses();
-            else if (tab === 'featured-biz') loadFeaturedBiz();
-            else if (tab === 'featured-products') loadFeaturedProds();
-            else if (tab === 'reports') loadReports();
-            else if (tab === 'product-reviews') loadReviewProds();
-            else if (tab === 'subscribers') loadSubscribers();
-            else if (tab === 'announcements') loadAnnouncements();
-            else if (tab === 'business-appeals') loadBusinessAppeals();
-            else if (tab === 'delivery-review') loadDeliveryReviews();
-          }}><RefreshCw size={15} /></button>
+          <button className="adm-refresh" aria-label="Actualizar sección" disabled={fetching} onClick={reloadPanel}><RefreshCw size={15} /></button>
         </div>
 
         {/* Nav mobile: todas las secciones en pills scrolleables */}
@@ -790,6 +760,10 @@ export default function AdminPage() {
           ))}
         </div>
 
+        {failure&&<div role="alert" style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:12,padding:16,border:'1px solid #e47732',borderRadius:16,marginBottom:16}}>
+          <span style={{flex:'1 1 210px'}}>{failure}</span>
+          <button type="button" onClick={reloadPanel} style={{background:'#ff801c',color:'#10273d',border:0,borderRadius:14,padding:'12px 18px',fontWeight:800}}>Reintentar</button>
+        </div>}
         <LicenseAdmin api={API} token={getToken() || ""} panel />
         {tab === 'videos' && <VideoManager admin/>}{tab === 'funnel' && <AdminFunnel />}
         {tab === 'search-dictionary' && <AdminSearchDictionary />}
@@ -859,7 +833,7 @@ export default function AdminPage() {
           <div className="adm-content">
             <div className="adm-search-bar"><Search size={16} /><input placeholder="Buscar por nombre o email..." value={search} onChange={e => setSearch(e.target.value)} /></div>
             <div className="adm-card">
-              {fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : (
+              {failure ? null : fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : (
                 <>
                   {/* Desktop */}
                   <div className="adm-table-wrap adm-desktop-only">
@@ -931,7 +905,7 @@ export default function AdminPage() {
           <div className="adm-content">
             <div className="adm-search-bar"><Search size={16} /><input placeholder="Buscar negocio..." value={search} onChange={e => setSearch(e.target.value)} /></div>
             <div className="adm-card">
-              {fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : (
+              {failure ? null : fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : (
                 <>
                   {/* Desktop */}
                   <div className="adm-table-wrap adm-desktop-only">
@@ -1043,7 +1017,7 @@ export default function AdminPage() {
               <input placeholder="Buscar negocio o dueño..." value={subSearch} onChange={e => setSubSearch(e.target.value)} />
             </div>
 
-            {fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : (
+            {failure ? null : fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {filteredSubscribers.map(b => {
                   const dl = daysLeftFrom(b.fechaFinaliza);
@@ -1108,7 +1082,7 @@ export default function AdminPage() {
           </div>
         )}
 
-        {tab === 'delivery-review' && <div className="adm-content">
+        {tab === 'delivery-review' && !failure && !fetching && <div className="adm-content">
           <p className="adm-muted">Pedidos despachados hace más de 72 horas sin confirmación, o señalados por una de las partes. Verificá la entrega antes de considerar terminada la venta.</p>
           {deliveryReviews.length === 0 && <p>No hay entregas para revisar.</p>}
           {deliveryReviews.map(order => <div key={order._id} style={{ padding: 16, marginBottom: 12, border: '1px solid #e5e7eb', borderRadius: 12 }}>
@@ -1130,7 +1104,7 @@ export default function AdminPage() {
               </p>
             </div>
 
-            {fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : businessAppeals.length === 0 ? (
+            {failure ? null : fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : businessAppeals.length === 0 ? (
               <div className="adm-empty">
                 <ShieldCheck size={48} strokeWidth={1} style={{ opacity: 0.4 }} />
                 <p style={{ marginTop: '0.75rem', color: 'var(--adm-muted)' }}>Sin apelaciones pendientes — todo en orden</p>
@@ -1263,7 +1237,7 @@ export default function AdminPage() {
             </div>
 
             <h3 className="adm-card-title" style={{ marginBottom: '0.75rem' }}><Bell size={15} /> Anuncios activos</h3>
-            {fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : announcements.length === 0 ? (
+            {failure ? null : fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : announcements.length === 0 ? (
               <div className="adm-empty"><Bell size={44} strokeWidth={1} style={{ opacity: 0.4 }} /><p style={{ marginTop: '0.75rem', color: 'var(--adm-muted)' }}>No hay anuncios activos</p></div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -1300,7 +1274,7 @@ export default function AdminPage() {
         {tab === 'featured-biz' && (
           <div className="adm-content">
             <div className="adm-featured-header"><p className="adm-muted">{paidBiz} pagados{pendingBiz > 0 && <span style={{color:'#f59e0b',marginLeft:'0.75rem'}}>· {pendingBiz} pendientes</span>}</p></div>
-            {fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : featuredBiz.length === 0 ? (
+            {failure ? null : fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : featuredBiz.length === 0 ? (
               <div className="adm-empty"><Crown size={48} strokeWidth={1} /><p>No hay negocios destacados activos</p></div>
             ) : (
               <div className="adm-featured-grid">
@@ -1335,7 +1309,7 @@ export default function AdminPage() {
               <p className="adm-muted">{paidProds} pagados{pendingProds > 0 && <span style={{color:'#f59e0b',marginLeft:'0.75rem'}}>· {pendingProds} pendientes</span>}</p>
               <button className="adm-btn-sm gold" onClick={openFeatProd}><Tag size={13} /> Destacar producto</button>
             </div>
-            {fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : featuredProds.length === 0 ? (
+            {failure ? null : fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : featuredProds.length === 0 ? (
               <div className="adm-empty"><Tag size={48} strokeWidth={1} /><p>No hay productos destacados activos</p></div>
             ) : (
               <div className="adm-featured-grid">
@@ -1372,7 +1346,7 @@ export default function AdminPage() {
                 {reviewProds.length === 0 ? 'No hay productos pendientes de revision.' : `${reviewProds.length} producto${reviewProds.length !== 1 ? 's' : ''} enviado${reviewProds.length !== 1 ? 's' : ''} a revision por sus vendedores.`}
               </p>
             </div>
-            {fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : reviewProds.length === 0 ? (
+            {failure ? null : fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : reviewProds.length === 0 ? (
               <div className="adm-empty"><Package size={48} strokeWidth={1} style={{ opacity: 0.4 }} /><p style={{ marginTop: '0.75rem', color: 'var(--adm-muted)' }}>Todo en orden — ningun producto pendiente de revision</p></div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -1471,7 +1445,7 @@ export default function AdminPage() {
                 ))}
               </div>
             </div>
-            {fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : reports.length === 0 ? (
+            {failure ? null : fetching ? <div className="adm-loading"><div className="adm-spinner" /></div> : reports.length === 0 ? (
               <div className="adm-empty"><Flag size={48} strokeWidth={1} /><p>No hay reportes con este filtro</p></div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
