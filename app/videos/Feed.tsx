@@ -2,7 +2,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {useSearchParams,useRouter} from "next/navigation";
-import {Maximize,Minimize,Bookmark,Heart,Play,Pause,Volume2,VolumeX,Flag,Share2,Search,Store,Clapperboard,EyeOff,ChevronDown,ChevronUp,ArrowRight} from "lucide-react";
+import {Maximize,Minimize,Bookmark,Heart,Volume2,VolumeX,Flag,Share2,Search,Store,Clapperboard,EyeOff,ChevronDown,ChevronUp,ArrowRight} from "lucide-react";
 import {useAuth} from "../context/authContext";
 import {api,call,Clip,List,message,share,token} from "./api";
 import css from "./videos.module.css";
@@ -14,21 +14,68 @@ function LoadingBag(){
   return <span className={css.bag}><img alt="Rosario Market" src="/assets/navbarbolsa.png" width={68} height={68}/></span>
 }
 
-function Player({c,active,muted,toggle,act}:{c:Clip;active:boolean;muted:boolean;toggle:()=>void;act:(s:string)=>void}){
+function Player({c,active,warm,muted,silence,toggle,act}:{c:Clip;warm:boolean;silence:()=>void;active:boolean;muted:boolean;toggle:()=>void;act:(s:string)=>void}){
   const ref=useRef<HTMLVideoElement>(null);
-  const [waiting,setWaiting]=useState(true);
-  const [paused,setPaused]=useState(true),[error,setError]=useState(false);
-  useEffect(()=>{
+  const [state,setState]=useState<"loading"|"playing"|"paused"|"blocked"|"failed">("loading");
+  const [attempt,retry]=useState(0);
+  const manual=useRef(false);
+  const resume=useRef(()=>{});
+  useLayoutEffect(()=>{
     const v=ref.current;
-    if(!v||!active){setWaiting(true);setPaused(true);return;}
-    setError(false);const play=()=>{if(document.hidden)v.pause();else void v.play().catch(()=>setPaused(true))};
-    play();document.addEventListener("visibilitychange",play);
-    return ()=>{document.removeEventListener("visibilitychange",play);v.pause()};
-  },[active]);
+    manual.current=false;
+    setState("loading");
+    if(!active||!v)return;
+    let live=true,seq=0,reloads=0,last=Date.now(),position=-1,blocked=false;
+    const allowed=()=>live&&!document.hidden&&!manual.current&&!blocked;
+    const play=async()=>{
+      if(!allowed())return;
+      const ticket=++seq;
+      try{await v.play()}
+      catch(e){
+        if(!allowed()||ticket!==seq)return;
+        if((e as Error).name==="NotAllowedError"){
+          if(!v.muted){v.muted=true;silence();void play();return}
+          blocked=true;setState("blocked");
+        }
+      }
+    };
+    const recover=()=>{
+      if(!allowed())return;
+      last=Date.now();
+      if(reloads++>=2){blocked=true;seq++;v.pause();setState("failed");return}
+      setState("loading");v.load();void play();
+    };
+    const visibility=()=>{
+      if(document.hidden){seq++;v.pause()}
+      else{last=Date.now();void play()}
+    };
+    resume.current=()=>{manual.current=false;blocked=false;last=Date.now();setState("loading");void play()};
+    const tick=window.setInterval(()=>{
+      if(!allowed())return;
+      if(v.error){recover();return}
+      if(v.currentTime!==position){position=v.currentTime;last=Date.now()}
+      else if(Date.now()-last>10000)recover();
+      else if(v.paused||v.ended)void play();
+    },1000);
+    document.addEventListener("visibilitychange",visibility);
+    window.addEventListener("pageshow",visibility);
+    void play();
+    return ()=>{live=false;clearInterval(tick);document.removeEventListener("visibilitychange",visibility);window.removeEventListener("pageshow",visibility);v.pause()};
+  },[active,c.id,attempt]);
+  const waiting=!active||state==="loading";
   return <article className={css.slide} aria-label={c.title}>
-    {active&&<video ref={ref} className={css.movie} src={api+"/"+c.id+"/media"} playsInline loop muted={muted} onLoadStart={()=>setWaiting(true)} onWaiting={()=>setWaiting(true)} onCanPlay={()=>setWaiting(false)} onPlaying={()=>setWaiting(false)} onPlay={()=>setPaused(false)} onPause={()=>setPaused(true)} onError={()=>setError(true)} />}
-    <button className={css.play} aria-label={waiting&&!error?"Cargando video":paused?"Reproducir":"Pausar"} onClick={()=>{const v=ref.current;if(v){if(v.paused)void v.play().catch(()=>setError(true));else v.pause()}}}>
-      {error?<span>Video no disponible</span>:waiting||!active?<LoadingBag/>:paused?<Play size={42} fill="white"/>:<Pause size={28}/>}
+    {(active||warm)&&<video ref={ref} className={css.movie} src={api+"/"+c.id+"/media"} playsInline loop muted={muted||!active}
+      preload={active?"auto":"metadata"} disablePictureInPicture
+      style={{visibility:waiting||state==="failed"?"hidden":"visible"}}
+      onWaiting={()=>{if(active&&!manual.current)setState(s=>s==="playing"?"loading":s)}}
+      onPlaying={()=>{if(active&&!manual.current)setState("playing")}} />}
+    <button type="button" className={css.play} tabIndex={active?0:-1} aria-label={waiting?"Cargando video":state==="playing"?"Pausar":"Reproducir"} onClick={()=>{
+      const v=ref.current;if(!active||!v)return;
+      if(state==="failed"){v.load();retry(n=>n+1)}
+      else if(state==="playing"){manual.current=true;v.pause();setState("paused")}
+      else resume.current();
+    }}>
+      {waiting?<LoadingBag/>:state==="failed"?<span className={css.prompt}>Reintentar video</span>:state!=="playing"?<span className={css.prompt}>Tocá para reproducir</span>:null}
     </button>
     <div className={css.stamp}><Clapperboard size={18}/> Rosario Market</div>
     <button className={css.sound} aria-label={muted?"Activar sonido":"Silenciar"} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>
@@ -60,9 +107,9 @@ export function Feed(){
   const previousBase=useRef(0);
   useLayoutEffect(()=>{
     const el=list.current;
-    if(el&&base>previousBase.current)el.scrollTop=Math.max(0,el.scrollTop-(base-previousBase.current)*el.clientHeight);
+    if(el&&base>previousBase.current)el.scrollTop=index*el.clientHeight;
     previousBase.current=base;
-  },[base]);
+  },[base,index]);
   const mixed=!id&&!saved&&!term;
   const query="?scope="+(saved?"saved":"feed")+"&q="+encodeURIComponent(term)+(id&&/^[a-f0-9]{24}$/.test(id)?"&id="+id:"");
   useEffect(()=>{
@@ -75,12 +122,18 @@ export function Feed(){
     return ()=>ctrl.abort();
   },[query,user?.id,reload,mixed]);
   useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(""),3500);return ()=>clearTimeout(t)},[notice]);
+  useEffect(()=>{
+    if(!retry)return;
+    const t=setTimeout(()=>setRetry(false),6000);
+    return ()=>clearTimeout(t);
+  },[retry]);
   const nearEnd=items.length>0&&index>=items.length-3;
   const continuous=!saved&&!term;
   const lastId=items.at(-1)?.id;
   useEffect(()=>{
     if(busy||retry||!nearEnd||(!next&&!continuous))return;
     const ctrl=new AbortController();
+    const timeout=setTimeout(()=>{ctrl.abort();setRetry(true)},15000);
     const round=!next;
     const seed=round?newMix():mix.current;
     const path=(continuous?"?scope=feed":query)+seed+(next?"&before="+encodeURIComponent(next):"");
@@ -88,12 +141,12 @@ export function Feed(){
       if(ctrl.signal.aborted)return;
       const page=r.items.slice();
       if(round&&page.length>1&&page[0].id===lastId)page.push(page.shift()!);
-      if(!page.length&&!r.next){setRetry(true);return}
+      if(!page.length&&(!r.next||r.next===next)){setRetry(true);return}
       mix.current=seed;
       setItems(old=>[...old,...page]);
       setNext(r.next||"");
-    }).catch(()=>{if(!ctrl.signal.aborted)setRetry(true)});
-    return ()=>ctrl.abort();
+    }).catch(()=>{if(!ctrl.signal.aborted)setRetry(true)}).finally(()=>clearTimeout(timeout));
+    return ()=>{clearTimeout(timeout);ctrl.abort()};
   },[busy,retry,nearEnd,next,continuous,query,lastId,items.length,reload,user?.id]);
   // Mantener una ventana acotada sin reiniciar el reproductor activo.
   useLayoutEffect(()=>{
@@ -158,8 +211,8 @@ export function Feed(){
         if(wide){setWide(false);if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{})}
         else{setWide(true);void stage.current?.requestFullscreen?.().catch(()=>{})}
       }}>{wide?<Minimize/>:<Maximize/>}</button>
-      <div ref={list} className={css.list} tabIndex={0} aria-label="Videos, deslizá verticalmente" onScroll={e=>{const el=e.currentTarget;setIndex(Math.max(0,Math.min(items.length-1,Math.round(el.scrollTop/el.clientHeight))))}}>
-        {items.map((c,i)=><Player c={c} key={(base+i)+"-"+c.id} active={index===i} muted={muted} toggle={()=>setMuted(v=>!v)} act={a=>void action(c,a)}/>)}
+      <div ref={list} className={css.list} tabIndex={0} aria-label="Videos, deslizá verticalmente" onScroll={e=>{const el=e.currentTarget;setIndex(Math.max(0,Math.min(items.length-1,Math.round(el.scrollTop/Math.max(1,el.clientHeight)))))}}>
+        {items.map((c,i)=><Player c={c} key={(base+i)+"-"+c.id} active={index===i} warm={i===index+1} silence={()=>setMuted(true)} muted={muted} toggle={()=>setMuted(v=>!v)} act={a=>void action(c,a)}/>)}
       </div>
       {retry&&nearEnd&&<button onClick={()=>setRetry(false)} style={{position:"absolute",top:"20%",left:"12%",zIndex:7,padding:"10px 16px",background:"#ff7814",borderRadius:24,color:"#102941"}}>Reintentar carga</button>}
       {items.length>1&&<div className={css.arrows}><button aria-label="Anterior" disabled={!index} onClick={()=>go(index-1)}><ChevronUp/></button><button aria-label="Siguiente" disabled={index===items.length-1} onClick={()=>go(index+1)}><ChevronDown/></button></div>}
