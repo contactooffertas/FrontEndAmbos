@@ -3,7 +3,7 @@
 // Carrito global persistido en backend. Al login, alerta si hay productos guardados.
 
 import React, {
-  createContext, useContext, useState, useEffect, useCallback, ReactNode,
+  createContext, useContext, useState, useEffect, useRef, ReactNode,
 } from "react";
 import { useAuth } from "./authContext";
 
@@ -49,168 +49,127 @@ function getToken(): string | null {
   return localStorage.getItem("marketplace_token");
 }
 
-function authHeaders() {
-  const token = getToken();
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+async function request(token:string, path="", method="GET", body?:object) {
+  const res = await fetch(API+"/cart"+path, {
+    method, cache:"no-store", signal:AbortSignal.timeout(30000),
+    headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+    body:body ? JSON.stringify(body) : undefined,
+  });
+  if(!res.ok) throw Error("cart");
+  if(path==="/checkout") return [];
+  const data=await res.json();
+  if(!Array.isArray(data.items)) throw Error("items");
+  return data.items as CartItem[];
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [alerted, setAlerted] = useState(false);
+  const {user}=useAuth();
+  const [snapshot,setSnapshot]=useState<{owner:string;items:CartItem[]}|null>(null);
+  const cart=user && snapshot?.owner===user.id?snapshot.items:[];
+  const [loading,setLoading]=useState(false);
+  const session=useRef<{owner:string;token:string;rev:number;queue:Promise<void>}|null>(null);
+  type Session=NonNullable<typeof session.current>;
+  const current=(s:Session)=>session.current===s && getToken()===s.token;
 
-  // ── Fetch cart from backend ──────────────────────────────────────────────
-  const fetchCart = useCallback(async () => {
-    if (!user) return;
-    try {
-      const res = await fetch(`${API}/cart`, { headers: authHeaders() });
-      if (!res.ok) return;
-      const data = await res.json();
-      setCart(data.items || []);
-      return data.items || [];
-    } catch {
-      return [];
-    }
-  }, [user]);
-
-  // ── On user login: load cart and alert if has items ──────────────────────
-  useEffect(() => {
-    if (!user) { setCart([]); setAlerted(false); return; }
-
-    fetchCart().then(async (items: CartItem[]) => {
-      if (!alerted && items && items.length > 0) {
-        setAlerted(true);
-        const Swal = (await import("sweetalert2")).default;
-        const result = await Swal.fire({
-          title: "🛒 Tenés productos en tu carrito",
-          html: `
-            <p style="color:#6b7280;margin-bottom:1rem">
-              Dejaste <strong>${items.length} producto${items.length !== 1 ? "s" : ""}</strong> guardado${items.length !== 1 ? "s" : ""} la última vez.
-            </p>
-            <div style="text-align:left;max-height:160px;overflow-y:auto;font-size:.85rem">
-              ${items.map(i => `
-                <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f3f4f6">
-                  <span>${i.name} ×${i.quantity}</span>
-                  <strong style="color:#f97316">$${(i.price * i.quantity).toLocaleString()}</strong>
-                </div>
-              `).join("")}
-            </div>
-          `,
-          icon: "info",
-          showCancelButton: true,
-          confirmButtonText: "Ver carrito",
-          cancelButtonText: "Ignorar",
-          confirmButtonColor: "#f97316",
-        });
-        if (result.isConfirmed) {
-          window.location.href = "/panel?tab=cart";
+  useEffect(()=>{
+    const token=getToken();
+    setSnapshot(null);setLoading(false);
+    if(!user?.id||!token)return;
+    const s:Session={owner:user.id,token,rev:0,queue:Promise.resolve()};
+    session.current=s;
+    let notified=false;
+    const sync=async(initial=false)=>{
+      if(!current(s))return;
+      const rev=++s.rev;
+      await s.queue;
+      if(!current(s)||s.rev!==rev)return;
+      try{
+        const items=await request(token);
+        if(!current(s)||s.rev!==rev)return;
+        setSnapshot({owner:s.owner,items});
+        if(initial && !notified && items.length && new URLSearchParams(location.search).get("tab")!=="cart"){
+          const Swal=(await import("sweetalert2")).default;
+          if(!current(s)||s.rev!==rev||Swal.isVisible())return;
+          notified=true;
+          const count=items.reduce((n,i)=>n+i.quantity,0);
+          const result=await Swal.fire({title:"Tenés productos en tu carrito",
+            text:count===1?"Tenés una unidad guardada.":"Tenés "+count+" unidades guardadas.",
+            icon:"info",showCancelButton:true,confirmButtonText:"Ver carrito",cancelButtonText:"Más tarde",confirmButtonColor:"#f97316"});
+          if(result.isConfirmed&&current(s))window.location.href="/panel?tab=cart";
+        }
+      }catch{
+        if(initial&&current(s)&&s.rev===rev){
+          const Swal=(await import("sweetalert2")).default;
+          if(current(s)&&s.rev===rev&&!Swal.isVisible())void Swal.fire({toast:true,position:"top-end",timer:3500,showConfirmButton:false,icon:"warning",title:"No se pudo consultar el carrito"});
         }
       }
-    });
-  }, [user?.id]);
+    };
+    void sync(true);
+    const resume=()=>{if(!document.hidden)void sync()};
+    const restore=(e:PageTransitionEvent)=>{if(e.persisted)resume()};
+    const storage=(e:StorageEvent)=>{
+      if(e.key==="marketplace_token"&&!current(s)){setSnapshot(null);setLoading(false)}
+      if(e.key==="rm_cart_changed"&&e.newValue?.startsWith(s.owner+":"))resume();
+    };
+    window.addEventListener("pageshow",restore);
+    document.addEventListener("visibilitychange",resume);
+    window.addEventListener("storage",storage);
+    return ()=>{
+      session.current=null;
+      window.removeEventListener("pageshow",restore);
+      document.removeEventListener("visibilitychange",resume);
+      window.removeEventListener("storage",storage);
+    };
+  },[user?.id]);
 
-  // ── Add to cart - CON PRIORIDAD FLASH + AFILIADO ────────────────────────
-  const addToCart = async (item: Omit<CartItem, "quantity">) => {
-    if (!user) {
-      const Swal = (await import("sweetalert2")).default;
-      Swal.fire({ icon: "info", title: "Iniciá sesión", text: "Necesitás una cuenta para agregar al carrito.", timer: 2000, showConfirmButton: false });
+  function change(path:string,method:string,body?:object,removed?:string,added?:string):Promise<boolean>{
+    const s=session.current;
+    if(!s||s.owner!==user?.id||!current(s))return Promise.resolve(false);
+    ++s.rev;
+    setLoading(true);
+    const run=s.queue.then(async()=>{
+      if(!current(s))return false;
+      try{
+        let items=await request(s.token,path,method,body);
+        if(!current(s))return false;
+        if(method==="DELETE"){
+          items=await request(s.token);
+          if(!current(s))return false;
+        }
+        setSnapshot({owner:s.owner,items});
+        try{localStorage.setItem("rm_cart_changed",s.owner+":"+Date.now())}catch{}
+        if(method==="DELETE"&&(removed?items.some(i=>i.productId===removed):items.length>0))throw Error("not removed");
+        if(added){
+          const Swal=(await import("sweetalert2")).default;
+          if(current(s))void Swal.fire({icon:"success",title:"¡Agregado!",text:added+" fue agregado al carrito.",timer:1500,showConfirmButton:false,toast:true,position:"top-end"});
+        }
+        return true;
+      }catch{
+        if(current(s)&&path!=="/checkout"){
+          const Swal=(await import("sweetalert2")).default;
+          if(current(s))void Swal.fire({icon:"warning",title:"Revisá tu carrito",text:"No pudimos confirmar el cambio. Revisá tu conexión y volvé a intentar."});
+        }
+        return false;
+      }
+    });
+    const done=run.then(()=>{},()=>{});
+    s.queue=done;
+    void done.then(()=>{if(current(s)&&s.queue===done)setLoading(false)});
+    return run;
+  }
+  const addToCart=async(item:Omit<CartItem,"quantity">)=>{
+    if(!user){
+      const Swal=(await import("sweetalert2")).default;
+      void Swal.fire({icon:"info",title:"Iniciá sesión",text:"Necesitás una cuenta para agregar al carrito.",timer:2000,showConfirmButton:false});
       return;
     }
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/cart/add`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({
-          productId: item.productId,
-          quantity: 1,
-          price: item.price,
-          originalPrice: item.originalPrice,
-          discount: item.discount,
-          isFlashOffer: item.isFlashOffer || false,
-          // El backend revalida esto contra una afiliación aceptada para
-          // este producto puntual; si no es válido, simplemente lo ignora
-          // y el item se agrega como venta normal.
-          affiliateCode: item.affiliateCode || undefined,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCart(data.items || []);
-        const Swal = (await import("sweetalert2")).default;
-        Swal.fire({ icon: "success", title: "¡Agregado!", text: `${item.name} fue agregado al carrito.`, timer: 1500, showConfirmButton: false, toast: true, position: "top-end" });
-      }
-    } catch {}
-    setLoading(false);
+    const {productId,price,originalPrice,discount,isFlashOffer,affiliateCode}=item;
+    await change("/add","POST",{productId,quantity:1,price,originalPrice,discount,isFlashOffer:!!isFlashOffer,affiliateCode:affiliateCode||undefined},undefined,item.name);
   };
-
-  // ── Remove from cart ─────────────────────────────────────────────────────
-  const removeFromCart = async (productId: string) => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/cart/remove/${productId}`, {
-        method: "DELETE",
-        headers: authHeaders(),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCart(data.items || []);
-      }
-    } catch {}
-    setLoading(false);
-  };
-
-  // ── Update quantity ──────────────────────────────────────────────────────
-  const updateQuantity = async (productId: string, quantity: number) => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/cart/update`, {
-        method: "PUT",
-        headers: authHeaders(),
-        body: JSON.stringify({ productId, quantity }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCart(data.items || []);
-      }
-    } catch {}
-    setLoading(false);
-  };
-
-  // ── Clear cart ───────────────────────────────────────────────────────────
-  const clearCart = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/cart/clear`, {
-        method: "DELETE",
-        headers: authHeaders(),
-      });
-      if (res.ok) setCart([]);
-    } catch {}
-    setLoading(false);
-  };
-
-  // ── Checkout ─────────────────────────────────────────────────────────────
-  const checkout = async (): Promise<boolean> => {
-    setLoading(true);
-    try {
-      const res = await fetch(`${API}/cart/checkout`, {
-        method: "POST",
-        headers: authHeaders(),
-      });
-      if (res.ok) {
-        setCart([]);
-        setLoading(false);
-        return true;
-      }
-    } catch {}
-    setLoading(false);
-    return false;
-  };
+  const removeFromCart=async(id:string)=>{await change("/remove/"+encodeURIComponent(id),"DELETE",undefined,id)};
+  const updateQuantity=async(productId:string,quantity:number)=>{await change("/update","PUT",{productId,quantity})};
+  const clearCart=async()=>{await change("/clear","DELETE")};
+  const checkout=()=>change("/checkout","POST");
 
   const cartCount = cart.reduce((acc, i) => acc + i.quantity, 0);
 

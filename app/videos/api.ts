@@ -16,7 +16,7 @@ export async function call(path:string,method="GET",data?:object,signal?:AbortSi
   return json;
 }
 export async function share(c:Clip){
-  const url="https://www.rosariomarket.com.ar/videos?v="+c.id;
+  const url="https://www.rosariomarket.com.ar/videos?v="+c.id+"&share=1";
   const text=c.title+" · "+c.shop.name+" en Rosario Market";
   if(navigator.share){await navigator.share({title:c.shop.name,text,url});return "Menú de compartir abierto"}
   await navigator.clipboard.writeText(text+"\n"+url);return "Enlace copiado";
