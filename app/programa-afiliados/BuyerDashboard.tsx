@@ -33,6 +33,7 @@ async function authFetch<T>(path: string, options: RequestInit = {}): Promise<T>
   const token = getToken();
   const res = await fetch(`${API}${path}`, {
     ...options,
+    signal: options.signal ?? (options.method && options.method!=="GET" ? undefined : AbortSignal.timeout(18000)),
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token ?? ""}`,
@@ -992,9 +993,10 @@ export default function BuyerDashboard({ buyerName }: BuyerDashboardProps): JSX.
     if (unavailable.length === 0) return;
     unavailableAlertShownRef.current = true;
 
+    const safe=(v:unknown)=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
     const list = unavailable
       .slice(0, 6)
-      .map((u2) => `<li><strong>${u2.productName}</strong> (${u2.sellerName}) — ${u2.reason}</li>`)
+      .map((u2) => `<li><strong>${safe(u2.productName)}</strong> (${safe(u2.sellerName)}) — ${safe(u2.reason)}</li>`)
       .join("");
 
     void Swal.fire({
@@ -1013,7 +1015,9 @@ export default function BuyerDashboard({ buyerName }: BuyerDashboardProps): JSX.
   }, [tab, appsLoading, storeApps]);
 
   const handleCopyLink = async (applicationId: string, link: string) => {
-    await navigator.clipboard.writeText(link);
+    if (!link?.trim()) {await Swal.fire({icon:"info",text:"El enlace todavía no está disponible."});return}
+    try {await navigator.clipboard.writeText(link)}
+    catch {await Swal.fire({title:"Copiá tu enlace",input:"text",inputValue:link,inputAttributes:{readonly:"true"},confirmButtonText:"Listo",didOpen:()=>{Swal.getInput()?.select()}});return}
     setCopiedId(applicationId);
     setTimeout(() => setCopiedId(null), 2000);
   };

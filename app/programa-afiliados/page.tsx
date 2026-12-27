@@ -124,10 +124,10 @@ function AffiliateFallbackPanel({
             {isSeller ? <Users size={28} /> : <Store size={28} />}
           </div>
           <div className="affiliate-empty-copy">
-            <span className="affiliate-empty-kicker">Panel disponible</span>
-            <h2>{isSeller ? "Todavía no hay afiliados para mostrar" : "Todavía no hay oportunidades para mostrar"}</h2>
+            <span className="affiliate-empty-kicker">{error ? "Conexión pendiente" : "Panel disponible"}</span>
+            <h2>{error ? "No se pudo cargar el panel" : isSeller ? "Todavía no hay afiliados para mostrar" : "Todavía no hay oportunidades para mostrar"}</h2>
             <p>
-              {isSeller
+              {error ? "Volvé a intentar para consultar la información actualizada." : isSeller
                 ? "Cuando recibas solicitudes o tengas afiliados activos van a aparecer acá, sin ocultar tu panel."
                 : "Cuando haya tiendas, solicitudes u ofertas disponibles van a aparecer acá automáticamente."}
             </p>
@@ -136,7 +136,7 @@ function AffiliateFallbackPanel({
           {error && (
             <div className="affiliate-soft-warning">
               <Info size={16} />
-              <span>No pudimos actualizar los datos en este momento. Tu panel sigue disponible.</span>
+              <span>{error}</span>
             </div>
           )}
 
@@ -178,16 +178,16 @@ export default function ProgramaAfiliadosPage() {
 
   const loadStatus = useCallback(async () => {
     const token = getToken();
-    if (!token) { setStatusLoading(false); return; }
+    if (!token) { setStatusError("Iniciá sesión de nuevo para ver el panel."); setStatusLoading(false); return; }
     setStatusLoading(true);
     setStatusError("");
     try {
       const res = await fetch(`${API}/affiliates/status`, {
         headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
+        cache: "no-store", signal: AbortSignal.timeout(18000),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.message || "No se pudo actualizar el programa de afiliados");
+      if (!res.ok || !data || !["user","seller","admin"].includes(data.role)) throw new Error(data?.message || "No se pudo actualizar el programa de afiliados");
       const typedData = data as AffiliateStatus;
       setStatus(typedData);
       setTermsAccepted(typedData.hasAcceptedTerms);
@@ -226,7 +226,7 @@ export default function ProgramaAfiliadosPage() {
   useEffect(() => { if (user) loadStatus(); }, [user, loadStatus]);
 
   const handleAcceptTerms = async () => {
-    if (!termsChecked || !status) return;
+    if (!termsChecked || !status || acceptingTerms) return;
     setAcceptingTerms(true);
     setStatusError("");
     try {
@@ -248,6 +248,7 @@ export default function ProgramaAfiliadosPage() {
 
   const handleSellerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(submitting || !termsAccepted) return;
     setSubmitting(true);
     setSubmitError("");
     setSubmitSuccess(false);
@@ -279,6 +280,7 @@ export default function ProgramaAfiliadosPage() {
 
   const handleBuyerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(submitting || !termsAccepted) return;
     if (!buyerForm.privacyAccepted) {
       setSubmitError("Debés aceptar la política de privacidad para continuar");
       return;
@@ -532,11 +534,11 @@ export default function ProgramaAfiliadosPage() {
                 <div className="affiliate-field-grid">
                   <div className="affiliate-field">
                     <label>Porcentaje por defecto (%)</label>
-                    <input type="number" min={0} max={100} value={sellerForm.defaultPercentage} onChange={(e) => setSellerForm((p) => ({ ...p, defaultPercentage: e.target.value }))} required />
+                    <input type="number" step="0.01" min={0} max={100} value={sellerForm.defaultPercentage} onChange={(e) => setSellerForm((p) => ({ ...p, defaultPercentage: e.target.value }))} required />
                   </div>
                   <div className="affiliate-field">
                     <label>Cantidad máxima de afiliados</label>
-                    <input type="number" min={1} value={sellerForm.maxAffiliates} onChange={(e) => setSellerForm((p) => ({ ...p, maxAffiliates: e.target.value }))} required />
+                    <input type="number" step={1} min={1} value={sellerForm.maxAffiliates} onChange={(e) => setSellerForm((p) => ({ ...p, maxAffiliates: e.target.value }))} required />
                   </div>
                 </div>
                 <div className="affiliate-field">

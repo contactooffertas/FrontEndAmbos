@@ -10,7 +10,7 @@ import { useMarketCategories } from "../hooks/useMarketCategories";
 import { containsForbiddenContent } from "../lib/contentPolicy";
 import "../styles/navbar.css";
 import "./marketMobile.css";
-import { Heart, Clapperboard, Home, Search, User, Package, Store, LogOut, ChevronDown, ShoppingCart, Bell, MessageCircle, Handshake, Shield, MapPin, Wrench } from "lucide-react";
+import { X, Heart, Clapperboard, Home, Search, User, Package, Store, LogOut, ChevronDown, ShoppingCart, Bell, MessageCircle, Handshake, Shield, MapPin, Wrench } from "lucide-react";
 
 // Navbar validado para Turbopack.
 const API="https://new-backend-lovat.vercel.app/api";
@@ -131,22 +131,24 @@ export default function Navbar(){
       <form className="navbar-search" onSubmit={handleSearch}><Search size={16} className="navbar-search-icon"/><input placeholder="Buscar productos, negocios o servicios..." value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}/></form>
       <div className="navbar-actions">
         {user&&<div ref={notifRef} style={{position:"relative"}}>
-          <button className="bell-btn" onClick={()=>setNotifOpen(v=>!v)} title="Notificaciones" aria-label="Notificaciones"><Bell size={22}/>{notices.length>0&&<span className="badge">{notices.length>9?"9+":notices.length}</span>}</button>
+          <button className="bell-btn" aria-expanded={notifOpen} onClick={()=>setNotifOpen(v=>!v)} title="Notificaciones" aria-label="Notificaciones"><Bell size={22}/>{notices.length>0&&<span className="badge">{notices.length>9?"9+":notices.length}</span>}</button>
           {notifOpen&&<div className="notif-panel"><div className="notif-head"><b>Notificaciones</b></div>{notices.length===0?<div className="notif-empty">No tenés notificaciones</div>:notices.map(n=><button key={n.id} className="notif-row" onClick={()=>void openNotice(n)}><b>{n.title}</b><span>{n.body}</span></button>)}</div>}
         </div>}
         {user&&<Link href="/panel?tab=cart" className="cart-button" aria-label="Carrito"><ShoppingCart size={23}/>{cartCount>0&&<span className="cart-badge">{cartCount}</span>}</Link>}
         {user?<div className="user-menu" ref={dropdownRef}>
-          <button className="user-button" onClick={()=>setDropdownOpen(v=>!v)}>{user.avatar?<img src={user.avatar} alt=""/>:<User size={18}/>}<span>{user.name||"Mi cuenta"}</span><ChevronDown size={15}/></button>
-          {dropdownOpen&&<div className="user-dropdown">
-            <Link href="/profile"><User size={15}/>Mi perfil y configuración</Link>
-            <Link href="/profile"><MapPin size={15}/>Negocios cerca</Link>
-            <Link href="/chatpage"><MessageCircle size={15}/>Mensajes / Chat</Link>
-            <Link href="/servicios"><Wrench size={15}/>Servicios profesionales</Link>
-            <Link href="/programa-afiliados"><Handshake size={15}/>Programa de Afiliados</Link>
+          <button className="user-button" aria-label="Menú de cuenta" aria-expanded={dropdownOpen} onClick={()=>setDropdownOpen(v=>!v)}>{user.avatar?<img src={user.avatar} alt=""/>:<User size={18}/>}<span>{user.name||"Mi cuenta"}</span><ChevronDown size={15}/></button>
+          {dropdownOpen&&<div className="user-dropdown rmAccount" onKeyDown={e=>{if(e.key==="Escape"){setDropdownOpen(false);dropdownRef.current?.querySelector("button")?.focus()}}}>
+            <div className="rmAccountHead"><strong>{user.name||"Mi cuenta"}</strong><button type="button" aria-label="Cerrar menú" onClick={()=>setDropdownOpen(false)}><X size={21}/></button></div>
+            <div className="rmAccountLinks" onClick={e=>{if((e.target as Element).closest("a"))setDropdownOpen(false)}}>
+            <Link href="/profile"><User size={15}/>Mi perfil</Link>
+            <Link href="/#negocios-cerca"><MapPin size={15}/>Negocios cerca</Link>
+            <Link href="/chatpage"><MessageCircle size={15}/>Mensajes</Link>
+            <Link href="/servicios"><Wrench size={15}/>Profesionales</Link>
+            <Link href="/programa-afiliados"><Handshake size={15}/>Afiliados</Link>
             {user.role==="seller"&&<><Link href="/negocio"><Store size={15}/>Mi negocio</Link><Link href="/videos/gestion"><Clapperboard size={18}/>Mis videos · Plus</Link><Link href="/mis-productos"><Package size={15}/>Mis productos</Link><Link href="/ordenes"><Package size={15}/>Panel comercial{pendingOrders>0&&<span className="badge" style={{position:"static",marginLeft:"auto"}}>{pendingOrders>9?"9+":pendingOrders}</span>}</Link></>}
-            <Link href="/panel?tab=favorites"><Clapperboard size={17}/>Favoritos</Link><Link href="/panel?tab=purchases"><Package size={15}/>Mis compras</Link>
-            <Link href="/eliminaUsuario"><Shield size={15}/>Seguridad y eliminar cuenta</Link>
-            <button onClick={()=>void logout()}><LogOut size={15}/>Cerrar sesión</button>
+            <Link href="/panel?tab=favorites"><Heart size={17}/>Favoritos</Link><Link href="/panel?tab=purchases"><Package size={15}/>Mis compras</Link>
+            <Link href="/eliminaUsuario"><Shield size={15}/>Eliminar cuenta</Link>
+            </div><button type="button" className="rmExit" onClick={()=>{setDropdownOpen(false);void logout();router.replace("/")}}><LogOut size={20}/>Cerrar sesión</button>
           </div>}
         </div>:<div className="auth-buttons"><Link href="/login" className="login-link">Iniciar sesión</Link><Link href="/register" className="register-button">Registrarse</Link></div>}
       </div>

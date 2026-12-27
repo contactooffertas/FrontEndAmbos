@@ -80,3 +80,9 @@
 .grid .actions{display:flex;flex-wrap:wrap;padding:10px;gap:8px;background:#fffcfa;border-top:1px solid #f5e8dd;margin-top:auto}
 .grid .actions a{flex:1 1 120px;min-height:44px;border-radius:24px;font-size:14px;padding:6px}
 .grid .actions a.route{background:#c74909;color:white}
+
+.grid .card{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb34d' d='M0 155Q70 130 160 158T315 143Q375 111 400 72V180H0Z'/%3E%3Cpath fill='%23ff7414' d='M0 162Q65 141 146 164T312 155Q380 126 400 95V180H0Z'/%3E%3Cpath fill='%23112e49' d='M0 174Q70 153 146 173T313 167Q373 147 400 126V180H0Z'/%3E%3C/svg%3E") center bottom/100% 130px no-repeat,#fff;box-shadow:0 6px 22px #122b461a}
+.grid .card .actions{background:transparent;border:0;padding:10px 12px 23px}
+.grid .card .actions a{background:white;color:#122e49;border:1px solid #ffc799}
+.grid .card .actions a.route{background:#ff7919;color:#102941;border-color:#ff7919;font-weight:800}
+.grid .card .logo{border-radius:0 0 18px 0}

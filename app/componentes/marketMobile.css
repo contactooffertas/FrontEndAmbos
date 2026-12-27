@@ -38,3 +38,44 @@ body .nid-products-grid .nid-product-name{font:800 20px/1.22 system-ui;color:#14
  .rmSales>div>div{padding:11px}
  .hero .rmSpot .rmSpotActions a{font-size:14px;min-height:40px}
 }
+
+.navbar .navbar-logo-wordmark span{font:850 clamp(17px,2vw,22px)/1.02 Georgia,serif;letter-spacing:-.55px}
+.navbar .navbar-logo-wordmark .navbar-logo-word-main{color:#102e49}
+.navbar .navbar-logo-wordmark .navbar-logo-word-accent{color:#f46106}
+.navbar .user-menu .rmAccount{box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:min(380px,94vw);min-width:0;max-height:calc(100dvh - 94px);border:0;border-radius:21px;box-shadow:0 14px 50px #06234445;background:#fff}
+.rmAccountHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 10px 3px 17px;background:linear-gradient(110deg,#0d2841,#20486a);color:white;border-bottom:4px solid #ff7614}
+.rmAccountHead strong{font:750 18px system-ui;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rmAccount .rmAccountHead button{color:white;padding:0;justify-content:center;width:44px;height:44px;flex:none;border-radius:50%}
+.rmAccount .rmAccountHead button:hover{background:#ffffff20}
+.rmAccountLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;overflow:auto;overscroll-behavior:contain;gap:6px;padding:10px}
+.rmAccount .rmAccountLinks a{box-sizing:border-box;padding:8px;gap:7px;min-height:48px;background:#f2f6fb;color:#112d48;font:700 14px/1.2 system-ui;border-radius:12px;white-space:normal;overflow-wrap:anywhere}
+.rmAccount .rmAccountLinks a:hover,.rmAccount .rmAccountLinks a:focus-visible{background:#ffead6}
+.rmAccountLinks svg{color:#ed6100;width:20px;height:20px;flex:none}
+.user-dropdown.rmAccount button.rmExit{box-sizing:border-box;justify-content:center;background:#ff791a;color:#112238;font:800 16px system-ui;min-height:48px}
+.user-dropdown.rmAccount button.rmExit:hover{background:#ff943f}
+.hero .rmCatalog .rmSpot,body .nid-hero.rm-storefront{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb34d' d='M0 155Q70 130 160 158T315 143Q375 111 400 72V180H0Z'/%3E%3Cpath fill='%23ff7414' d='M0 162Q65 141 146 164T312 155Q380 126 400 95V180H0Z'/%3E%3Cpath fill='%23112e49' d='M0 174Q70 153 146 173T313 167Q373 147 400 126V180H0Z'/%3E%3C/svg%3E") center bottom/100% 100% no-repeat,linear-gradient(115deg,#fff 60%,#fff0dc);padding-bottom:22px}
+.hero .rmCatalog .rmSpotPhoto{border-radius:0 0 24px 0;overflow:hidden}
+.hero .rmCatalog .rmSpotActions a{background:#ff7816;color:#142639;box-shadow:0 4px 12px #ff7b2433}
+.hero .rmCatalog .rmSpotActions b{color:#e45200}
+body .nid-hero.rm-storefront{background-size:100% 145px,cover}
+@media(max-width:800px){
+.navbar .user-menu .rmAccount{position:fixed;inset:calc(65px + env(safe-area-inset-top)) 0 auto;margin:auto;width:min(410px,calc(100vw - 20px));max-height:calc(100dvh - 145px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.navbar .navbar-logo-wordmark span{font-size:clamp(15px,4.55vw,19px)}
+.navbar .navbar-logo{gap:5px}
+.navbar .auth-buttons a{font-size:clamp(12px,3.6vw,15px);font-weight:750}
+}
+@media(max-width:360px){.rmAccount .rmAccountLinks a{font-size:13px;padding:6px;gap:5px}.rmAccountLinks{padding:7px;gap:4px}}
+@media(max-height:390px){.rmAccount .rmAccountHead{display:none}.navbar .user-menu .rmAccount{grid-template-rows:minmax(0,1fr) auto}}
+
+header.navbar{background:#fff;box-shadow:0 3px 16px #102e4912;border-bottom:1px solid #ffe1c5}
+.navbar .navbar-inner .navbar-logo-wordmark span{letter-spacing:-.45px;font-family:Georgia,serif;font-weight:800}
+.navbar .navbar-inner .navbar-logo-badge{border-color:#ff7410;box-shadow:0 3px 10px #ff771636}
+.navbar .navbar-inner .navbar-actions{gap:clamp(4px,1.1vw,12px)}
+.navbar .navbar-inner .user-button{padding:4px 8px;border-radius:18px;background:#f1f6fb;color:#102e49;border:1px solid #dbe7f1}
+.navbar .navbar-inner .user-button[aria-expanded=true]{border-color:#ff7614;box-shadow:0 0 0 3px #ff761425}
+.navbar .navbar-inner .navbar-actions .bell-btn,.navbar .navbar-inner .cart-button{background:#fff5ea;color:#e95e04;border:1px solid #ffcfab;border-radius:13px}
+.navbar .navbar-inner .navbar-actions .bell-btn[aria-expanded=true]{background:#102e49;color:#ff8217}
+.navbar .navbar-inner .navbar-actions .bell-btn svg,.navbar .navbar-inner .cart-button svg{stroke:currentColor}
+nav.category-bar{background:linear-gradient(110deg,#10253c,#193c5b)}
+nav.category-bar .category-item.active{background:#ffffff0c;border-bottom-color:#ff801b}
+@media(max-width:375px){.navbar .navbar-inner .user-button{padding:3px 5px;gap:3px}.navbar .navbar-inner{padding-inline:6px;gap:4px}.navbar .navbar-inner .navbar-logo-badge{width:29px;height:29px}.navbar .navbar-inner .navbar-logo-wordmark span{font-size:15px}}

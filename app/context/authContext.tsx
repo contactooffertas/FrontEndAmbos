@@ -161,14 +161,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    // Desuscribir push antes de salir
+    const token = getToken();
+    localStorage.removeItem("marketplace_token");
+    saveUser(null);
+    // La limpieza de avisos no debe impedir el cierre local.
     try {
-      const reg = swRef.current ?? (await navigator.serviceWorker.ready);
+      const reg = swRef.current ?? await navigator.serviceWorker?.getRegistration();
+      if (!reg || getToken()) return;
       const sub = await reg.pushManager.getSubscription();
-      if (sub) {
+      if (sub && !getToken()) {
         const endpoint = sub.endpoint;
         await sub.unsubscribe();
-        const token = getToken();
         if (token) {
           await fetch(`${API}/push/unsubscribe`, {
             method:  "DELETE",
@@ -178,8 +181,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch {}
-    localStorage.removeItem("marketplace_token");
-    saveUser(null);
   };
 
   // ── Push Notifications ────────────────────────────────────────────────────

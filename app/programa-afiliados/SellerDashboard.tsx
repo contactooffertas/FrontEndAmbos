@@ -21,6 +21,7 @@ async function authFetch<T>(path: string, options: RequestInit = {}): Promise<T>
   const token = getToken();
   const res = await fetch(`${API}${path}`, {
     ...options,
+    signal: options.signal ?? (options.method && options.method!=="GET" ? undefined : AbortSignal.timeout(18000)),
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token ?? ""}`,
@@ -564,7 +565,7 @@ export default function SellerDashboard({ businessName }: SellerDashboardProps):
   const handleCommissionChange = async (product: SellerProductItem, value: string) => {
     if (!product.offerId) return;
     const percentage = Number(value);
-    if (Number.isNaN(percentage)) return;
+    if (!value.trim() || !Number.isFinite(percentage) || percentage<0 || percentage>100) {setProductsError("Ingresá una comisión del 0 al 100 %.");return;}
     setSavingProductId(product.productId);
     try {
       await authFetch(`/offers`, {
@@ -738,7 +739,9 @@ export default function SellerDashboard({ businessName }: SellerDashboardProps):
   };
 
   const handleCopyLink = async (applicationId: string, link: string) => {
-    await navigator.clipboard.writeText(link);
+    if (!link?.trim()) {await Swal.fire({icon:"info",text:"El enlace todavía no está disponible."});return}
+    try {await navigator.clipboard.writeText(link)}
+    catch {await Swal.fire({title:"Copiá tu enlace",input:"text",inputValue:link,inputAttributes:{readonly:"true"},confirmButtonText:"Listo",didOpen:()=>{Swal.getInput()?.select()}});return}
     setCopiedId(applicationId);
     setTimeout(() => setCopiedId(null), 2000);
   };
