@@ -76,7 +76,41 @@ class MainActivity : AppCompatActivity() {
             filePathCallback = null
         }
 
+    private var pendingReceipt: ByteArray? = null
+    private val saveReceipt = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val bytes = pendingReceipt
+        pendingReceipt = null
+        if (uri != null && bytes != null) Thread {
+            runCatching { requireNotNull(contentResolver.openOutputStream(uri)).use { it.write(bytes) } }
+                .onFailure { runOnUiThread { android.widget.Toast.makeText(this, "No se pudo guardar el comprobante", android.widget.Toast.LENGTH_LONG).show() } }
+        }.start()
+    }
+
     private inner class AndroidShareBridge {
+        @JavascriptInterface
+        fun receipt(encoded: String, share: Boolean) {
+            if (encoded.length !in 100..2500000 || !encoded.startsWith("JVBERi0")) return
+            val bytes = runCatching { android.util.Base64.decode(encoded, android.util.Base64.DEFAULT) }.getOrNull() ?: return
+            runOnUiThread {
+                val page = Uri.parse(webView.url ?: return@runOnUiThread)
+                if (page.scheme != "https" || page.host !in setOf("www.rosariomarket.com.ar","rosariomarket.com.ar") || page.path?.trimEnd('/') !in setOf("/ordenes","/panel")) return@runOnUiThread
+                runCatching {
+                    if (!share && pendingReceipt == null) {
+                        pendingReceipt = bytes
+                        saveReceipt.launch("Rosario-Market-${System.currentTimeMillis()}.pdf")
+                    } else if (share) {
+                        val dir = java.io.File(cacheDir,"store-shares").apply { mkdirs() }
+                        dir.listFiles()?.filter { it.lastModified() < System.currentTimeMillis()-86400000L }?.forEach { it.delete() }
+                        val file = java.io.File.createTempFile("comprobante-", ".pdf",dir)
+                        file.writeBytes(bytes)
+                        val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, packageName+".storeImages",file)
+                        val send = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        startActivity(Intent.createChooser(send,"Compartir comprobante"))
+                    }
+                }.onFailure { pendingReceipt=null; android.widget.Toast.makeText(this@MainActivity,"No se pudo abrir el comprobante",android.widget.Toast.LENGTH_SHORT).show() }
+            }
+        }
+
         @JavascriptInterface
         fun shareStore(name: String, link: String, jpeg: String) {
             if (!Regex("https://www[.]rosariomarket[.]com[.]ar/negocio/[a-fA-F0-9]{24}").matches(link)) return
