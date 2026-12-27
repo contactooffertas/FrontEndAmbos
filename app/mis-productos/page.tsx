@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import DiscountSuggestion from "./DiscountSuggestion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -318,6 +319,7 @@ export default function MisProductosPage() {
         </div>
 
         {/* ── Contenido ── */}
+        {user?.id && <DiscountSuggestion key={user.id} owner={user.id} refresh={fetchProducts}/>}
         <div className="mp-table-card">
           {fetching ? (
             <div className="mp-loading">

@@ -158,7 +158,7 @@ body .product-card .product-business{max-width:100%;overflow-wrap:anywhere}
 
 /* La onda ocupa únicamente la franja reservada al pie del catálogo. */
 .hero .rmCatalog .rmShowcase .rmSpot{
-  background:var(--rm-ribbon) center bottom / 100% 32px no-repeat,#fff;
+  background:var(--rm-card-wave) center bottom / 100% 32px no-repeat,#fff;
   padding-bottom:32px;
 }
 .hero .rmCatalog .rmSpot .rmSpotInfo{padding:14px clamp(12px,3vw,20px) 6px;gap:7px}
@@ -181,3 +181,17 @@ body .product-card .product-business{max-width:100%;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){.rmNoticeToast{animation:rmShow .22s ease-out}.bell-btn:has(.badge) svg,nav.rmDock button:has(b) svg{animation:rmRing .45s ease-in-out 3}}
 @keyframes rmShow{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
 @keyframes rmRing{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+
+:root{--rm-card-wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb43e' d='M0 9 Q75 -3 185 13 T400 1 V36H0Z'/%3E%3Cpath fill='%23ff6810' d='M0 15 Q75 1 185 19 T400 7 V36H0Z'/%3E%3Cpath fill='%23112e49' d='M0 24 Q78 8 185 26 T400 16 V36H0Z'/%3E%3C/svg%3E")}
+.hero .rmCatalog .rmCatalogBar button{border:0;background:#ffffff14;color:white;width:40px;height:40px;border-radius:20px;font-size:14px}
+.hero .rmCatalog .rmCatalogBar button.rmStep{width:auto;padding:0 13px;font:600 14px system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+ .hero .rmShowcase .rmSpot :is(.rmSpotPhoto,.rmSpotInfo){transition:opacity .2s ease-in}
+ .hero .rmShowcase[data-fading=true] .rmSpot :is(.rmSpotPhoto,.rmSpotInfo){opacity:0}
+ .hero .rmShowcase[data-fading=false] .rmSpot :is(.rmSpotPhoto,.rmSpotInfo){animation:rmRevealProduct .36s ease-out}
+}
+@keyframes rmRevealProduct{from{opacity:0}to{opacity:1}}
+.rmIdea{padding:20px;margin:16px 0;background:linear-gradient(120deg,#fff6ea,white);border:1px solid #ffd0a4;border-left:5px solid #ff7615;border-radius:18px;color:#102d47;overflow-wrap:anywhere}
+.rmIdea strong{font-size:1.2rem}.rmIdea p{line-height:1.5;margin:10px 0}
+.rmIdea div{display:flex;gap:10px;flex-wrap:wrap}.rmIdea button{padding:12px 18px;min-height:46px;border-radius:14px;background:white;color:#102d47;border:1px solid #abc0d2;font-weight:750;cursor:pointer}
+.rmIdea button:first-child{background:#ff801b;border-color:#ff801b}.rmIdea button:disabled{opacity:.65}

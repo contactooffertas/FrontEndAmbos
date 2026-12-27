@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {useSuggestion} from "../mis-productos/DiscountSuggestion";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "../context/authContext";
@@ -35,7 +36,9 @@ export default function Navbar(){
   const [searchQuery,setSearchQuery]=useState("");
   const [highlight,setHighlight]=useState<Notice|null>(null);
   useEffect(()=>{if(!highlight)return;const timer=setTimeout(()=>setHighlight(null),6500);return()=>clearTimeout(timer)},[highlight]);
-  const [notices,setNotices]=useState<Notice[]>([]);
+  const [regular,setNotices]=useState<Notice[]>([]);
+  const offer=useSuggestion(user?.role==="seller"?user.id:undefined);
+  const notices:Notice[]=offer?[{id:"discount-"+offer.key,title:"Sugerencia para tu negocio",body:offer.name+" · Revisá un 5 % por 24 h",url:"/mis-productos"},...regular]:regular;
   const [notifOpen,setNotifOpen]=useState(false);
   const [chatUnread,setChatUnread]=useState(0);
   const [pendingOrders,setPendingOrders]=useState(0);

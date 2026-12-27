@@ -272,7 +272,7 @@ function HeroSlider({ products }: { products: Product[] }) {
   const [hover,setHover] = useState(false);
   const [wide,setWide] = useState(false);
   const touch = useRef<number|null>(null);
-  const poolKey=products.map(p=>p._id).join(",");
+  const poolKey=products.map(p=>JSON.stringify([p._id,p.price,p.flashOffer])).join(",");
   const latest=useRef(products);
   useEffect(()=>{latest.current=products},[products]);
   useEffect(()=>{setOrder(catalogOrder(latest.current));setIdx(0)},[poolKey]);
@@ -286,31 +286,38 @@ function HeroSlider({ products }: { products: Product[] }) {
   },[]);
   const pool=order.filter(p=>!brokenImageIds.has(p._id));
   const count=pool.length;
+  const [fading,setFading]=useState(false);
+  const pending=useRef<number|null>(null);
+  const transition=useCallback((dir:number)=>{
+    if(count<2||pending.current!==null)return;
+    const swap=()=>{setIdx(i=>(i+dir+count)%count);setFading(false);pending.current=null};
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)swap();
+    else{setFading(true);pending.current=window.setTimeout(swap,210)}
+  },[count]);
+  useEffect(()=>()=>{if(pending.current!==null)window.clearTimeout(pending.current);pending.current=null},[]);
   useEffect(()=>{
     if(count<2 || paused || hover)return;
-    const id=window.setInterval(()=>{if(!document.hidden)setIdx(i=>(i+1)%count)},7000);
+    const id=window.setInterval(()=>{if(!document.hidden)transition(1)},7000);
     return ()=>window.clearInterval(id);
-  },[count,paused,hover]);
+  },[count,paused,hover,transition]);
   if(!count)return null;
-  const move=(direction:number)=>{setPaused(true);setIdx(i=>(i+direction+count)%count)};
+  const move=(direction:number)=>{setPaused(true);transition(direction)};
   const slice=Array.from({length:Math.min(wide?2:1,count)},(_,i)=>pool[(idx+i)%count]);
   return (
-    <section className="rmCatalog" aria-label="Selección de los catálogos" onMouseEnter={()=>setHover(true)} onMouseLeave={()=>setHover(false)}
+    <section className="rmCatalog" onKeyDown={e=>{if(count>1&&["ArrowRight","ArrowLeft"].includes(e.key)){e.preventDefault();move(e.key==="ArrowRight"?1:-1)}}} aria-label="Selección de los catálogos" onMouseEnter={()=>setHover(true)} onMouseLeave={()=>setHover(false)}
       onFocus={e=>{if(e.target.matches("a"))setPaused(true)}}>
       <div className="rmCatalogBar">
         <span>En catálogo</span>
         {count>1 && <div>
-          <small>{idx%count+1} / {count}</small>
-          <button type="button" aria-label="Producto anterior" onClick={()=>move(-1)}>‹</button>
+          <button className="rmStep" type="button" aria-label={`Producto ${idx%count+1} de ${count}. Ver siguiente`} onClick={()=>move(1)}>{idx%count+1} / {count}</button>
           <button type="button" aria-label={paused?"Reanudar rotación":"Pausar rotación"} onMouseDown={e=>e.preventDefault()} onClick={()=>setPaused(v=>!v)}>{paused?"▶":"Ⅱ"}</button>
-          <button type="button" aria-label="Producto siguiente" onClick={()=>move(1)}>›</button>
         </div>}
       </div>
-      <div className="rmShowcase" onTouchStart={e=>{touch.current=e.touches[0].clientX}}
+      <div className="rmShowcase" data-fading={fading} onTouchStart={e=>{touch.current=e.touches[0].clientX}}
         onTouchEnd={e=>{if(touch.current!==null && count>1){const d=e.changedTouches[0].clientX-touch.current;if(Math.abs(d)>48)move(d<0?1:-1)}touch.current=null}}>
       {slice.map(p=>{
         const bizId=p.business?._id;
-        return <article key={p._id} className="rmSpot">
+        return <article key={`${idx}-${p._id}`} className="rmSpot">
           <div className="rmSpotPhoto">
             <img decoding="async" alt={p.name} src={getProductDisplayImage(p)} onError={event=>{
               if(!event.currentTarget.src.endsWith("/assets/navbarbolsa.png")){
@@ -327,8 +334,8 @@ function HeroSlider({ products }: { products: Product[] }) {
             {(p.business?.cuotaSuscriptor||p._isFeatured) && <small>{p.business?.cuotaSuscriptor?"Promocionado":"Destacado"}</small>}
             <strong>{p.name}</strong>
             <div className="rmSpotActions">
-              <b>${p.price.toLocaleString("es-AR")}</b>
-              {bizId && <Link href={`/negocio/${bizId}?p=${p._id}`} onClick={()=>markProductOpen(p._id)} aria-label={`Ver ${p.name}`}>Visitar →</Link>}
+              <b>${(p.flashOffer?.active?computeFlashFinalPrice(p):p.price).toLocaleString("es-AR")}</b>
+              {bizId && <Link href={`/negocio/${bizId}?p=${p._id}`} onClick={()=>markProductOpen(p._id)} aria-label={`Ver ${p.name}`}>Visitar</Link>}
             </div>
           </div>
         </article>
