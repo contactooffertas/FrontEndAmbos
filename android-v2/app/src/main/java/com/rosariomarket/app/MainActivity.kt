@@ -84,8 +84,10 @@ class MainActivity : AppCompatActivity() {
     private val saveReceipt = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val bytes = pendingReceipt
         pendingReceipt = null
+        if (uri != null && bytes == null) android.widget.Toast.makeText(this, "Volvé a descargar el comprobante", android.widget.Toast.LENGTH_LONG).show()
         if (uri != null && bytes != null) Thread {
             runCatching { requireNotNull(contentResolver.openOutputStream(uri)).use { it.write(bytes) } }
+                .onSuccess { runOnUiThread { android.widget.Toast.makeText(this, "Comprobante PDF guardado", android.widget.Toast.LENGTH_SHORT).show() } }
                 .onFailure { runOnUiThread { android.widget.Toast.makeText(this, "No se pudo guardar el comprobante", android.widget.Toast.LENGTH_LONG).show() } }
         }.start()
     }
@@ -99,7 +101,9 @@ class MainActivity : AppCompatActivity() {
                 val page = Uri.parse(webView.url ?: return@runOnUiThread)
                 if (page.scheme != "https" || page.host !in setOf("www.rosariomarket.com.ar","rosariomarket.com.ar") || page.path?.trimEnd('/') !in setOf("/ordenes","/panel")) return@runOnUiThread
                 runCatching {
-                    if (!share && pendingReceipt == null) {
+                    if (!share && pendingReceipt != null) {
+                        android.widget.Toast.makeText(this@MainActivity,"Elegí dónde guardar el comprobante",android.widget.Toast.LENGTH_SHORT).show()
+                    } else if (!share) {
                         pendingReceipt = bytes
                         saveReceipt.launch("Rosario-Market-${System.currentTimeMillis()}.pdf")
                     } else if (share) {
@@ -109,7 +113,9 @@ class MainActivity : AppCompatActivity() {
                         file.writeBytes(bytes)
                         val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, packageName+".storeImages",file)
                         val send = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        startActivity(Intent.createChooser(send,"Compartir comprobante"))
+                        send.clipData = android.content.ClipData.newUri(contentResolver, "Comprobante", uri)
+                        send.putExtra(Intent.EXTRA_SUBJECT, "Comprobante de Rosario Market")
+                        startActivity(Intent.createChooser(send,"Compartir comprobante").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
                     }
                 }.onFailure { pendingReceipt=null; android.widget.Toast.makeText(this@MainActivity,"No se pudo abrir el comprobante",android.widget.Toast.LENGTH_SHORT).show() }
             }
