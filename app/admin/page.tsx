@@ -2,6 +2,8 @@
 import { LicenseAdmin } from "../servicios/License";
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import Link from 'next/link';
+import { Home } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../context/authContext';
 import {
@@ -700,13 +702,13 @@ export default function AdminPage() {
       {/* Sidebar */}
       <aside className="adm-sidebar">
         <div className="adm-sidebar-top-row">
-          <div className="adm-logo"><Shield size={22} /><span>Admin Panel</span></div>
+          <Link href="/" className="adm-logo" aria-label="Volver al inicio de Rosario Market" style={{textDecoration:"none",color:"#ff963b",minHeight:44}}><Home size={20} aria-hidden/><span>Inicio</span></Link>
           <div className="adm-sidebar-footer">
             <div className="adm-user-chip">
               <div className="adm-user-dot" />
               <div><div className="adm-user-name">{user.name}</div><div className="adm-user-role">Administrador</div></div>
             </div>
-            <button className="adm-logout" onClick={() => { logout(); router.push('/'); }}><LogOut size={15} /></button>
+            <button aria-label="Cerrar sesión" title="Cerrar sesión" className="adm-logout" onClick={() => { logout(); router.push('/'); }}><LogOut size={15} /></button>
           </div>
         </div>
         <nav className="adm-nav">

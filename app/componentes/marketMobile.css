@@ -143,3 +143,15 @@ body .nid-products-grid .nid-product-name{font-size:clamp(17px,4.6vw,22px)!impor
 body .provider-card .provider-cta{white-space:normal;max-width:100%;justify-content:center}
 body .product-card .product-store-row{min-width:0}
 body .product-card .product-business{max-width:100%;overflow-wrap:anywhere}
+
+.navbar .rmAccountLinks a.rmAdminLink{grid-column:1/-1;background:#102d47;color:white;justify-content:center;font-size:15px}
+.navbar .rmAccountLinks .rmAdminLink svg{color:#ff891f}
+.navbar .rmAccountLinks a.rmAdminLink:is(:focus-visible,:hover){background:#204c70}
+@media(max-width:800px){
+ nav.rmDock{background:linear-gradient(110deg,#0c2238,#143651);box-shadow:0 -4px 18px #10294130;border-top:1px solid #284864;backdrop-filter:none}
+ nav.rmDock :is(a,button){color:#f1f6ff;letter-spacing:-.015em;font-weight:650}
+ nav.rmDock :is([aria-current],[aria-expanded=true],a:active){color:#ff9a43;background:linear-gradient(#ff841520,transparent 90%);box-shadow:inset 0 3px #ff7814}
+ nav.rmDock :is([aria-current],[aria-expanded=true]) svg{stroke-width:2.4}
+ nav.rmDock :is(a,button):focus-visible{outline:2px solid #ffac61;outline-offset:-3px}
+ nav.rmDock b{background:#ff841e;color:#102941;box-shadow:0 0 0 2px #112e49}
+}

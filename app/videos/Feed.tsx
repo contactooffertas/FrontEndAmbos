@@ -47,25 +47,28 @@ export function Feed(){
   const [muted,setMuted]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const [reload,setReload]=useState(0),[hidden,setHidden]=useState<{_id:string;name:string}[]>([]);
   const list=useRef<HTMLDivElement>(null),lock=useRef(false);
+  const mix=useRef("");
+  const mixed=!id&&!saved&&!term;
   const query="?scope="+(saved?"saved":"feed")+"&q="+encodeURIComponent(term)+(id&&/^[a-f0-9]{24}$/.test(id)?"&id="+id:"");
   useEffect(()=>{
     const ctrl=new AbortController();
     setBusy(true);setError("");setItems([]);setNext("");setIndex(0);
-    call(query,"GET",undefined,ctrl.signal).then((r:List)=>{if(!ctrl.signal.aborted){setItems(r.items);setNext(r.next||"")}})
+    mix.current=mixed?"&mix="+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,"0")).join(""):"";
+    call(query+mix.current,"GET",undefined,ctrl.signal).then((r:List)=>{if(!ctrl.signal.aborted){setItems(r.items);setNext(r.next||"")}})
       .catch(e=>{if(!ctrl.signal.aborted)setError(message(e))}).finally(()=>{if(!ctrl.signal.aborted)setBusy(false)});
     if(user)call("/hidden","GET",undefined,ctrl.signal).then(h=>{if(!ctrl.signal.aborted)setHidden(h)}).catch(()=>{});else setHidden([]);
     return ()=>ctrl.abort();
-  },[query,user?.id,reload]);
+  },[query,user?.id,reload,mixed]);
   useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(""),3500);return ()=>clearTimeout(t)},[notice]);
   useEffect(()=>{
     if(!next||index<items.length-2)return;
     const ctrl=new AbortController();
-    call(query+"&before="+next,"GET",undefined,ctrl.signal).then((r:List)=>{if(!ctrl.signal.aborted){setItems(old=>[...old,...r.items]);setNext(r.next||"")}}).catch(e=>{if(!ctrl.signal.aborted)setNotice(message(e))});
+    call(query+mix.current+"&before="+next,"GET",undefined,ctrl.signal).then((r:List)=>{if(!ctrl.signal.aborted){setItems(old=>[...old,...r.items.filter(c=>!old.some(x=>x.id===c.id))]);setNext(r.next||"")}}).catch(e=>{if(!ctrl.signal.aborted)setNotice(message(e))});
     return ()=>ctrl.abort();
   },[next,index,items.length,query]);
   const login=()=>router.push("/login?redirect="+encodeURIComponent(location.pathname+location.search));
   function go(i:number){const el=list.current;if(el)el.scrollTo({top:i*el.clientHeight,behavior:"smooth"})}
-  function reset(){if(id)router.replace("/videos");setTerm("");setQ("");setSaved(false)}
+  function reset(){setReload(n=>n+1);if(id)router.replace("/videos");setTerm("");setQ("");setSaved(false)}
   async function action(c:Clip,type:string){
     if(lock.current)return;
     lock.current=true;
@@ -108,7 +111,7 @@ export function Feed(){
         <button aria-label="Buscar"><Search size={20}/></button>
       </form>
       <div className={css.tabs}>
-        <button aria-pressed={!saved&&!id} onClick={reset}>Explorar</button>
+        <button aria-pressed={!saved&&!id} onClick={reset} title="Mezclar videos">Explorar</button>
         <button aria-pressed={saved} onClick={()=>{if(!token()){login();return}reset();setSaved(true)}}><Bookmark size={16}/> Favoritos</button>
         {user?.role==="seller"&&<Link href="/videos/gestion">Mis videos</Link>}
       </div>

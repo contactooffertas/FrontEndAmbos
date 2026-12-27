@@ -18,9 +18,18 @@ type Notice={id:string;title:string;body:string;url?:string;kind?:"announcement"
 
 export default function Navbar(){
   const {user,logout}=useAuth();
+  const pathname=usePathname() || "/";
+  const [dockTab,setDockTab]=useState("");
+  useEffect(()=>{
+    const sync=()=>setDockTab(location.pathname==="/panel"&&new URLSearchParams(location.search).get("tab")==="favorites"?"favorites":location.pathname==="/"&&location.hash==="#negocios-cerca"?"near":"");
+    sync();
+    window.addEventListener("hashchange",sync);
+    window.addEventListener("popstate",sync);
+    return ()=>{window.removeEventListener("hashchange",sync);window.removeEventListener("popstate",sync)}
+  },[pathname]);
   const {categories:NAV_CATEGORIES}=useMarketCategories();
   const {cartCount}=useCart();
-  const pathname=usePathname() || "/";
+
   const router=useRouter();
   const [dropdownOpen,setDropdownOpen]=useState(false);
   const [searchQuery,setSearchQuery]=useState("");
@@ -140,6 +149,7 @@ export default function Navbar(){
           {dropdownOpen&&<div className="user-dropdown rmAccount" onKeyDown={e=>{if(e.key==="Escape"){setDropdownOpen(false);dropdownRef.current?.querySelector("button")?.focus()}}}>
             <div className="rmAccountHead"><strong>{user.name||"Mi cuenta"}</strong><button type="button" aria-label="Cerrar menú" onClick={()=>setDropdownOpen(false)}><X size={21}/></button></div>
             <div className="rmAccountLinks" onClick={e=>{if((e.target as Element).closest("a"))setDropdownOpen(false)}}>
+            {user.role==="admin"&&<Link className="rmAdminLink" href="/admin"><Shield size={19}/>Panel de administración</Link>}
             <Link href="/profile"><User size={15}/>Mi perfil</Link>
             <Link href="/#negocios-cerca"><MapPin size={15}/>Negocios cerca</Link>
             <Link href="/chatpage"><MessageCircle size={15}/>Mensajes</Link>
@@ -154,11 +164,11 @@ export default function Navbar(){
       </div>
     </div></header>
     <nav className="rmDock" aria-label="Menú principal">
-      <Link href="/" aria-current={pathname==="/"?"page":undefined}><Home/>Inicio</Link>
-      <Link href="/#negocios-cerca"><Store/>Negocios</Link>
-      <Link href={user?"/panel?tab=favorites":"/login"}><Heart/>Favoritos</Link>
+      <Link href="/" onClick={()=>setDockTab("")} aria-current={!notifOpen&&pathname==="/"&&dockTab!=="near"?"page":undefined}><Home/>Inicio</Link>
+      <Link href="/#negocios-cerca" onClick={()=>setDockTab("near")} aria-current={!notifOpen&&pathname==="/"&&dockTab==="near"?"location":undefined}><Store/>Negocios</Link>
+      <Link href={user?"/panel?tab=favorites":"/login"} onClick={()=>setDockTab("favorites")} aria-current={!notifOpen&&pathname==="/panel"&&dockTab==="favorites"?"page":undefined}><Heart/>Favoritos</Link>
       <button type="button" aria-expanded={notifOpen} onClick={()=>user?setNotifOpen(v=>!v):router.push("/login")}><Bell/>{user&&notices.length>0&&<b>{Math.min(99,notices.length)}</b>}Notificaciones</button>
-      <Link href={user?"/profile":"/login"} aria-current={pathname==="/profile"?"page":undefined}><User/>Mi cuenta</Link>
+      <Link href={user?"/profile":"/login"} aria-current={!notifOpen&&pathname==="/profile"?"page":undefined}><User/>Mi cuenta</Link>
     </nav>
     <nav className="category-bar"><div className="category-bar-inner"><Link href="/" className={`category-item ${pathname==="/"?"active":""}`}><Home size={25}/></Link><Link className={`category-item rm-video-nav ${pathname.startsWith("/videos")?"active":""}`} href="/videos" aria-label="Videos"><Clapperboard size={25} aria-hidden="true"/></Link><Link href="/servicios" className={`category-item ${pathname.startsWith("/servicios")?"active":""}`} title="Servicios"><CategoryIcon name="Servicios" size={32}/></Link>{user?.role==="seller"&&<Link href="/ordenes" className={`category-item ${pathname==="/ordenes"?"active":""}`} title="Órdenes"><Package size={25}/>{pendingOrders>0&&<span className="badge">{pendingOrders>9?"9+":pendingOrders}</span>}</Link>}{NAV_CATEGORIES.map(c=><Link key={c.id} href={`/categoria/${c.slug}`} className={`category-item ${currentSlug===c.slug?"active":""}`} title={c.name}><CategoryIcon name={c.iconName} size={29}/></Link>)}</div></nav>
     <style>{`.bell-btn{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border:1.5px solid #f97316;background:#1c1c1c;color:#f97316;cursor:pointer}.badge{position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;border-radius:99px;font-size:9px;padding:2px 4px}.notif-panel{position:fixed;top:4.5rem;left:.5rem;right:.5rem;max-width:340px;margin-left:auto;max-height:70vh;overflow:auto;background:#111;border:1px solid #ffffff1a;border-radius:14px;z-index:99999;color:white}.notif-head{display:flex;justify-content:space-between;padding:.75rem 1rem}.notif-head button,.notif-row{background:none;border:0;color:inherit}.notif-row{width:100%;display:flex;flex-direction:column;text-align:left;padding:.75rem 1rem;border-top:1px solid #ffffff12}.notif-empty{padding:1rem;color:#aaa}`}</style>
