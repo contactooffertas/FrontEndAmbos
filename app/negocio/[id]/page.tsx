@@ -237,7 +237,7 @@ function GpsBadge({ gps, onRefresh, profileHasLoc }: {
     return (
       <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "0.72rem", color: "#b45309", background: "#fef3c7", padding: "3px 10px", borderRadius: 20 }}>
         <LocateOff size={11} />
-        {profileHasLoc ? "GPS bloqueado · usando dirección guardada" : "GPS bloqueado · sin filtro de distancia"}
+        {profileHasLoc ? "Usando dirección guardada" : "Sin filtro de distancia"}
         <button onClick={onRefresh} title="Reintentar" style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", color: "#b45309" }}>
           <RefreshCw size={11} />
         </button>
@@ -735,7 +735,7 @@ export default function NegocioPublicoPage() {
                 {social.followersCount} {social.followersCount === 1 ? "seguidor" : "seguidores"}
               </span>
               <span className="nid-meta-item">
-                <Package size={13} /> {products.length} productos
+                <Package size={13} /> {products.length} {products.length===1?"producto":"productos"}
               </span>
             </div>
           </div>
@@ -796,7 +796,7 @@ export default function NegocioPublicoPage() {
           </h2>
           {!productsLoading && products.length > 0 && (
             <span className="nid-products-count">
-              Mostrando {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, products.length)} de {products.length}
+              {products.length===1?"1 producto":`Mostrando ${(currentPage-1)*ITEMS_PER_PAGE+1}–${Math.min(currentPage*ITEMS_PER_PAGE,products.length)} de ${products.length}`}
             </span>
           )}
         </div>
@@ -804,15 +804,6 @@ export default function NegocioPublicoPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#fef9f0", border: "1px solid #fed7aa", borderRadius: 8, marginBottom: 12, fontSize: "0.8rem", color: "#92400e" }}>
             <div style={{ width: 14, height: 14, border: "2px solid #f97316", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.7s linear infinite", flexShrink: 0 }} />
             Obteniendo tu ubicación actual para mostrarte los productos disponibles en tu zona…
-          </div>
-        )}
-        {gps.status === "denied" && !profileHasLoc && (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 8, marginBottom: 12, fontSize: "0.8rem", color: "#92400e" }}>
-            <LocateOff size={14} style={{ flexShrink: 0 }} />
-            GPS bloqueado. Se muestran todos los productos sin filtro de distancia.
-            <button onClick={refreshGps} style={{ marginLeft: "auto", background: "none", border: "1px solid #f97316", color: "#f97316", borderRadius: 6, padding: "2px 8px", cursor: "pointer", fontSize: "0.75rem", fontWeight: 600 }}>
-              Reintentar
-            </button>
           </div>
         )}
         {productsLoading ? (
