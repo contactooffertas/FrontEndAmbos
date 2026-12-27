@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {useSearchParams,useRouter} from "next/navigation";
 import {Maximize,Minimize,Bookmark,Heart,Play,Pause,Volume2,VolumeX,Flag,Share2,Search,Store,Clapperboard,EyeOff,ChevronDown,ChevronUp,ArrowRight} from "lucide-react";
@@ -7,6 +7,9 @@ import {useAuth} from "../context/authContext";
 import {api,call,Clip,List,message,share,token} from "./api";
 import css from "./videos.module.css";
 
+function newMix(){
+  return "&mix="+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,"0")).join("");
+}
 function LoadingBag(){
   return <span className={css.bag}><img alt="Rosario Market" src="/assets/navbarbolsa.png" width={68} height={68}/></span>
 }
@@ -53,24 +56,50 @@ export function Feed(){
   const [reload,setReload]=useState(0),[hidden,setHidden]=useState<{_id:string;name:string}[]>([]);
   const list=useRef<HTMLDivElement>(null),lock=useRef(false);
   const mix=useRef("");
+  const [base,setBase]=useState(0),[retry,setRetry]=useState(false);
+  const previousBase=useRef(0);
+  useLayoutEffect(()=>{
+    const el=list.current;
+    if(el&&base>previousBase.current)el.scrollTop=Math.max(0,el.scrollTop-(base-previousBase.current)*el.clientHeight);
+    previousBase.current=base;
+  },[base]);
   const mixed=!id&&!saved&&!term;
   const query="?scope="+(saved?"saved":"feed")+"&q="+encodeURIComponent(term)+(id&&/^[a-f0-9]{24}$/.test(id)?"&id="+id:"");
   useEffect(()=>{
     const ctrl=new AbortController();
-    setBusy(true);setError("");setItems([]);setNext("");setIndex(0);
-    mix.current=mixed?"&mix="+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,"0")).join(""):"";
+    setBase(0);setRetry(false);setBusy(true);setError("");setItems([]);setNext("");setIndex(0);
+    mix.current=mixed?newMix():"";
     call(query+mix.current,"GET",undefined,ctrl.signal).then((r:List)=>{if(!ctrl.signal.aborted){setItems(r.items);setNext(r.next||"")}})
       .catch(e=>{if(!ctrl.signal.aborted)setError(message(e))}).finally(()=>{if(!ctrl.signal.aborted)setBusy(false)});
     if(user)call("/hidden","GET",undefined,ctrl.signal).then(h=>{if(!ctrl.signal.aborted)setHidden(h)}).catch(()=>{});else setHidden([]);
     return ()=>ctrl.abort();
   },[query,user?.id,reload,mixed]);
   useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(""),3500);return ()=>clearTimeout(t)},[notice]);
+  const nearEnd=items.length>0&&index>=items.length-3;
+  const continuous=!saved&&!term;
+  const lastId=items.at(-1)?.id;
   useEffect(()=>{
-    if(!next||index<items.length-2)return;
+    if(busy||retry||!nearEnd||(!next&&!continuous))return;
     const ctrl=new AbortController();
-    call(query+mix.current+"&before="+next,"GET",undefined,ctrl.signal).then((r:List)=>{if(!ctrl.signal.aborted){setItems(old=>[...old,...r.items.filter(c=>!old.some(x=>x.id===c.id))]);setNext(r.next||"")}}).catch(e=>{if(!ctrl.signal.aborted)setNotice(message(e))});
+    const round=!next;
+    const seed=round?newMix():mix.current;
+    const path=(continuous?"?scope=feed":query)+seed+(next?"&before="+encodeURIComponent(next):"");
+    call(path,"GET",undefined,ctrl.signal).then((r:List)=>{
+      if(ctrl.signal.aborted)return;
+      const page=r.items.slice();
+      if(round&&page.length>1&&page[0].id===lastId)page.push(page.shift()!);
+      if(!page.length&&!r.next){setRetry(true);return}
+      mix.current=seed;
+      setItems(old=>[...old,...page]);
+      setNext(r.next||"");
+    }).catch(()=>{if(!ctrl.signal.aborted)setRetry(true)});
     return ()=>ctrl.abort();
-  },[next,index,items.length,query]);
+  },[busy,retry,nearEnd,next,continuous,query,lastId,items.length,reload,user?.id]);
+  // Mantener una ventana acotada sin reiniciar el reproductor activo.
+  useLayoutEffect(()=>{
+    if(!continuous||items.length<=48||index<24)return;
+    setBase(b=>b+16);setItems(old=>old.slice(16));setIndex(i=>i-16);
+  },[continuous,index,items.length]);
   const login=()=>router.push("/login?redirect="+encodeURIComponent(location.pathname+location.search));
   function go(i:number){const el=list.current;if(el)el.scrollTo({top:i*el.clientHeight,behavior:"smooth"})}
   function reset(){setReload(n=>n+1);if(id)router.replace("/videos");setTerm("");setQ("");setSaved(false)}
@@ -130,8 +159,9 @@ export function Feed(){
         else{setWide(true);void stage.current?.requestFullscreen?.().catch(()=>{})}
       }}>{wide?<Minimize/>:<Maximize/>}</button>
       <div ref={list} className={css.list} tabIndex={0} aria-label="Videos, deslizá verticalmente" onScroll={e=>{const el=e.currentTarget;setIndex(Math.max(0,Math.min(items.length-1,Math.round(el.scrollTop/el.clientHeight))))}}>
-        {items.map((c,i)=><Player c={c} key={c.id} active={index===i} muted={muted} toggle={()=>setMuted(v=>!v)} act={a=>void action(c,a)}/>)}
+        {items.map((c,i)=><Player c={c} key={(base+i)+"-"+c.id} active={index===i} muted={muted} toggle={()=>setMuted(v=>!v)} act={a=>void action(c,a)}/>)}
       </div>
+      {retry&&nearEnd&&<button onClick={()=>setRetry(false)} style={{position:"absolute",top:"20%",left:"12%",zIndex:7,padding:"10px 16px",background:"#ff7814",borderRadius:24,color:"#102941"}}>Reintentar carga</button>}
       {items.length>1&&<div className={css.arrows}><button aria-label="Anterior" disabled={!index} onClick={()=>go(index-1)}><ChevronUp/></button><button aria-label="Siguiente" disabled={index===items.length-1} onClick={()=>go(index+1)}><ChevronDown/></button></div>}
     </div>:<div className={css.empty}><LoadingBag/><h2>{busy?"Cargando videos…":error|| (id?"Este video no está disponible":term?"Sin resultados":saved?"Todavía no guardaste videos":"Próximamente, videos de las tiendas")}</h2>
       {!busy&&(error?<button onClick={()=>setReload(n=>n+1)}>Reintentar</button>:id||term||saved?<button onClick={reset}>Explorar videos</button>:<><p>Descubrí productos de Rosario en videos de hasta 90 segundos.</p><Link href={user?.role==="seller"?"/videos/gestion":"/"}>{user?.role==="seller"?"Publicar con Plus":"Explorar el catálogo"}</Link></>)}</div>}
