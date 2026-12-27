@@ -78,6 +78,40 @@ class MainActivity : AppCompatActivity() {
 
     private inner class AndroidShareBridge {
         @JavascriptInterface
+        fun shareStore(name: String, link: String, jpeg: String) {
+            if (!Regex("https://www[.]rosariomarket[.]com[.]ar/negocio/[a-fA-F0-9]{24}").matches(link)) return
+            val label = name.replace(Regex("[\\r\\n]+"), " ").trim().take(120)
+            val image = runCatching {
+                require(jpeg.length in 100..950000)
+                val bytes = android.util.Base64.decode(jpeg, android.util.Base64.DEFAULT)
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                require(bounds.outMimeType == "image/jpeg" && bounds.outWidth in 1..1024 && bounds.outHeight in 1..1024)
+                val dir = java.io.File(cacheDir, "store-shares")
+                dir.mkdirs()
+                dir.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 86400000L }?.forEach { it.delete() }
+                val file = java.io.File.createTempFile("rosario-market-", ".jpg", dir)
+                file.writeBytes(bytes)
+                androidx.core.content.FileProvider.getUriForFile(this@MainActivity, packageName + ".storeImages", file)
+            }.getOrNull()
+            runOnUiThread {
+                val page = Uri.parse(webView.url ?: return@runOnUiThread)
+                if (page.scheme != "https" || page.host !in setOf("www.rosariomarket.com.ar","rosariomarket.com.ar") || page.path?.trimEnd('/') != Uri.parse(link).path) return@runOnUiThread
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = if (image == null) "text/plain" else "image/jpeg"
+                    putExtra(Intent.EXTRA_SUBJECT, label)
+                    putExtra(Intent.EXTRA_TEXT, "$label · Rosario Market\n$link")
+                    if (image != null) {
+                        putExtra(Intent.EXTRA_STREAM, image)
+                        clipData = android.content.ClipData.newUri(contentResolver, label, image)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                }
+                startActivity(Intent.createChooser(send, "Compartir tienda"))
+            }
+        }
+
+        @JavascriptInterface
         fun share(title: String, text: String, url: String) {
             runOnUiThread {
                 val message = buildString {
