@@ -28,7 +28,10 @@ export default function Page() {
         <p style={{marginTop:8}}>Podés cambiar los permisos de ubicación y notificaciones en los ajustes de Android o del navegador. Si los desactivás, podés seguir explorando el catálogo, pero algunas funciones de cercanía dejan de estar disponibles. Para enviar avisos usamos identificadores de suscripción y, en Android, Firebase Cloud Messaging.</p>
       </section>
       <section style={{marginTop:24}}>
-        <h2 style={{fontSize:21,fontWeight:700}}>Pedidos y chat interno</h2>
+        <h2 style={{fontSize:21,fontWeight:700}}>Videos de comercios</h2>
+        <p>El video, su audio, el título y la tienda son públicos y se pueden compartir por enlace. El dispositivo prepara los primeros 30 segundos. Usamos Cloudinary para procesar y guardar el archivo. La visualización es gratuita. Registramos en tu cuenta los «Me gusta», favoritos y tiendas ocultas hasta que reviertas la acción o elimines tu cuenta. El total de «Me gusta» es público.</p>
+        <p>Guardamos la denuncia y el motivo para moderar el contenido. El video queda oculto durante la revisión. El comercio puede eliminar sus publicaciones. Al eliminar la cuenta también se retiran los videos propios y las preferencias asociadas.</p>
+        <h2 style={{fontSize:21,fontWeight:700,marginTop:24}}>Pedidos y chat interno</h2>
         <p style={{marginTop:8}}>Para gestionar una operación registramos los artículos, cantidades, importes, fecha, estado y datos de contacto necesarios. El comercio recibe los datos del pedido y del comprador necesarios para atenderlo. Guardamos los mensajes del chat y sus datos de envío y lectura para que los participantes puedan consultar la conversación.</p>
         <p style={{marginTop:8}}>No solicitamos ni recopilamos datos sensibles de salud ni credenciales financieras como claves bancarias, números completos de tarjeta o códigos de seguridad. No los incluyas en mensajes ni publicaciones. Si elegís un pago externo, podemos registrar el medio, importe, referencia y estado del pago. Al vincular un comercio con Mercado Pago, guardamos los permisos de conexión necesarios para gestionar ese cobro.</p>
       </section>

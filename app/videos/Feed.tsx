@@ -1,0 +1,117 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import Link from "next/link";
+import {useSearchParams,useRouter} from "next/navigation";
+import {Bookmark,Heart,Play,Pause,Volume2,VolumeX,Flag,Share2,Search,Store,Clapperboard,EyeOff,ChevronDown,ChevronUp,ArrowRight} from "lucide-react";
+import {useAuth} from "../context/authContext";
+import {api,call,Clip,List,message,share,token} from "./api";
+import css from "./videos.module.css";
+
+function Player({c,active,muted,toggle,act}:{c:Clip;active:boolean;muted:boolean;toggle:()=>void;act:(s:string)=>void}){
+  const ref=useRef<HTMLVideoElement>(null);
+  const [paused,setPaused]=useState(true),[error,setError]=useState(false);
+  useEffect(()=>{
+    const v=ref.current;
+    if(!v||!active)return;
+    setError(false);const play=()=>{if(document.hidden)v.pause();else void v.play().catch(()=>setPaused(true))};
+    play();document.addEventListener("visibilitychange",play);
+    return ()=>{document.removeEventListener("visibilitychange",play);v.pause()};
+  },[active]);
+  return <article className={css.slide} aria-label={c.title}>
+    {active&&<video ref={ref} className={css.movie} src={api+"/"+c.id+"/media"} playsInline loop muted={muted} onPlay={()=>setPaused(false)} onPause={()=>setPaused(true)} onError={()=>setError(true)} />}
+    <button className={css.play} aria-label={paused?"Reproducir":"Pausar"} onClick={()=>{const v=ref.current;if(v){if(v.paused)void v.play().catch(()=>setError(true));else v.pause()}}}>
+      {error?<span>Video no disponible</span>:paused?<Play size={42} fill="white"/>:<Pause size={28}/>}
+    </button>
+    <div className={css.stamp}><Clapperboard size={18}/> Rosario Market</div>
+    <button className={css.sound} aria-label={muted?"Activar sonido":"Silenciar"} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>
+    <div className={css.rail}>
+      <button aria-pressed={c.liked} aria-label="Me gusta" onClick={()=>act("likes")}><Heart fill={c.liked?"#ff7624":"none"}/>{c.likes}</button>
+      <button aria-pressed={c.saved} aria-label="Guardar en favoritos" onClick={()=>act("saved")}><Bookmark fill={c.saved?"#ff7624":"none"}/>{c.saved?"Guardado":"Guardar"}</button>
+      <button onClick={()=>act("share")}><Share2/>Compartir</button>
+      {!c.own&&<><button onClick={()=>act("report")}><Flag/>Denunciar</button>
+      <button onClick={()=>act("hide")}><EyeOff/>Ocultar</button></>}
+    </div>
+    <div className={css.caption}>
+      <Link href={"/negocio/"+c.shop.id}>{c.shop.logo?<img src={c.shop.logo} alt=""/>:<Store/>}{c.shop.name}</Link>
+      <p>{c.title}</p>
+      <Link href={"/negocio/"+c.shop.id} className={css.visit}>Visitar tienda <ArrowRight size={17}/></Link>
+    </div>
+  </article>
+}
+
+export function Feed(){
+  const {user}=useAuth(),router=useRouter(),params=useSearchParams();
+  const id=params.get("v")||"";
+  const [q,setQ]=useState(""),[term,setTerm]=useState(""),[saved,setSaved]=useState(false);
+  const [items,setItems]=useState<Clip[]>([]),[next,setNext]=useState(""),[index,setIndex]=useState(0);
+  const [muted,setMuted]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+  const [reload,setReload]=useState(0),[hidden,setHidden]=useState<{_id:string;name:string}[]>([]);
+  const list=useRef<HTMLDivElement>(null),lock=useRef(false);
+  const query="?scope="+(saved?"saved":"feed")+"&q="+encodeURIComponent(term)+(id&&/^[a-f0-9]{24}$/.test(id)?"&id="+id:"");
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    setBusy(true);setError("");setItems([]);setNext("");setIndex(0);
+    call(query,"GET",undefined,ctrl.signal).then((r:List)=>{if(!ctrl.signal.aborted){setItems(r.items);setNext(r.next||"")}})
+      .catch(e=>{if(!ctrl.signal.aborted)setError(message(e))}).finally(()=>{if(!ctrl.signal.aborted)setBusy(false)});
+    if(user)call("/hidden","GET",undefined,ctrl.signal).then(h=>{if(!ctrl.signal.aborted)setHidden(h)}).catch(()=>{});else setHidden([]);
+    return ()=>ctrl.abort();
+  },[query,user?.id,reload]);
+  useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(""),3500);return ()=>clearTimeout(t)},[notice]);
+  useEffect(()=>{
+    if(!next||index<items.length-2)return;
+    const ctrl=new AbortController();
+    call(query+"&before="+next,"GET",undefined,ctrl.signal).then((r:List)=>{if(!ctrl.signal.aborted){setItems(old=>[...old,...r.items]);setNext(r.next||"")}}).catch(e=>{if(!ctrl.signal.aborted)setNotice(message(e))});
+    return ()=>ctrl.abort();
+  },[next,index,items.length,query]);
+  const login=()=>router.push("/login?redirect="+encodeURIComponent(location.pathname+location.search));
+  function go(i:number){const el=list.current;if(el)el.scrollTo({top:i*el.clientHeight,behavior:"smooth"})}
+  function reset(){if(id)router.replace("/videos");setTerm("");setQ("");setSaved(false)}
+  async function action(c:Clip,type:string){
+    if(lock.current)return;
+    lock.current=true;
+    try{
+      if(type==="share"){setNotice(await share(c));return}
+      if(!token()){login();return}
+      if(type==="likes"||type==="saved"){
+        const updated:Clip=await call("/"+c.id+"/reaction","PUT",{field:type,value:type==="likes"?!c.liked:!c.saved});
+        setItems(old=>old.map(v=>v.id===updated.id?updated:v).filter(v=>!saved||v.saved));
+        if(saved&&!updated.saved)setIndex(Math.max(0,Math.min(index,items.length-2)));
+        return;
+      }
+      const Swal=(await import("sweetalert2")).default;
+      if(type==="report"){
+        const {value}=await Swal.fire({title:"Denunciar video",text:"Se ocultará mientras lo revisa el equipo de Rosario Market.",input:"select",inputPlaceholder:"Elegí un motivo",inputOptions:Object.fromEntries(["Engaño o fraude","Violencia o acoso","Contenido sexual","Derechos de autor","Spam","Otro"].map(v=>[v,v])),showCancelButton:true,cancelButtonText:"Cancelar",confirmButtonText:"Denunciar",confirmButtonColor:"#ba4012"});
+        if(!value)return;
+        await call("/"+c.id+"/report","POST",{reason:value});setNotice("Video retirado para revisión");
+      }else{
+        if(!(await Swal.fire({title:"¿Ocultar esta tienda?",text:"Dejarás de ver sus videos. Podés volver a mostrarlos desde Tiendas ocultas.",showCancelButton:true,cancelButtonText:"Cancelar",confirmButtonText:"Ocultar"})).isConfirmed)return;
+        await call("/hidden/"+c.shop.id,"PUT",{hide:true});setNotice("Tienda oculta");
+      }
+      setReload(n=>n+1);
+    }catch(e){setNotice(message(e))}finally{lock.current=false}
+  }
+  return <div className={css.feed}>
+    <div className={css.tools}>
+      <h1><Clapperboard/> Videos</h1>
+      <form onSubmit={e=>{e.preventDefault();if(id)router.replace("/videos");setTerm(q.trim());setReload(n=>n+1)}}>
+        <input type="search" maxLength={60} value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar video o tienda" aria-label="Buscar video o tienda"/>
+        <button aria-label="Buscar"><Search size={20}/></button>
+      </form>
+      <div className={css.tabs}>
+        <button aria-pressed={!saved&&!id} onClick={reset}>Explorar</button>
+        <button aria-pressed={saved} onClick={()=>{if(!token()){login();return}reset();setSaved(true)}}><Bookmark size={16}/> Favoritos</button>
+        {user?.role==="seller"&&<Link href="/videos/gestion">Mis videos</Link>}
+      </div>
+      {hidden.length>0&&<details><summary>Tiendas ocultas ({hidden.length})</summary>{hidden.map(h=><button key={h._id} onClick={async()=>{try{await call("/hidden/"+h._id,"PUT",{hide:false});setReload(n=>n+1)}catch(e){setNotice(message(e))}}}>Mostrar {h.name}</button>)}</details>}
+      {term&&<button onClick={reset}>Quitar filtro · {term} ×</button>}
+    </div>
+    {notice&&<div role="status" className={css.notice}>{notice}</div>}
+    {items.length?<div className={css.stage}>
+      <div ref={list} className={css.list} tabIndex={0} aria-label="Videos, deslizá verticalmente" onScroll={e=>{const el=e.currentTarget;setIndex(Math.max(0,Math.min(items.length-1,Math.round(el.scrollTop/el.clientHeight))))}}>
+        {items.map((c,i)=><Player c={c} key={c.id} active={index===i} muted={muted} toggle={()=>setMuted(v=>!v)} act={a=>void action(c,a)}/>)}
+      </div>
+      {items.length>1&&<div className={css.arrows}><button aria-label="Anterior" disabled={!index} onClick={()=>go(index-1)}><ChevronUp/></button><button aria-label="Siguiente" disabled={index===items.length-1} onClick={()=>go(index+1)}><ChevronDown/></button></div>}
+    </div>:<div className={css.empty}><div className={css.art}><span><Play size={37} fill="white"/></span></div><h2>{busy?"Cargando videos…":error|| (id?"Este video no está disponible":term?"Sin resultados":saved?"Todavía no guardaste videos":"Próximamente, videos de las tiendas")}</h2>
+      {!busy&&(error?<button onClick={()=>setReload(n=>n+1)}>Reintentar</button>:id||term||saved?<button onClick={reset}>Explorar videos</button>:<><p>Descubrí productos de Rosario en videos de hasta 30 segundos.</p><Link href={user?.role==="seller"?"/videos/gestion":"/"}>{user?.role==="seller"?"Publicar con Plus":"Explorar el catálogo"}</Link></>)}</div>}
+  </div>
+}

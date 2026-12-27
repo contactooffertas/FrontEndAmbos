@@ -301,6 +301,11 @@ export default function Terminos({ onAccept }: Props) {
 
       {/* ── Body ── */}
       <div className="tyc-body">
+        <section style={{padding:18,marginBottom:18,background:"#fff4e9",color:"#17344d",borderRadius:16,lineHeight:1.55}}>
+          <h2 style={{fontSize:19,fontWeight:800}}>Normas de los videos de comercios</h2>
+          <p>Cualquier persona puede ver y compartir videos. Para publicar o editar se requiere una tienda activa con suscripción Plus vigente. El comercio autoriza a Rosario Market a procesar y mostrar su video y debe contar con derechos sobre la imagen y el audio. Se prohíben el fraude, la violencia, el acoso, el contenido sexual, el spam, la exposición de datos privados y las infracciones de derechos de terceros.</p>
+          <p>Podés denunciar un video u ocultar una tienda desde Videos. Durante la revisión se suspende la difusión del video. Administración puede restaurarlo, eliminarlo o bloquear la tienda. Para solicitar revisión escribí a contacto.offertas@gmail.com.</p>
+        </section>
 
         <section id="eliminar-cuenta" style={{background:"#eef7ff",color:"#123a5a",padding:20,borderRadius:16,marginBottom:20,lineHeight:1.55,scrollMarginTop:100}}>
           <h2 style={{fontSize:21,fontWeight:750}}>Eliminar mi cuenta de Rosario Market</h2>

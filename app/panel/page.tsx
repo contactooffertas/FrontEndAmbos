@@ -1,4 +1,5 @@
 "use client";
+import {VideoManager} from "../videos/Manager";
 import OrderTicket from "../componentes/OrderTicket";
 import { removeHistory } from "../componentes/removeHistory";
 
@@ -1226,6 +1227,7 @@ function PanelContent() {
 
         {tab === "favorites" && (
           <div className="panel-anim">
+            <VideoManager favorites/>
             <h3>Tus negocios favoritos</h3>
             {favoritesError && <p role="alert" className="panel-favorites-error">{favoritesError}</p>}
             {favoritesError && <button type="button" onClick={() => setFavoritesRefresh(value => value + 1)}>Volver a intentar</button>}

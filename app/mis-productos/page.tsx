@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Pencil,
@@ -304,6 +305,7 @@ export default function MisProductosPage() {
             </p>
           </div>
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <Link href="/videos/gestion" className="mp-btn-add" style={{background:"#153550",color:"white",textDecoration:"none"}}>Mis videos · Plus</Link>
             {products.length < 20 && (
               <button className="mp-btn-add" onClick={openCreate}>
                 <Plus size={16} /> Nuevo producto

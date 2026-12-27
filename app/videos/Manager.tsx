@@ -1,0 +1,118 @@
+"use client";
+import Link from "next/link";
+import {useEffect,useRef,useState} from "react";
+import {Clapperboard,Plus,Share2,Heart,Trash2,Upload} from "lucide-react";
+import {useAuth} from "../context/authContext";
+import {api,call,Clip,List,message,share,token} from "./api";
+import css from "./videos.module.css";
+
+function ReviewPlayer({id}:{id:string}){
+  const [src,setSrc]=useState(""),[error,setError]=useState(false);
+  useEffect(()=>{
+    let url="";
+    const ctrl=new AbortController();
+    fetch(api+"/"+id+"/media",{headers:{Authorization:"Bearer "+token()},cache:"no-store",signal:ctrl.signal}).then(async res=>{
+      if(!res.ok)throw Error();
+      const blob=await res.blob();
+      if(!ctrl.signal.aborted){url=URL.createObjectURL(blob);setSrc(url)}
+    }).catch(()=>{if(!ctrl.signal.aborted)setError(true)});
+    return ()=>{ctrl.abort();if(url)URL.revokeObjectURL(url)};
+  },[id]);
+  return src?<video controls playsInline src={src}/>:<p>{error?"Vista previa no disponible":"Cargando…"}</p>;
+}
+function UploadForm({done}:{done:()=>void}){
+  const [title,setTitle]=useState(""),[terms,setTerms]=useState(false),[clip,setClip]=useState<File|null>(null),[url,setUrl]=useState("");
+  const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[error,setError]=useState("");
+  const ctrl=useRef<AbortController|null>(null),fileRef=useRef<HTMLInputElement>(null);
+  useEffect(()=>()=>ctrl.current?.abort(),[]);
+  useEffect(()=>{if(!clip){setUrl("");return}const src=URL.createObjectURL(clip);setUrl(src);return ()=>URL.revokeObjectURL(src)},[clip]);
+  async function choose(file:File){
+    const control=new AbortController();ctrl.current=control;
+    setClip(null);setError("");setBusy(true);setProgress(0);
+    try{
+      const {prepare}=await import("./prepare");
+      const result=await prepare(file,setProgress,control.signal);
+      if(!control.signal.aborted)setClip(result)
+    }catch(e){setError(message(e))}finally{setBusy(false);if(fileRef.current)fileRef.current.value=""}
+  }
+  async function publish(){
+    if(!clip||!terms||busy)return;
+    setBusy(true);setError("");
+    try{
+      const body=new FormData();body.append("title",title);body.append("terms","v1");body.append("clip",clip);
+      await call("","POST",body);setClip(null);setTitle("");setTerms(false);done();
+    }catch(e){setError(message(e))}finally{setBusy(false)}
+  }
+  return <div className={css.form}>
+    <div><h3>Nuevo video</h3><p>Se preparan los primeros 30 segundos en vertical (9:16). La imagen completa se conserva. Mantené la pantalla abierta hasta que termine.</p>
+    <label>Título del producto<input value={title} maxLength={100} onChange={e=>setTitle(e.target.value)} placeholder="Ej. Jarro de acero térmico"/></label>
+    <label className={css.pick}><Upload size={19}/>{clip?"Elegir otro video":"Elegir video del dispositivo"}<input ref={fileRef} type="file" accept="video/*" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void choose(file)}}/></label>
+    {busy&&!clip&&<div role="status"><progress max={100} value={progress}/> Preparando {progress}% <button onClick={()=>ctrl.current?.abort()}>Cancelar</button></div>}
+    <p>Publicá solo productos del negocio con imágenes y audio autorizados. Se prohíben fraude, acoso, violencia, contenido sexual, spam y exposición de datos personales. Las denuncias ocultan el video hasta su revisión.</p>
+    <label className={css.check}><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/>Acepto estas normas y confirmo que tengo los derechos del contenido.</label>
+    {error&&<p role="alert">{error}</p>}
+    <button className={css.primary} disabled={!terms||!clip||title.trim().length<3||busy} onClick={publish}><Plus size={17}/>{busy&&clip?"Publicando…":"Publicar video"}</button></div>
+    {url&&<video controls playsInline src={url} aria-label="Vista previa antes de publicar"/>}
+  </div>
+}
+
+export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favorites?:boolean}){
+  const {user,loading}=useAuth();
+  const [data,setData]=useState<List|null>(null),[busy,setBusy]=useState(false),[note,setNote]=useState(""),[error,setError]=useState(""),[reload,setReload]=useState(0),[preview,setPreview]=useState("");
+  const query="?scope="+(admin?"review":favorites?"saved":"mine");
+  useEffect(()=>{
+    if(!user)return;
+    const controller=new AbortController();
+    setError("");
+    call(query,"GET",undefined,controller.signal).then(d=>{if(!controller.signal.aborted)setData(d)}).catch(e=>{if(!controller.signal.aborted)setError(message(e))});
+    return ()=>controller.abort();
+  },[query,reload,user?.id]);
+  function refresh(){setReload(x=>x+1)}
+  async function action(c:Clip,kind:string){
+    if(busy)return;
+    setBusy(true);setError("");setNote("");
+    try{
+      const path="/"+c.id;
+      if(kind==="share"){setNote(await share(c));return}
+      if(kind==="unsave"){await call(path+"/reaction","PUT",{field:"saved",value:false});refresh();return}
+      const Swal=(await import("sweetalert2")).default;
+      if(kind==="edit"){
+        const result=await Swal.fire({title:"Editar título",input:"text",inputValue:c.title,inputAttributes:{maxlength:"100"},showCancelButton:true,cancelButtonText:"Cancelar",confirmButtonText:"Guardar"});
+        if(!result.isConfirmed)return;
+        await call(path,"PATCH",{title:result.value});
+      }else{
+        const title=kind==="delete"?"¿Eliminar definitivamente este video?":kind==="restore"?"¿Aprobar este video?":"¿Bloquear el negocio completo?";
+        const result=await Swal.fire({title,text:kind==="block"?"Se bloqueará la tienda en Rosario Market y se ocultarán todos sus videos.":c.title,showCancelButton:true,cancelButtonText:"Cancelar",confirmButtonText:"Confirmar",confirmButtonColor:"#bd440d"});
+        if(!result.isConfirmed)return;
+        if(admin)await call(path+"/moderate","POST",{action:kind});else await call(path,"DELETE");
+      }
+      setNote("Cambio guardado");setPreview("");refresh();
+    }catch(e){setError(message(e));refresh()}finally{setBusy(false)}
+  }
+  if(loading)return <p>Cargando…</p>;
+  if(!user)return <div className={css.manager}><Link href="/login">Iniciá sesión para continuar</Link></div>;
+  return <section className={css.manager}>
+    <div className={css.head}><h2><Clapperboard/>{admin?"Videos denunciados":favorites?"Videos favoritos":"Mis videos"}</h2>
+      <Link href="/videos">Ver videos →</Link><button onClick={refresh}>Actualizar</button></div>
+    {admin&&<p>Los videos en revisión están ocultos. Mirá el contenido antes de aprobarlo. Para desbloquear una tienda, usá Negocios.</p>}
+    {!admin&&!favorites&&data&&(data.plus?<UploadForm done={()=>{setNote("Video publicado en Videos");refresh()}}/>:<div className={css.plan}><strong>Rosario Market Plus</strong><p>{data.shop?"Para publicar o editar videos necesitás una suscripción vigente y tu tienda activa.":"Creá tu tienda para publicar con una suscripción Plus."} Ver videos es gratis.</p><Link href="/negocio">Ir a mi negocio →</Link></div>)}
+    {note&&<p role="status">{note}</p>}{error&&<p role="alert">{error}</p>}
+    {!data&&!error&&<p>Cargando videos…</p>}
+    {data&&!data.items.length&&<p>{admin?"No hay videos pendientes de revisión.":favorites?"Todavía no guardaste videos.":"Todavía no publicaste videos."}</p>}
+    <div className={css.cards}>{data?.items.map(c=><article key={c.id}>
+      {admin&&c.status!=="deleted"?preview===c.id?<ReviewPlayer id={c.id}/>:<button onClick={()=>setPreview(c.id)}>Revisar video</button>:c.available?<video src={api+"/"+c.id+"/media"} controls playsInline preload="none"/>:null}
+      <h3>{c.title}</h3><p>{c.shop.name} · {c.duration} s · <Heart size={14}/> {c.likes}</p>
+      {!c.available&&<strong>{c.status==="deleted"?"Pendiente de eliminar archivo":c.status==="review"?"Oculto · En revisión":"Tienda no disponible"}</strong>}
+      {admin&&<p>Motivo · {c.reason||"Eliminación pendiente"} {c.reportedAt&&new Date(c.reportedAt).toLocaleString("es-AR")}</p>}
+      <div className={css.actions}>
+        {c.available&&<><Link href={"/videos?v="+c.id}>Abrir</Link><button onClick={()=>action(c,"share")}><Share2 size={15}/> Compartir</button></>}
+        {favorites?<button onClick={()=>action(c,"unsave")}>Quitar de favoritos</button>:<>
+          {admin&&c.status==="review"&&<><button disabled={busy||c.blocked} onClick={()=>action(c,"restore")}>Aprobar</button><button disabled={busy||c.blocked} onClick={()=>action(c,"block")}>{c.blocked?"Negocio bloqueado":"Bloquear negocio"}</button></>}
+          {data?.plus&&c.available&&<button onClick={()=>action(c,"edit")}>Editar título</button>}
+          <button disabled={busy} className={css.danger} onClick={()=>action(c,"delete")}><Trash2 size={15}/>Eliminar</button>
+        </>}
+      </div>
+    </article>)}</div>
+    {data?.next&&<button disabled={busy} onClick={async()=>{setBusy(true);try{const page=await call(query+"&before="+data.next);setData({...data,items:data.items.concat(page.items),next:page.next})}catch(e){setError(message(e))}finally{setBusy(false)}}}>Ver más</button>}
+  </section>
+}

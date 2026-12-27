@@ -910,6 +910,7 @@ export default function NegocioPage() {
         </div>
       )}
 
+      {isOwner&&<div style={{maxWidth:1200,margin:"16px auto",padding:"0 16px"}}><Link href="/videos/gestion" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",padding:18,background:"#122e47",color:"white",borderRadius:18,textDecoration:"none"}}><strong>Mis videos · Plus</strong><span style={{color:"#ff9b50",fontWeight:750}}>Publicar y administrar →</span></Link></div>}
       {/* PRODUCTOS */}
       <div className="negocio-products-section">
         <div className="negocio-products-header">

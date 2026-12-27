@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import '../styles/admin.css';
 import CookieMetrics from '../componentes/CookieMetrics';
+import {VideoManager} from "../videos/Manager";
+import {Clapperboard} from "lucide-react";
 import AdminFunnel from '../componentes/AdminFunnel';
 import AdminSearchDictionary from '../componentes/AdminSearchDictionary';
 
@@ -46,7 +48,7 @@ async function apiDirectFetch(path: string, opts: RequestInit = {}) {
   return data;
 }
 
-type Tab = 'dashboard' | 'funnel' | 'search-dictionary' | 'users' | 'businesses' | 'featured-biz' | 'featured-products' | 'reports' | 'product-reviews' | 'subscribers' | 'announcements' | 'business-appeals' | 'delivery-review';
+type Tab = 'dashboard' | 'videos' | 'funnel' | 'search-dictionary' | 'users' | 'businesses' | 'featured-biz' | 'featured-products' | 'reports' | 'product-reviews' | 'subscribers' | 'announcements' | 'business-appeals' | 'delivery-review';
 
 interface DeliveryReviewRow { _id: string; businessName?: string; shippedAt?: string; deliveryReviewRequestedAt?: string; deliveryReviewReason?: string; user?: { name?: string; email?: string }; businessId?: { name?: string; phone?: string }; }
 
@@ -666,6 +668,7 @@ export default function AdminPage() {
 
   const navItems: { id: Tab; icon: any; label: string; badge?: number }[] = [
     { id: 'dashboard',        icon: LayoutDashboard,   label: 'Dashboard' },
+    { id: 'videos', icon: Clapperboard, label: 'Videos denunciados' },
     { id: 'funnel',           icon: BarChart3,          label: 'Cookies y leads' },
     { id: 'search-dictionary',icon: Search,             label: 'Buscador / Categorías' },
     { id: 'users',            icon: Users,             label: 'Usuarios' },
@@ -726,7 +729,7 @@ export default function AdminPage() {
           <div>
             <h1 className="adm-page-title">
               {tab === 'dashboard' && 'Dashboard'}
-              {tab === 'funnel' && 'Cookies y leads'}
+              {tab === 'videos' && 'Moderación de videos'}{tab === 'funnel' && 'Cookies y leads'}
               {tab === 'search-dictionary' && 'Buscador y Categorías'}
               {tab === 'users' && 'Usuarios'}
               {tab === 'businesses' && 'Negocios'}
@@ -786,7 +789,7 @@ export default function AdminPage() {
         </div>
 
         <LicenseAdmin api={API} token={getToken() || ""} panel />
-        {tab === 'funnel' && <AdminFunnel />}
+        {tab === 'videos' && <VideoManager admin/>}{tab === 'funnel' && <AdminFunnel />}
         {tab === 'search-dictionary' && <AdminSearchDictionary />}
 
         {/* ════ DASHBOARD ════ */}
