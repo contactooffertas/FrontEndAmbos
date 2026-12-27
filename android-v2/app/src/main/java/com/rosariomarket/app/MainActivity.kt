@@ -265,6 +265,17 @@ class MainActivity : AppCompatActivity() {
                     callback.invoke(origin, false, false)
                     return
                 }
+                val app = this@MainActivity
+                val prefs = app.getSharedPreferences("rm_permission_choices", MODE_PRIVATE)
+                if (ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    callback.invoke(origin, true, false)
+                    return
+                }
+                if (prefs.getBoolean("locationAsked", false)) {
+                    callback.invoke(origin, false, false)
+                    return
+                }
+                prefs.edit().putBoolean("locationAsked", true).apply()
                 geoRequest = origin to callback
                 webLocation.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
             }
@@ -411,6 +422,7 @@ class MainActivity : AppCompatActivity() {
                 Manifest.permission.ACCESS_FINE_LOCATION
             ) != PackageManager.PERMISSION_GRANTED
         ) {
+            getSharedPreferences("rm_permission_choices", MODE_PRIVATE).edit().putBoolean("locationAsked", true).apply()
             foregroundPermission.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,

@@ -129,6 +129,34 @@ jobs:
           json -X POST "$api/$edit:commit" >/dev/null
           trap - EXIT
           echo "Rosario Market · código $CODE · envío interno aceptado por Google Play" >> "$GITHUB_STEP_SUMMARY"
+      - name: Actualizar la prueba cerrada activa sin cambiar testers
+        continue-on-error: true
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CODE: ${{ needs.bundle.outputs.code }}
+        run: |
+          set -euo pipefail
+          api=https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.rosariomarket.app/edits
+          call() {
+            curl -fsS --max-time 120 -H "Authorization: Bearer $PLAY_TOKEN" -H "Content-Type: application/json" "$@"
+          }
+          edit=$(call -d '{}' "$api" | jq -er '.id')
+          trap 'call -X DELETE "$api/$edit" >/dev/null || true' EXIT
+          tracks=$(call "$api/$edit/tracks")
+          list=$(jq -c '[.tracks[] | select(.track!="internal" and .track!="production" and .track!="beta" and (.track|contains(":")|not)) | select((.releases|length)==1 and .releases[0].status=="completed" and (.releases[0].versionCodes|length)==1)]' <<< "$tracks")
+          if [[ $(jq length <<< "$list") != 1 ]]; then
+            echo "Sin canal cerrado único y estable. No se hicieron cambios."
+            exit 0
+          fi
+          old=$(jq -er '.[0].releases[0].versionCodes[0]' <<< "$list")
+          [[ "$old" =~ ^[0-9]+$ ]] && (( CODE > old )) || exit 0
+          track=$(jq -r '.[0].track|@uri' <<< "$list")
+          body=$(jq -c --arg code "$CODE" '.[0] | {track,releases:[{status:"completed",versionCodes:[$code]}]}' <<< "$list")
+          call -X PUT -d "$body" "$api/$edit/tracks/$track" | jq -e --arg code "$CODE" '.releases[0].versionCodes==[$code]'
+          call -X POST "$api/$edit:validate" >/dev/null
+          call -X POST "$api/$edit:commit" >/dev/null
+          trap - EXIT
+          echo "Prueba cerrada aceptada para código $CODE en $track"
       # Promote only future updates after the first public rollout is complete.
       - name: Actualizar producción si ya existe una versión pública completa
         if: github.event_name == 'push' && vars.RM_PLAY_PRODUCTION != 'false'
@@ -146,6 +174,7 @@ jobs:
           trap 'call -X DELETE "$api/$edit" >/dev/null || true' EXIT
           tracks=$(call "$api/$edit/tracks")
           if ! jq -e '.tracks[] | select(.track=="production") | (.releases | length)==1 and .releases[0].status=="completed" and (.releases[0].versionCodes | length)==1' <<< "$tracks" >/dev/null; then
+            echo "Producción todavía no disponible"
             echo "Sin versión pública estable o con despliegue pendiente. Se conserva la prueba interna." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
