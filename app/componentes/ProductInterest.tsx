@@ -13,47 +13,6 @@ async function request(path="",body?:object){
   if(!res.ok)throw Error("No se pudo actualizar");
   return res.status===204?null:res.json();
 }
-export async function saveInterest(enabled:boolean){
-  await request("",{enabled});
-  window.dispatchEvent(new Event("rm-interest"));
-}
-function PersonalSetting(){
-  const [state,setState]=useState<boolean|null>(null);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState(false);
-  useEffect(()=>{request("/mine").then(r=>setState(r.personal)).catch(()=>setError(true))},[]);
-  return <section style={{paddingBlock:14,lineHeight:1.5,fontSize:14}}>
-    <strong>Tu selección personal</strong>
-    <p>Guardá por 30 días los productos que abrís o tocás para volver a encontrarlos en el inicio. Solo los ves vos. Al desactivar se borra esta selección.</p>
-    <button type="button" disabled={busy} style={{padding:12,width:"100%",background:"#173651",color:"white",fontWeight:700,borderRadius:12,marginTop:8}} onClick={async()=>{
-      setBusy(true);setError(false);
-      try{const r=await request("/mine",state===null?undefined:{personal:!state});setState(r.personal);window.dispatchEvent(new Event("rm-personal"))}
-      catch{setError(true)}finally{setBusy(false)}
-    }}>{busy?"Guardando…":state===null?"Consultar preferencia":state?"Desactivar y borrar selección":"Personalizar mi inicio"}</button>
-    {error&&<p role="alert">No se pudo consultar tu selección. Volvé a intentar.</p>}
-  </section>
-}
-export function InterestSetting(){
-  const [value,setValue]=useState<boolean|null>(null);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState(false);
-  useEffect(()=>{
-    const read=()=>request().then(data=>{setValue(data.enabled);setError(false)}).catch(()=>setError(true));
-    void read();window.addEventListener("rm-interest",read);return ()=>window.removeEventListener("rm-interest",read);
-  },[]);
-  return <><PersonalSetting/><section style={{marginBlock:16,padding:14,background:"#f1f6fa",color:"#142a42",borderRadius:14,fontSize:14,lineHeight:1.5}}>
-    <strong>Recordatorios de productos</strong>
-    <p>Si interactuás con un producto y lo mirás durante 30 segundos, podemos enviarte un aviso después de 24 horas. Una vez por producto y como máximo uno por semana. Necesitás permitir notificaciones del dispositivo.</p>
-    <button type="button" disabled={busy} onClick={async()=>{
-      setBusy(true);setError(false);
-      try{if(value===null)setValue((await request()).enabled);else{await saveInterest(!value);setValue(!value)}}
-      catch{setError(true)}finally{setBusy(false)}
-    }} style={{width:"100%",marginTop:10,padding:12,borderRadius:12,background:"#15354e",color:"white",fontWeight:700}}>
-      {busy?"Guardando…":value===null?"Consultar preferencia":value?"Desactivar recordatorios":"Activar recordatorios"}
-    </button>
-    {error&&<p role="alert">No se pudo actualizar la preferencia. Volvé a intentar.</p>}
-  </section></>
-}
 let openedProduct="",openedAt=0,openedToken:string|null=null;
 export function markProductOpen(id:string){
   openedProduct=id;openedAt=Date.now();openedToken=localStorage.getItem("marketplace_token")

@@ -1,5 +1,5 @@
 "use client";
-import {InterestSetting,saveInterest} from "../componentes/ProductInterest";
+
 import ReturnInvite from "../componentes/ReturnInvite";
 // app/profile/page.tsx
 
@@ -313,7 +313,7 @@ function PasswordField({name,label,value,change}:{name:string;label:string;value
 }
 
 export default function ProfilePage() {
-  const { user, loading, logout, enableNotifications, updateUser } = useAuth();
+  const { user, loading, logout, enableNotifications, disableNotifications, updateUser } = useAuth();
   const router         = useRouter();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const socketRef      = useRef<Socket|null>(null);
@@ -725,15 +725,17 @@ export default function ProfilePage() {
     } catch(err:any) { Swal.fire({ icon:"error", title:err.message }); } finally { setPwdSaving(false); }
   };
 
-  const handleNotifToggle = async () => {
+  const handleNotifToggle = async (upgrade=false) => {
     const Swal = (await import("sweetalert2")).default;
-    if (user.notificationsEnabled) { try{await saveInterest(false)}catch{Swal.fire({icon:"error",title:"No se pudo confirmar la baja. Volvé a intentar."});return} updateUser({ notificationsEnabled:false }); Swal.fire({ icon:"info", title:"Notificaciones desactivadas", timer:1500, showConfirmButton:false, toast:true, position:"top-end" }); return; }
-    if (!("Notification" in window)) { Swal.fire({ icon:"error", title:"No soportado" }); return; }
-    if (Notification.permission === "denied") { Swal.fire({ icon:"warning", title:"Permisos bloqueados", html:"Hacé click en el candado 🔒 → Notificaciones → Permitir", confirmButtonColor:"#f97316" }); return; }
-    Swal.fire({ title:"Activando...", allowOutsideClick:false, didOpen:()=>Swal.showLoading() });
-    const ok = await enableNotifications();
-    Swal.close();
-    Swal.fire(ok ? { icon:"success", title:"¡Notificaciones activadas!", timer:2000, showConfirmButton:false, toast:true, position:"top-end" } : { icon:"warning", title:"No se pudo activar", confirmButtonColor:"#f97316" });
+    if(user.notificationsEnabled&&!upgrade){
+      try{await disableNotifications();await Swal.fire({icon:"success",title:"Avisos desactivados",text:"Cancelamos los recordatorios y borramos tu selección personal.",timer:2300})}
+      catch{await Swal.fire({icon:"error",title:"No se pudo guardar la baja. Volvé a intentar."})}
+      return;
+    }
+    const result=await Swal.fire({title:"Activar avisos y personalización",text:"Recibí ofertas y recordatorios de productos. Guardamos tus interacciones por hasta 30 días para personalizar el inicio. La opción queda activa hasta que la desactives en tu perfil.",showCancelButton:true,confirmButtonText:"Activar",cancelButtonText:"Ahora no",confirmButtonColor:"#d95409"});
+    if(!result.isConfirmed)return;
+    const ok=await enableNotifications();
+    await Swal.fire(ok?{icon:"success",title:"Avisos y personalización activados",timer:1800,showConfirmButton:false}:{icon:"warning",title:"No se pudo activar",text:"Revisá los permisos de notificaciones y actualizá la app si usás Android."});
   };
 
   const handleLogout = async () => {
@@ -931,14 +933,16 @@ export default function ProfilePage() {
             <div className="profile-card">
               <h3>Configuración</h3>
               <NearbyAlerts />
-              <InterestSetting />
+
               <ReturnInvite />
+              <p style={{fontSize:14,lineHeight:1.45,marginTop:16}}>Al activar notificaciones también personalizás tu inicio y recibís hasta un recordatorio semanal, después de 24 horas y una sola vez por producto. Al desactivar, borramos tu selección y cancelamos los recordatorios pendientes.</p>
               <div className="profile-setting">
                 <div className="profile-setting-info">
                   <h4><Bell size={13} strokeWidth={1.75}/> Notificaciones</h4>
-                  <p>{user.notificationsEnabled?"Activas":"Inactivas"}</p>
+                  {user.notificationsEnabled&&user.productAlerts===undefined&&<button type="button" onClick={()=>void handleNotifToggle(true)} style={{color:"#a94004",fontWeight:700,padding:"10px 0"}}>Incluir recordatorios e inicio personal</button>}
+                  <p>{user.productAlerts?"Activas · Inicio personalizado":user.notificationsEnabled?"Avisos generales activos":"Inactivas"}</p>
                 </div>
-                <label className="toggle"><input type="checkbox" checked={!!user.notificationsEnabled} onChange={handleNotifToggle}/><span className="toggle-slider"/></label>
+                <label className="toggle"><input type="checkbox" aria-label="Notificaciones y personalización" checked={!!user.notificationsEnabled} onChange={()=>void handleNotifToggle()}/><span className="toggle-slider"/></label>
               </div>
 
               <div className="profile-setting">

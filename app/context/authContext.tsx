@@ -42,6 +42,7 @@ export interface AuthUser {
   avatar?:              string;
   businessId?:          string;
   notificationsEnabled: boolean;
+  productAlerts?: boolean;
   locationEnabled:      boolean;
   lat?:                 number;
   lng?:                 number;
@@ -182,8 +183,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // ── Push Notifications ────────────────────────────────────────────────────
+  const preferenceUrl=API+"/tracking/interest";
+  const choiceRevision=useRef(0);
+  useEffect(()=>{
+    const token=getToken();
+    if(!token||!user?.id)return;
+    let active=true;
+    async function read(){
+      const rev=choiceRevision.current;
+      try{
+        const res=await fetch(preferenceUrl,{cache:"no-store",headers:{Authorization:"Bearer "+token}});
+        if(!res.ok)return;
+        const data=await res.json();
+        if(active&&rev===choiceRevision.current&&token===getToken()&&typeof data.bundle==="boolean"){
+          updateUser({notificationsEnabled:data.bundle,productAlerts:data.bundle});
+        }
+      }catch{}
+    }
+    void read();
+    window.addEventListener("focus",read);
+    return ()=>{active=false;window.removeEventListener("focus",read)};
+  },[user?.id]);
+
+  async function saveAlerts(enabled:boolean,token:string){
+    if(token!==getToken())throw Error("Cambió la sesión");
+    choiceRevision.current++;
+    const res=await fetch(preferenceUrl,{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({enabled,bundle:"products-v1"})});
+    if(!res.ok||token!==getToken())throw Error("No se pudo guardar la preferencia");
+    choiceRevision.current++;
+    updateUser({notificationsEnabled:enabled,productAlerts:enabled});
+    window.dispatchEvent(new Event("rm-personal"));
+    window.dispatchEvent(new Event("rm-interest"));
+  }
+
   const enableNotifications = async (): Promise<boolean> => {
     if (typeof window === "undefined") return false;
+    const accountToken=getToken();
+    if(!accountToken)return false;
+    const bridge=(window as any).RosarioMarketPermissions;
+    if(bridge?.requestPushOnly){
+      try{
+        const ok=await new Promise<boolean>(resolve=>{
+          const finish=(e?:Event)=>{clearTimeout(timer);window.removeEventListener("rm-push-permission",finish);resolve((e as CustomEvent)?.detail===true)};
+          const timer=window.setTimeout(finish,60000);
+          window.addEventListener("rm-push-permission",finish);
+          bridge.requestPushOnly();
+        });
+        if(!ok)return false;
+        (window as any).RosarioMarketPush?.registerAuthToken?.(accountToken);
+        await saveAlerts(true,accountToken);
+        return true;
+      }catch{return false}
+    }
     if (!("Notification" in window) || !("serviceWorker" in navigator)) {
       console.warn("[Push] Navegador no soporta notificaciones");
       return false;
@@ -197,7 +248,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       // 1. Pedir permiso
-      const permission = await Notification.requestPermission();
+      const permission = Notification.permission==="granted"?"granted":await Notification.requestPermission();
       if (permission !== "granted") {
         console.log("[Push] Permiso denegado");
         return false;
@@ -207,7 +258,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const reg = swRef.current ?? (await navigator.serviceWorker.ready);
 
       // 3. Suscribir al push
-      const subscription = await reg.pushManager.subscribe({
+      const subscription = await reg.pushManager.getSubscription() ?? await reg.pushManager.subscribe({
         userVisibleOnly:      true,
         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC),
       });
@@ -224,14 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!res.ok) throw new Error("Error guardando suscripción");
 
-      // 5. Persistir en backend y estado local
-      await fetch(`${API}/user/update`, {
-        method:  "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body:    JSON.stringify({ notificationsEnabled: true }),
-      });
-
-      updateUser({ notificationsEnabled: true });
+      await saveAlerts(true,accountToken);
       console.log("[Push] Suscripción guardada ✅");
       return true;
     } catch (err) {
@@ -241,30 +285,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const disableNotifications = async (): Promise<void> => {
-    try {
-      const reg = swRef.current ?? (await navigator.serviceWorker.ready);
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) {
-        const endpoint = sub.endpoint;
-        await sub.unsubscribe();
-        const token = getToken();
-        if (token) {
-          await fetch(`${API}/push/unsubscribe`, {
-            method:  "DELETE",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body:    JSON.stringify({ endpoint }),
-          });
-          await fetch(`${API}/user/update`, {
-            method:  "PUT",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body:    JSON.stringify({ notificationsEnabled: false }),
-          });
-        }
-      }
-    } catch (err) {
-      console.warn("[Push] Error al desuscribirse:", err);
-    }
-    updateUser({ notificationsEnabled: false });
+    const token=getToken();
+    if(!token)throw Error("Sin sesión");
+    await saveAlerts(false,token);
   };
 
   // ── Geolocation ───────────────────────────────────────────────────────────

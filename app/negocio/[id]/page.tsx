@@ -691,7 +691,7 @@ export default function NegocioPublicoPage() {
         </div>
       </div>
 
-      <div className="nid-hero">
+      <div className="nid-hero rm-storefront">
         <div className="nid-hero-inner">
           <div className="nid-logo-wrap">
             <img
@@ -699,12 +699,13 @@ export default function NegocioPublicoPage() {
               alt={business.name}
               className="nid-logo"
             />
-            <span className="nid-name" aria-hidden="true">{business.name}</span>
+
             {business.verified && (
               <span className="nid-verified-dot" title="Verificado"><CheckCircle size={14} /></span>
             )}
           </div>
           <div className="nid-info">
+            <div className="rm-store-label"><ShoppingBag size={15}/> Rosario Market</div>
             <div className="nid-name-row">
               <h1 className="nid-name">{business.name}</h1>
               {business.verified ? (
@@ -791,7 +792,7 @@ export default function NegocioPublicoPage() {
       <div className="nid-products">
         <div className="nid-products-header">
           <h2 className="nid-products-title">
-            <ShoppingBag size={18} /> Productos del negocio
+            <ShoppingBag size={18} /> Catálogo
           </h2>
           {!productsLoading && products.length > 0 && (
             <span className="nid-products-count">
