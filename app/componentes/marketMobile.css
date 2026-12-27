@@ -79,3 +79,67 @@ header.navbar{background:#fff;box-shadow:0 3px 16px #102e4912;border-bottom:1px 
 nav.category-bar{background:linear-gradient(110deg,#10253c,#193c5b)}
 nav.category-bar .category-item.active{background:#ffffff0c;border-bottom-color:#ff801b}
 @media(max-width:375px){.navbar .navbar-inner .user-button{padding:3px 5px;gap:3px}.navbar .navbar-inner{padding-inline:6px;gap:4px}.navbar .navbar-inner .navbar-logo-badge{width:29px;height:29px}.navbar .navbar-inner .navbar-logo-wordmark span{font-size:15px}}
+
+/* Acciones y tarjetas de Rosario Market */
+:root{--rm-sun:#ff7814;--rm-ink:#102941;--rm-ribbon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb34d' d='M0 155Q70 130 160 158T315 143Q375 111 400 72V180H0Z'/%3E%3Cpath fill='%23ff7414' d='M0 162Q65 141 146 164T312 155Q380 126 400 95V180H0Z'/%3E%3Cpath fill='%23112e49' d='M0 174Q70 153 146 173T313 167Q373 147 400 126V180H0Z'/%3E%3C/svg%3E")}
+body :is(.product-card,.cat-product-card,.nid-product-card,.provider-card,.biz-card,.dest-card,.mp-card-item,.panel-favorite-card,.purchase-card,.flash-card){
+  border-radius:21px!important;box-shadow:0 5px 17px #132d4712,0 1px 3px #132d470a!important;
+  min-width:0;overflow-wrap:anywhere
+}
+body :is(.product-card,.cat-product-card,.nid-product-card,.provider-card,.biz-card,.dest-card,.mp-card-item,.panel-favorite-card,.purchase-card):not(.product-card--flash):not(.nid-product-card--highlight){
+  border-color:#ffcfaa!important
+}
+body .product-card .product-body{
+  background:radial-gradient(ellipse 94px 155px at 113% 110%,#ff7814 0 58%,#ffb346 59% 67%,#fff1e2 68% 84%,transparent 85%),#fff;
+  padding:15px 17px 13px!important;display:flex;flex-direction:column;gap:7px
+}
+body .product-card .product-business{font-size:13px!important;color:#23425e!important;line-height:1.35;letter-spacing:.02em}
+body .product-card .product-rating-row{margin:0;color:#465975;font-size:13px}
+body .product-card .product-rating-row:not(:has(*)){display:none}
+body .product-card .product-followers{color:#475e75;font-size:13px}
+body .product-card .product-rating-row svg{width:15px!important;height:15px!important}
+body :is(.product-card .product-name,.cat-product-name,.nid-product-name,.provider-name,.mp-card-name,.cart-item-name,.flash-card-name){
+  font:800 clamp(19px,4.9vw,23px)/1.22 system-ui,sans-serif!important;color:var(--rm-ink)!important;
+  letter-spacing:-.025em;overflow-wrap:anywhere;margin-block:2px!important;min-height:0
+}
+body .product-card .product-prices{margin:0;padding-right:38px;flex-wrap:wrap}
+body :is(.product-card .product-price:not(.product-price--flash),.cat-price,.mp-card-price,.cart-item-price){
+  color:var(--rm-ink)!important;font:850 clamp(22px,6vw,29px)/1.17 system-ui,sans-serif!important;
+  letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere
+}
+body .product-card .product-card-footer{
+  background:var(--rm-ribbon) center bottom/100% 67px no-repeat,#fff!important;
+  padding:12px 14px 26px!important;gap:9px!important;border-top:1px solid #ffe0c6;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))!important
+}
+body .product-card .product-report-row{grid-column:1/-1!important;opacity:1;min-height:32px;align-items:center}
+body .product-report-row button{color:#52667a!important;opacity:1!important;font-size:13px!important;min-height:32px}
+body .product-card .product-image-actions .product-fav-btn{width:42px!important;height:42px!important;background:#fff!important;box-shadow:0 2px 10px #10294123!important}
+body .product-card .product-fav-btn svg{width:19px;height:19px}
+body :is(.product-cart-btn,.cat-add-btn,.nid-add-btn,.cart-checkout-btn,.mp-btn-add,.mp-btn-submit,.affiliate-btn-primary,.biz-card-visit-btn,.dest-card__cta,.provider-cta,.hero .rmCatalog .rmSpotActions a,.hero .hero-actions .btn-primary,.nearby-prompt-btn,.flash-card-cart-btn,.register-button,.rm-storefront .nid-contact-btn):not(:disabled):not([aria-disabled=true]){
+  background:var(--rm-sun)!important;color:#112538!important;border:1px solid #ff7410!important;
+  font-weight:800!important;box-shadow:0 4px 12px #ff72172e!important;opacity:1!important
+}
+body :is(.product-visit-btn,.cat-visit-btn,.cat-empty-btn-outline,.affiliate-btn-outline){
+  color:#123857!important;background:#f1f7ff!important;border:1.5px solid #447aa1!important;font-weight:800!important
+}
+body :is(.product-cart-btn,.product-visit-btn,.cat-visit-btn,.cat-add-btn,.nid-add-btn,.biz-card-visit-btn,.cart-checkout-btn,.dest-card__cta){
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:46px!important;font-size:15px!important;line-height:1.2!important;border-radius:14px!important;
+  padding:10px 12px!important;white-space:normal!important;text-align:center;max-width:100%
+}
+body :is(.product-cart-btn,.product-visit-btn,.cat-visit-btn,.cat-add-btn,.nid-add-btn,.biz-card-visit-btn) svg{flex:none;width:18px;height:18px}
+body :is(.product-cart-btn,.cat-add-btn,.nid-add-btn,.cart-checkout-btn,.product-visit-btn,.cat-visit-btn,.biz-card-visit-btn):focus-visible{outline:3px solid #175fa0;outline-offset:3px}
+@media(max-width:760px){body .product-card .product-card-footer{grid-template-columns:minmax(0,1fr)!important}}
+@media(hover:hover){body :is(.product-cart-btn,.cat-add-btn,.nid-add-btn,.cart-checkout-btn,.biz-card-visit-btn):not(:disabled):hover{filter:brightness(1.07)}}
+
+body :is(.cat-product-card,.nid-product-card,.provider-card,.biz-card,.dest-card,.mp-card-item,.panel-favorite-card,.purchase-card):not(.nid-product-card--highlight){
+  background-image:var(--rm-ribbon);background-size:100% 37px;background-position:center bottom;background-repeat:no-repeat;
+  padding-bottom:24px
+}
+body .nid-products-grid .nid-product-footer{flex-wrap:wrap;gap:8px}
+body .nid-products-grid .nid-product-body{min-width:0}
+body .nid-products-grid .nid-product-name{font-size:clamp(17px,4.6vw,22px)!important}
+body .provider-card .provider-cta{white-space:normal;max-width:100%;justify-content:center}
+body .product-card .product-store-row{min-width:0}
+body .product-card .product-business{max-width:100%;overflow-wrap:anywhere}

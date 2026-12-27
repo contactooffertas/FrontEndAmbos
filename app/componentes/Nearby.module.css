@@ -86,3 +86,7 @@
 .grid .card .actions a{background:white;color:#122e49;border:1px solid #ffc799}
 .grid .card .actions a.route{background:#ff7919;color:#102941;border-color:#ff7919;font-weight:800}
 .grid .card .logo{border-radius:0 0 18px 0}
+
+.grid .card .actions a.route{background:#ff7814;color:#112538;border-color:#ff7410;box-shadow:0 4px 12px #ff72172e}
+.grid .card .actions a{font-weight:800;min-height:46px}
+.grid .card .actions a:not(.route){background:#f1f7ff;color:#123857;border-color:#447aa1}
