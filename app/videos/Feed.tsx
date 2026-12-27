@@ -7,20 +7,25 @@ import {useAuth} from "../context/authContext";
 import {api,call,Clip,List,message,share,token} from "./api";
 import css from "./videos.module.css";
 
+function LoadingBag(){
+  return <span className={css.bag}><img alt="Rosario Market" src="/assets/navbarbolsa.png" width={68} height={68}/></span>
+}
+
 function Player({c,active,muted,toggle,act}:{c:Clip;active:boolean;muted:boolean;toggle:()=>void;act:(s:string)=>void}){
   const ref=useRef<HTMLVideoElement>(null);
+  const [waiting,setWaiting]=useState(true);
   const [paused,setPaused]=useState(true),[error,setError]=useState(false);
   useEffect(()=>{
     const v=ref.current;
-    if(!v||!active)return;
+    if(!v||!active){setWaiting(true);setPaused(true);return;}
     setError(false);const play=()=>{if(document.hidden)v.pause();else void v.play().catch(()=>setPaused(true))};
     play();document.addEventListener("visibilitychange",play);
     return ()=>{document.removeEventListener("visibilitychange",play);v.pause()};
   },[active]);
   return <article className={css.slide} aria-label={c.title}>
-    {active&&<video ref={ref} className={css.movie} src={api+"/"+c.id+"/media"} playsInline loop muted={muted} onPlay={()=>setPaused(false)} onPause={()=>setPaused(true)} onError={()=>setError(true)} />}
-    <button className={css.play} aria-label={paused?"Reproducir":"Pausar"} onClick={()=>{const v=ref.current;if(v){if(v.paused)void v.play().catch(()=>setError(true));else v.pause()}}}>
-      {error?<span>Video no disponible</span>:paused?<Play size={42} fill="white"/>:<Pause size={28}/>}
+    {active&&<video ref={ref} className={css.movie} src={api+"/"+c.id+"/media"} playsInline loop muted={muted} onLoadStart={()=>setWaiting(true)} onWaiting={()=>setWaiting(true)} onCanPlay={()=>setWaiting(false)} onPlaying={()=>setWaiting(false)} onPlay={()=>setPaused(false)} onPause={()=>setPaused(true)} onError={()=>setError(true)} />}
+    <button className={css.play} aria-label={waiting&&!error?"Cargando video":paused?"Reproducir":"Pausar"} onClick={()=>{const v=ref.current;if(v){if(v.paused)void v.play().catch(()=>setError(true));else v.pause()}}}>
+      {error?<span>Video no disponible</span>:waiting||!active?<LoadingBag/>:paused?<Play size={42} fill="white"/>:<Pause size={28}/>}
     </button>
     <div className={css.stamp}><Clapperboard size={18}/> Rosario Market</div>
     <button className={css.sound} aria-label={muted?"Activar sonido":"Silenciar"} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>
@@ -128,7 +133,7 @@ export function Feed(){
         {items.map((c,i)=><Player c={c} key={c.id} active={index===i} muted={muted} toggle={()=>setMuted(v=>!v)} act={a=>void action(c,a)}/>)}
       </div>
       {items.length>1&&<div className={css.arrows}><button aria-label="Anterior" disabled={!index} onClick={()=>go(index-1)}><ChevronUp/></button><button aria-label="Siguiente" disabled={index===items.length-1} onClick={()=>go(index+1)}><ChevronDown/></button></div>}
-    </div>:<div className={css.empty}><div className={css.art}><span><Play size={37} fill="white"/></span></div><h2>{busy?"Cargando videos…":error|| (id?"Este video no está disponible":term?"Sin resultados":saved?"Todavía no guardaste videos":"Próximamente, videos de las tiendas")}</h2>
+    </div>:<div className={css.empty}><LoadingBag/><h2>{busy?"Cargando videos…":error|| (id?"Este video no está disponible":term?"Sin resultados":saved?"Todavía no guardaste videos":"Próximamente, videos de las tiendas")}</h2>
       {!busy&&(error?<button onClick={()=>setReload(n=>n+1)}>Reintentar</button>:id||term||saved?<button onClick={reset}>Explorar videos</button>:<><p>Descubrí productos de Rosario en videos de hasta 90 segundos.</p><Link href={user?.role==="seller"?"/videos/gestion":"/"}>{user?.role==="seller"?"Publicar con Plus":"Explorar el catálogo"}</Link></>)}</div>}
   </div>
 }

@@ -94,3 +94,9 @@
 .wide .sound{top:calc(10px + env(safe-area-inset-top))}
 .stage .stamp{max-width:calc(100% - 130px);font-size:13px}
 .stage .play svg:not([fill="white"]){opacity:0}
+
+.bag{display:inline-grid;place-items:center;width:94px;height:94px;border-radius:50%;background:white;border:3px solid #ff7917;box-shadow:0 0 0 7px #ff781421,0 9px 30px #04182730}
+.bag img{width:68px;height:68px;object-fit:contain}
+.slide .play:has(.bag){background:radial-gradient(circle,#204563,#0b2037 70%);}
+@media(prefers-reduced-motion:no-preference){.play .bag{animation:breath 1.4s ease-in-out infinite alternate}}
+@keyframes breath{to{box-shadow:0 0 0 13px #ff78140d,0 0 35px #ff781435}}
