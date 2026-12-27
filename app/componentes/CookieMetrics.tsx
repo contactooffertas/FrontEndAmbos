@@ -1,4 +1,5 @@
 "use client";
+import {PopularProducts} from "./ProductInterest";
 import {useEffect,useState} from "react";
 
 type Report = {days:number;yes:number;no:number;browsers:number;app:number;events:number;pages:number;last?:string;choices:{date:string;yes:number;no:number}[]};
@@ -58,5 +59,6 @@ export default function CookieMetrics(){
         <p>rm_stats_v1 recuerda la decisión local. Al aceptar, la cookie _mr_anon identifica al navegador hasta un año y _mr_sess identifica la pestaña durante la sesión. El panel muestra totales y mantiene privados los valores.</p>
       </details>
     </>}
+    <PopularProducts admin/>
   </section>
 }

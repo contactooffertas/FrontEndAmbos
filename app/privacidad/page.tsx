@@ -13,7 +13,7 @@ export default function Page() {
         </span>
       </Link>
       <h1 style={{fontSize:"clamp(26px,5vw,32px)",lineHeight:1.2,marginBottom:10,fontWeight:800}}>Política de privacidad de Rosario Market</h1>
-      <p>Última actualización: 24 de diciembre de 2026</p>
+      <p>Última actualización: 26 de diciembre de 2026</p>
       <section style={{marginTop:24}}>
         <h2 style={{fontSize:21,fontWeight:700}}>Responsable de los datos</h2>
         <p style={{marginTop:8}}>Rosario Market es responsable del tratamiento de los datos de su sitio web y su aplicación para Android. Para consultar qué información tenemos sobre vos, pedir una corrección o solicitar la eliminación de tus datos, escribinos a <a style={{textDecoration:"underline"}} href="mailto:contacto.offertas@gmail.com">contacto.offertas@gmail.com</a>.</p>
@@ -36,6 +36,10 @@ export default function Page() {
         <h2 style={{fontSize:21,fontWeight:700}}>Cookies y datos de uso</h2>
         <p style={{marginTop:8}}>Usamos almacenamiento local para mantener la sesión, recordar preferencias y retomar acciones. El navegador también puede enviar cookies. Consultá <Link style={{textDecoration:"underline"}} href="/cookies">cómo administrar los datos del sitio</Link>.</p>
         <p style={{marginTop:8}}>Usamos la IP y datos técnicos de conexión para proteger el sitio. Si aceptás las estadísticas, asignamos identificadores aleatorios de navegador y sesión para medir visitas, productos vistos, tiempo e interacciones. El titular del negocio puede ver indicadores de interés en sus publicaciones, sin recibir tu correo ni tu teléfono a través de ese informe. Las estadísticas anteriores a este cambio pueden incluir identificadores de cuenta y valores derivados de la IP y el navegador. Podés pedir que eliminemos esos datos. Tus búsquedas y favoritos también permiten ordenar los resultados.</p>
+        <h2 style={{fontSize:21,fontWeight:700,marginTop:24}}>Productos más visitados y recordatorios</h2>
+        <p>Con estadísticas habilitadas, contamos las visitas por navegador durante siete días para ordenar productos en la portada. El ranking es público y no identifica a los visitantes.</p>
+        <p>Por separado, podés activar recordatorios en Perfil → Configuración. Registramos en tu cuenta el producto con el que interactuaste y la hora. Si permanece visible durante 30 segundos, después de 24 horas podemos enviarte una notificación con su nombre y el comercio, visible también en la pantalla bloqueada según tus ajustes. Comprobamos que siga disponible y que no tengas una compra registrada. Solo se considera el último interés pendiente, con un máximo de un aviso semanal y uno por producto.</p>
+        <p>Al desactivar la opción cancelamos los avisos pendientes. Conservamos las referencias de productos ya procesados para evitar repeticiones hasta que elimines la cuenta.</p>
         <h2 style={{fontSize:21,fontWeight:700,marginTop:24}}>Invitación opcional por correo</h2>
         <p>Solo si la pedís en tu perfil y confirmás el código por correo, Rosario Market podrá enviarte una invitación para volver después de 30 días sin actividad registrada con tu sesión iniciada. Guardamos la confirmación, la última actividad y el estado del envío para evitar duplicados. Se conserva este registro mientras exista la cuenta. Podés cancelar en el perfil o por el enlace de baja. Esto no cambia los correos de seguridad ni los de tus operaciones.</p>
       </section>

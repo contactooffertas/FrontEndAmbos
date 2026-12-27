@@ -1,4 +1,5 @@
 "use client";
+import {InterestSetting,saveInterest} from "../componentes/ProductInterest";
 import ReturnInvite from "../componentes/ReturnInvite";
 // app/profile/page.tsx
 
@@ -726,7 +727,7 @@ export default function ProfilePage() {
 
   const handleNotifToggle = async () => {
     const Swal = (await import("sweetalert2")).default;
-    if (user.notificationsEnabled) { updateUser({ notificationsEnabled:false }); Swal.fire({ icon:"info", title:"Notificaciones desactivadas", timer:1500, showConfirmButton:false, toast:true, position:"top-end" }); return; }
+    if (user.notificationsEnabled) { try{await saveInterest(false)}catch{Swal.fire({icon:"error",title:"No se pudo confirmar la baja. Volvé a intentar."});return} updateUser({ notificationsEnabled:false }); Swal.fire({ icon:"info", title:"Notificaciones desactivadas", timer:1500, showConfirmButton:false, toast:true, position:"top-end" }); return; }
     if (!("Notification" in window)) { Swal.fire({ icon:"error", title:"No soportado" }); return; }
     if (Notification.permission === "denied") { Swal.fire({ icon:"warning", title:"Permisos bloqueados", html:"Hacé click en el candado 🔒 → Notificaciones → Permitir", confirmButtonColor:"#f97316" }); return; }
     Swal.fire({ title:"Activando...", allowOutsideClick:false, didOpen:()=>Swal.showLoading() });
@@ -930,6 +931,7 @@ export default function ProfilePage() {
             <div className="profile-card">
               <h3>Configuración</h3>
               <NearbyAlerts />
+              <InterestSetting />
               <ReturnInvite />
               <div className="profile-setting">
                 <div className="profile-setting-info">

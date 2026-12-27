@@ -1,4 +1,5 @@
 "use client";
+import {ProductView} from "../../componentes/ProductInterest";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -320,12 +321,7 @@ export default function NegocioPublicoPage() {
   const handleProductView = (p: Product) => {
     if (isOwner) return;
     productViewStartRef.current[p._id] = Date.now();
-    track('product_view', {
-      businessId: id,
-      product_id: p._id,
-      product_name: p.name,
-      category: p.category,
-    });
+
   };
 
   const handleProductLeave = (p: Product) => {
@@ -402,10 +398,7 @@ export default function NegocioPublicoPage() {
     setSpotlightVisible(true);
     setHighlightActive(true);
     setCurrentPage(Math.floor(idx / ITEMS_PER_PAGE) + 1);
-    // <-- TRACKING: vista desde link compartido
-    if (!isOwner) {
-      track('product_view_shared', { businessId: id, product_id: highlightProductId });
-    }
+
   }, [products, highlightProductId, ITEMS_PER_PAGE]);
 
   useEffect(() => {
@@ -623,6 +616,7 @@ export default function NegocioPublicoPage() {
       {spotlightProduct && spotlightVisible && (
         <div className="nid-spotlight-overlay" onClick={closeSpotlight}>
           <div className="nid-spotlight-card" onClick={(e) => e.stopPropagation()}>
+            {!isOwner && <ProductView detail business={id} product={spotlightProduct._id}/>}
             <button className="nid-spotlight-close" onClick={closeSpotlight} aria-label="Cerrar">
               <X size={18} />
             </button>
@@ -848,6 +842,7 @@ export default function NegocioPublicoPage() {
                   onMouseLeave={() => handleProductLeave(p)} // <-- TRACKING
                   onClick={() => { if (!isOwner) track('product_click', { businessId: id, product_id: p._id }); }} // <-- TRACKING
                 >
+                  {!isOwner && !spotlightVisible && <ProductView business={id} product={p._id}/>}
                   <div className="nid-product-img-wrap">
                     <img
                       src={getProductImage(p) || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&size=400&background=f97316&color=fff`}
