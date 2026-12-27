@@ -53,7 +53,7 @@ body .nid-products-grid .nid-product-name{font:800 20px/1.22 system-ui;color:#14
 .rmAccountLinks svg{color:#ed6100;width:20px;height:20px;flex:none}
 .user-dropdown.rmAccount button.rmExit{box-sizing:border-box;justify-content:center;background:#ff791a;color:#112238;font:800 16px system-ui;min-height:48px}
 .user-dropdown.rmAccount button.rmExit:hover{background:#ff943f}
-.hero .rmCatalog .rmSpot,body .nid-hero.rm-storefront{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb34d' d='M0 155Q70 130 160 158T315 143Q375 111 400 72V180H0Z'/%3E%3Cpath fill='%23ff7414' d='M0 162Q65 141 146 164T312 155Q380 126 400 95V180H0Z'/%3E%3Cpath fill='%23112e49' d='M0 174Q70 153 146 173T313 167Q373 147 400 126V180H0Z'/%3E%3C/svg%3E") center bottom/100% 100% no-repeat,linear-gradient(115deg,#fff 60%,#fff0dc);padding-bottom:22px}
+body .nid-hero.rm-storefront{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb34d' d='M0 155Q70 130 160 158T315 143Q375 111 400 72V180H0Z'/%3E%3Cpath fill='%23ff7414' d='M0 162Q65 141 146 164T312 155Q380 126 400 95V180H0Z'/%3E%3Cpath fill='%23112e49' d='M0 174Q70 153 146 173T313 167Q373 147 400 126V180H0Z'/%3E%3C/svg%3E") center bottom/100% 100% no-repeat,linear-gradient(115deg,#fff 60%,#fff0dc);padding-bottom:22px}
 .hero .rmCatalog .rmSpotPhoto{border-radius:0 0 24px 0;overflow:hidden}
 .hero .rmCatalog .rmSpotActions a{background:#ff7816;color:#142639;box-shadow:0 4px 12px #ff7b2433}
 .hero .rmCatalog .rmSpotActions b{color:#e45200}
@@ -155,3 +155,17 @@ body .product-card .product-business{max-width:100%;overflow-wrap:anywhere}
  nav.rmDock :is(a,button):focus-visible{outline:2px solid #ffac61;outline-offset:-3px}
  nav.rmDock b{background:#ff841e;color:#102941;box-shadow:0 0 0 2px #112e49}
 }
+
+/* La onda ocupa únicamente la franja reservada al pie del catálogo. */
+.hero .rmCatalog .rmShowcase .rmSpot{
+  background:var(--rm-ribbon) center bottom / 100% 32px no-repeat,#fff;
+  padding-bottom:32px;
+}
+.hero .rmCatalog .rmSpot .rmSpotInfo{padding:14px clamp(12px,3vw,20px) 6px;gap:7px}
+.rmSpotMerchant{display:flex;align-items:flex-start;gap:7px;min-width:0;color:#102941;font:850 clamp(19px,5vw,25px)/1.16 system-ui,sans-serif;letter-spacing:-.035em}
+.rmSpotMerchant svg{flex:none;color:#ef6006;margin-top:2px;stroke-width:2.4}
+.rmSpotMerchant span{min-width:0;overflow-wrap:anywhere}
+.hero .rmCatalog .rmSpotInfo strong{font-size:clamp(16px,4vw,20px);font-weight:650;letter-spacing:-.015em;color:#354c62}
+.hero .rmCatalog .rmSpotInfo small{font-size:12px;color:#9a3b03}
+.hero .rmCatalog .rmSpot .rmSpotActions a{min-height:44px;box-sizing:border-box;font-size:15px}
+@media(max-width:520px){.hero .rmCatalog .rmSpotActions a{width:100%}}

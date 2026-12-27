@@ -320,7 +320,11 @@ function HeroSlider({ products }: { products: Product[] }) {
             }}/>
           </div>
           <div className="rmSpotInfo">
-            {(p.business?.name||p._isFeatured||p.business?.cuotaSuscriptor) && <small>{p.business?.cuotaSuscriptor?"Promocionado · ":p._isFeatured?"Destacado · ":""}{p.business?.name||"Rosario Market"}</small>}
+            {(p.business?.name||p._isFeatured||p.business?.cuotaSuscriptor) && <div className="rmSpotMerchant">
+              <Store size={19} aria-hidden="true"/>
+              <span>{p.business?.name||"Rosario Market"}</span>
+            </div>}
+            {(p.business?.cuotaSuscriptor||p._isFeatured) && <small>{p.business?.cuotaSuscriptor?"Promocionado":"Destacado"}</small>}
             <strong>{p.name}</strong>
             <div className="rmSpotActions">
               <b>${p.price.toLocaleString("es-AR")}</b>
