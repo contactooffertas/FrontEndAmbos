@@ -1,4 +1,5 @@
 "use client";
+import {storeCard} from "./storeCard";
 import {ProductView} from "../../componentes/ProductInterest";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -282,6 +283,15 @@ export default function NegocioPublicoPage() {
   const affiliateRef = initialAffiliateParamsRef.current.ref;
   const { gps, refresh: refreshGps } = useDynamicGps();
   const [business,        setBusiness]        = useState<Business | null>(null);
+  const prepared=useRef<{id:string;jpeg:string;file:File}|null>(null);
+  useEffect(()=>{
+    let active=true;
+    prepared.current=null;
+    if(business?.name)void storeCard(business.name,business.logo).then(data=>{
+      if(active)prepared.current={id:business._id,...data};
+    }).catch(()=>{});
+    return ()=>{active=false};
+  },[business?._id,business?.name,business?.logo]);
   const [products,        setProducts]        = useState<Product[]>([]);
   const [loading,         setLoading]         = useState(true);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -559,10 +569,38 @@ export default function NegocioPublicoPage() {
     if (!isOwner) track('lead_conversion', { businessId: id, action: 'add_to_cart', product_id: product._id }); // <-- TRACKING
   };
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(window.location.href);
-    toast("info", "🔗 Enlace copiado");
-    if (!isOwner) track('product_share', { businessId: id }); // <-- TRACKING
+  const handleShare = async () => {
+    if(!business||business._id!==id)return;
+    const url="https://www.rosariomarket.com.ar/negocio/"+business._id;
+    const title=business.name+" · Rosario Market";
+    const message=title+"\n"+url;
+    const card=prepared.current?.id===business._id?prepared.current:null;
+    const native=(window as unknown as {RosarioMarketAndroid?:{shareStore?:(name:string,url:string,jpeg:string)=>void}}).RosarioMarketAndroid;
+    const cancelled=(e:unknown)=>e instanceof Error && e.name==="AbortError";
+    try{
+      if(native?.shareStore){
+        const image=card??await storeCard(business.name,business.logo).catch(()=>null);
+        native.shareStore(business.name,url,image?.jpeg||"");
+      }else if(navigator.share){
+        const files=card?[card.file]:[];
+        try{
+          if(files.length&&navigator.canShare?.({files}))await navigator.share({title,text:message,files});
+          else await navigator.share({title,text:title,url});
+        }catch(e){
+          if(cancelled(e))return;
+          await navigator.clipboard.writeText(message);
+          void toast("info","Nombre y enlace de la tienda copiados");
+        }
+      }else{
+        await navigator.clipboard.writeText(message);
+        void toast("info","Nombre y enlace de la tienda copiados");
+      }
+      if(!isOwner)track("product_share",{businessId:id});
+    }catch(e){
+      if(cancelled(e))return;
+      const Swal=(await import("sweetalert2")).default;
+      void Swal.fire({title:"Compartir tienda",input:"textarea",inputValue:message,inputAttributes:{readonly:"true"},confirmButtonText:"Cerrar"});
+    }
   };
 
   const handlePageChange = (page: number) => {
