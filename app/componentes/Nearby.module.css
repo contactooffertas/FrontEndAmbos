@@ -71,3 +71,12 @@
   .card:only-child .actions { margin:0; flex:0 0 176px; flex-direction:column; }
   .card:only-child .actions a { flex:0 0 auto; }
 }
+
+.grid .card{padding:0;gap:0;overflow:hidden;border-radius:21px;box-shadow:0 6px 22px #122b4610}
+.grid .info{grid-template-columns:33% minmax(0,1fr);gap:14px;align-items:stretch}
+.grid .card .logo{height:100%;min-height:135px;aspect-ratio:auto;border:0;border-radius:0;object-fit:contain;background:#f4f7fa}
+.grid .copy{padding:14px 12px 12px 0}
+.grid .card .name{font-size:clamp(21px,6cqi,28px);font-weight:850}
+.grid .actions{display:flex;flex-wrap:wrap;padding:10px;gap:8px;background:#fffcfa;border-top:1px solid #f5e8dd;margin-top:auto}
+.grid .actions a{flex:1 1 120px;min-height:44px;border-radius:24px;font-size:14px;padding:6px}
+.grid .actions a.route{background:#c74909;color:white}

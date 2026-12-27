@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {useSearchParams,useRouter} from "next/navigation";
-import {Bookmark,Heart,Play,Pause,Volume2,VolumeX,Flag,Share2,Search,Store,Clapperboard,EyeOff,ChevronDown,ChevronUp,ArrowRight} from "lucide-react";
+import {Maximize,Minimize,Bookmark,Heart,Play,Pause,Volume2,VolumeX,Flag,Share2,Search,Store,Clapperboard,EyeOff,ChevronDown,ChevronUp,ArrowRight} from "lucide-react";
 import {useAuth} from "../context/authContext";
 import {api,call,Clip,List,message,share,token} from "./api";
 import css from "./videos.module.css";
@@ -90,6 +90,16 @@ export function Feed(){
       setReload(n=>n+1);
     }catch(e){setNotice(message(e))}finally{lock.current=false}
   }
+  const [wide,setWide]=useState(false);
+  const stage=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const close=()=>{if(!document.fullscreenElement)setWide(false)};
+    const key=(e:KeyboardEvent)=>{if(e.key==="Escape")setWide(false)};
+    document.addEventListener("fullscreenchange",close);document.addEventListener("keydown",key);
+    return ()=>{document.removeEventListener("fullscreenchange",close);document.removeEventListener("keydown",key)}
+  },[]);
+  useEffect(()=>{if(!wide||!items.length)return;const old=document.body.style.overflow;document.body.style.overflow="hidden";return ()=>{document.body.style.overflow=old}},[wide,items.length]);
+  useEffect(()=>{const el=list.current;if(el){let height=el.clientHeight;const observer=new ResizeObserver(()=>{if(height!==el.clientHeight){height=el.clientHeight;el.scrollTop=index*height}});observer.observe(el);return ()=>observer.disconnect()}},[wide,index,items.length]);
   return <div className={css.feed}>
     <div className={css.tools}>
       <h1><Clapperboard/> Videos</h1>
@@ -106,12 +116,17 @@ export function Feed(){
       {term&&<button onClick={reset}>Quitar filtro · {term} ×</button>}
     </div>
     {notice&&<div role="status" className={css.notice}>{notice}</div>}
-    {items.length?<div className={css.stage}>
+    {items.length?<div ref={stage} className={css.stage+" "+(wide?css.wide:"")}>
+      <button className={css.expand} aria-label={wide?"Salir de pantalla completa":"Pantalla completa"} onClick={()=>{
+        if(wide){setWide(false);if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{})}
+        else{setWide(true);void stage.current?.requestFullscreen?.().catch(()=>{})}
+      }}>{wide?<Minimize/>:<Maximize/>}</button>
       <div ref={list} className={css.list} tabIndex={0} aria-label="Videos, deslizá verticalmente" onScroll={e=>{const el=e.currentTarget;setIndex(Math.max(0,Math.min(items.length-1,Math.round(el.scrollTop/el.clientHeight))))}}>
         {items.map((c,i)=><Player c={c} key={c.id} active={index===i} muted={muted} toggle={()=>setMuted(v=>!v)} act={a=>void action(c,a)}/>)}
       </div>
       {items.length>1&&<div className={css.arrows}><button aria-label="Anterior" disabled={!index} onClick={()=>go(index-1)}><ChevronUp/></button><button aria-label="Siguiente" disabled={index===items.length-1} onClick={()=>go(index+1)}><ChevronDown/></button></div>}
     </div>:<div className={css.empty}><div className={css.art}><span><Play size={37} fill="white"/></span></div><h2>{busy?"Cargando videos…":error|| (id?"Este video no está disponible":term?"Sin resultados":saved?"Todavía no guardaste videos":"Próximamente, videos de las tiendas")}</h2>
-      {!busy&&(error?<button onClick={()=>setReload(n=>n+1)}>Reintentar</button>:id||term||saved?<button onClick={reset}>Explorar videos</button>:<><p>Descubrí productos de Rosario en videos de hasta 30 segundos.</p><Link href={user?.role==="seller"?"/videos/gestion":"/"}>{user?.role==="seller"?"Publicar con Plus":"Explorar el catálogo"}</Link></>)}</div>}
+      {!busy&&(error?<button onClick={()=>setReload(n=>n+1)}>Reintentar</button>:id||term||saved?<button onClick={reset}>Explorar videos</button>:<><p>Descubrí productos de Rosario en videos de hasta 90 segundos.</p><Link href={user?.role==="seller"?"/videos/gestion":"/"}>{user?.role==="seller"?"Publicar con Plus":"Explorar el catálogo"}</Link></>)}</div>}
   </div>
 }
+

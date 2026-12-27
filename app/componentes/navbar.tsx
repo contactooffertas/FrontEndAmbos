@@ -9,7 +9,8 @@ import CategoryIcon from "./cateroryicon";
 import { useMarketCategories } from "../hooks/useMarketCategories";
 import { containsForbiddenContent } from "../lib/contentPolicy";
 import "../styles/navbar.css";
-import { Clapperboard, Home, Search, User, Package, Store, LogOut, ChevronDown, ShoppingCart, Bell, MessageCircle, Handshake, Shield, MapPin, Wrench } from "lucide-react";
+import "./marketMobile.css";
+import { Heart, Clapperboard, Home, Search, User, Package, Store, LogOut, ChevronDown, ShoppingCart, Bell, MessageCircle, Handshake, Shield, MapPin, Wrench } from "lucide-react";
 
 // Navbar validado para Turbopack.
 const API="https://new-backend-lovat.vercel.app/api";
@@ -33,7 +34,7 @@ export default function Navbar(){
   useEffect(()=>{
     const close=(e:MouseEvent)=>{
       if(dropdownRef.current&&!dropdownRef.current.contains(e.target as Node))setDropdownOpen(false);
-      if(notifRef.current&&!notifRef.current.contains(e.target as Node))setNotifOpen(false);
+      if(notifRef.current&&!notifRef.current.contains(e.target as Node)&&!(e.target as Element).closest(".rmDock button"))setNotifOpen(false);
     };
     document.addEventListener("mousedown",close);
     return()=>document.removeEventListener("mousedown",close);
@@ -142,7 +143,7 @@ export default function Navbar(){
             <Link href="/chatpage"><MessageCircle size={15}/>Mensajes / Chat</Link>
             <Link href="/servicios"><Wrench size={15}/>Servicios profesionales</Link>
             <Link href="/programa-afiliados"><Handshake size={15}/>Programa de Afiliados</Link>
-            {user.role==="seller"&&<><Link href="/negocio"><Store size={15}/>Mi negocio</Link><Link href="/videos/gestion"><Clapperboard size={18}/>Mis videos · Plus</Link><Link href="/mis-productos"><Package size={15}/>Mis productos</Link><Link href="/ordenes"><Package size={15}/>Pedidos recibidos{pendingOrders>0&&<span className="badge" style={{position:"static",marginLeft:"auto"}}>{pendingOrders>9?"9+":pendingOrders}</span>}</Link></>}
+            {user.role==="seller"&&<><Link href="/negocio"><Store size={15}/>Mi negocio</Link><Link href="/videos/gestion"><Clapperboard size={18}/>Mis videos · Plus</Link><Link href="/mis-productos"><Package size={15}/>Mis productos</Link><Link href="/ordenes"><Package size={15}/>Panel comercial{pendingOrders>0&&<span className="badge" style={{position:"static",marginLeft:"auto"}}>{pendingOrders>9?"9+":pendingOrders}</span>}</Link></>}
             <Link href="/panel?tab=favorites"><Clapperboard size={17}/>Favoritos</Link><Link href="/panel?tab=purchases"><Package size={15}/>Mis compras</Link>
             <Link href="/eliminaUsuario"><Shield size={15}/>Seguridad y eliminar cuenta</Link>
             <button onClick={()=>void logout()}><LogOut size={15}/>Cerrar sesión</button>
@@ -150,7 +151,15 @@ export default function Navbar(){
         </div>:<div className="auth-buttons"><Link href="/login" className="login-link">Iniciar sesión</Link><Link href="/register" className="register-button">Registrarse</Link></div>}
       </div>
     </div></header>
+    <nav className="rmDock" aria-label="Menú principal">
+      <Link href="/" aria-current={pathname==="/"?"page":undefined}><Home/>Inicio</Link>
+      <Link href="/#negocios-cerca"><Store/>Negocios</Link>
+      <Link href={user?"/panel?tab=favorites":"/login"}><Heart/>Favoritos</Link>
+      <button type="button" aria-expanded={notifOpen} onClick={()=>user?setNotifOpen(v=>!v):router.push("/login")}><Bell/>{user&&notices.length>0&&<b>{Math.min(99,notices.length)}</b>}Notificaciones</button>
+      <Link href={user?"/profile":"/login"} aria-current={pathname==="/profile"?"page":undefined}><User/>Mi cuenta</Link>
+    </nav>
     <nav className="category-bar"><div className="category-bar-inner"><Link href="/" className={`category-item ${pathname==="/"?"active":""}`}><Home size={25}/></Link><Link className={`category-item rm-video-nav ${pathname.startsWith("/videos")?"active":""}`} href="/videos" aria-label="Videos"><Clapperboard size={25} aria-hidden="true"/></Link><Link href="/servicios" className={`category-item ${pathname.startsWith("/servicios")?"active":""}`} title="Servicios"><CategoryIcon name="Servicios" size={32}/></Link>{user?.role==="seller"&&<Link href="/ordenes" className={`category-item ${pathname==="/ordenes"?"active":""}`} title="Órdenes"><Package size={25}/>{pendingOrders>0&&<span className="badge">{pendingOrders>9?"9+":pendingOrders}</span>}</Link>}{NAV_CATEGORIES.map(c=><Link key={c.id} href={`/categoria/${c.slug}`} className={`category-item ${currentSlug===c.slug?"active":""}`} title={c.name}><CategoryIcon name={c.iconName} size={29}/></Link>)}</div></nav>
     <style>{`.bell-btn{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border:1.5px solid #f97316;background:#1c1c1c;color:#f97316;cursor:pointer}.badge{position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;border-radius:99px;font-size:9px;padding:2px 4px}.notif-panel{position:fixed;top:4.5rem;left:.5rem;right:.5rem;max-width:340px;margin-left:auto;max-height:70vh;overflow:auto;background:#111;border:1px solid #ffffff1a;border-radius:14px;z-index:99999;color:white}.notif-head{display:flex;justify-content:space-between;padding:.75rem 1rem}.notif-head button,.notif-row{background:none;border:0;color:inherit}.notif-row{width:100%;display:flex;flex-direction:column;text-align:left;padding:.75rem 1rem;border-top:1px solid #ffffff12}.notif-empty{padding:1rem;color:#aaa}`}</style>
   </>;
 }
+

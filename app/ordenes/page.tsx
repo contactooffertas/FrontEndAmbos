@@ -434,7 +434,7 @@ export default function OrdenesPage() {
         <div className="ordenes-header">
           <div className="ordenes-header-icon"><Package size={22} color="#fff" /></div>
           <div>
-            <h1 className="ordenes-header-title">Mis Órdenes</h1>
+            <h1 className="ordenes-header-title">Panel comercial</h1>
             <p className="ordenes-header-sub">{orders.length} pedido{orders.length !== 1 ? "s" : ""} en total</p>
           </div>
           {pendingCount > 0 && (
@@ -448,6 +448,7 @@ export default function OrdenesPage() {
           </button>
         </div>
 
+        <SalesSummary orders={orders}/>
         <PaymentSettingsPanel token={token} />
 
         {/* Filtros */}
@@ -626,3 +627,21 @@ export default function OrdenesPage() {
   );
 }
 
+
+function SalesSummary({orders}:{orders:SellerOrder[]}){
+ const [days,setDays]=useState(0);
+ const rows=orders.filter(o=>!days||!!o.date&&Date.parse(o.date)>=Date.now()-days*86400000);
+ const sales=rows.filter(o=>o.status==="delivered"&&o.payment?.status!=="refunded"&&o.payment?.refundStatus!=="refunded");
+ const money=(v:number)=>v.toLocaleString("es-AR",{style:"currency",currency:"ARS"});
+ const sum=(a:SellerOrder[])=>a.reduce((n,o)=>n+(o.total??o.items?.reduce((v,i)=>v+i.quantity*i.price,0)??0),0);
+ const totals=new Map<string,number>();
+ sales.forEach(o=>o.items?.forEach(i=>totals.set(i.name,(totals.get(i.name)||0)+i.quantity)));
+ const top=[...totals].sort((a,b)=>b[1]-a[1]).slice(0,5);
+ return <section className="rmSales">
+   <header><strong>Resumen de ventas</strong><select aria-label="Período del resumen" value={days} onChange={e=>setDays(Number(e.target.value))}><option value={0}>Todo el historial</option><option value={7}>Últimos 7 días</option><option value={30}>Últimos 30 días</option><option value={90}>Últimos 90 días</option></select></header>
+   <div>{[["Ventas entregadas",money(sum(sales))],["Con pago confirmado",money(sum(sales.filter(o=>o.payment?.status==="paid")))],["Pedidos recibidos",rows.length],["Por despachar",rows.filter(o=>["pending","confirmed"].includes(o.status||"pending")).length],["Devueltos",rows.filter(o=>o.status==="returned").length],["Promedio por venta",sales.length?money(sum(sales)/sales.length):"—"]].map(([label,v])=><div key={label}>{label}<strong>{v}</strong></div>)}</div>
+   <p>Según los pedidos visibles y su fecha de creación. Los importes excluyen devoluciones y reembolsos. El período solo afecta el resumen.</p>
+   {top.length>0&&<><h3>Más vendidos</h3>{top.map(([name,n])=><article key={name}><span>{name}</span><b>{n} un.</b></article>)}</>}
+   <footer><a href="/mis-productos">Inventario</a><a href="/videos/gestion">Videos Plus</a><a href="/negocio">Mi negocio</a></footer>
+ </section>
+}

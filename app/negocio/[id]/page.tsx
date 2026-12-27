@@ -752,7 +752,7 @@ export default function NegocioPublicoPage() {
                 <span className="nid-badge nid-badge--unverified">No verificado</span>
               )}
             </div>
-            {business.description && <p className="nid-desc">{business.description}</p>}
+            {business.description && <p className="nid-desc">{business.description.replace(/^[“”«»"]+|[“”«»"]+$/g,"")}</p>}
             <div className="nid-meta">
               <span className="nid-meta-item">
                 <MapPin size={13} />
@@ -964,3 +964,4 @@ export default function NegocioPublicoPage() {
     </MainLayout>
   );
 }
+

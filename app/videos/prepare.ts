@@ -1,6 +1,6 @@
 // Procesamiento local. El archivo original nunca se envía.
 export async function prepare(file:File,progress:(n:number)=>void,signal:AbortSignal){
-  if(!file.type.startsWith("video/"))throw Error("Elegí un video.");
+  if(!file.type.startsWith("video/")&&!/\.(mp4|webm|mov|m4v)$/i.test(file.name))throw Error("Elegí un video.");
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error("Para preparar el video usá Chrome actualizado.");
   const mime=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/webm;codecs=vp8,opus","video/mp4","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
   if(!mime)throw Error("El dispositivo no puede convertir este video.");
@@ -22,10 +22,10 @@ export async function prepare(file:File,progress:(n:number)=>void,signal:AbortSi
     });
     clearTimeout(deadline);
     if(signal.aborted)throw Error("Cancelado");
-    await ready;
+    await Promise.race([ready,new Promise<never>((_,reject)=>{deadline=window.setTimeout(()=>reject(Error("Volvé a elegir el archivo para habilitar el audio.")),5000)})]);clearTimeout(deadline);
     const w=v.videoWidth,h=v.videoHeight;
     if(!w||!h)throw Error("El archivo no tiene imagen.");
-    const duration=Math.min(29.8,v.duration||30);
+    const duration=Math.min(89.8,v.duration||90);
     const fit=Math.min(540/w,960/h),fill=Math.max(540/w,960/h)*1.12;
     const draw=()=>{
       if(fit<fill/1.14){
@@ -37,7 +37,11 @@ export async function prepare(file:File,progress:(n:number)=>void,signal:AbortSi
     };
     draw();stream=canvas.captureStream(24);
     for(const track of output.stream.getAudioTracks())stream.addTrack(track);
-    const recorder=rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:740000,audioBitsPerSecond:80000});
+    for(const type of [mime,"video/webm;codecs=vp8,opus","video/webm","video/mp4"]){
+      try{rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:1050000,audioBitsPerSecond:80000});rec.start(500);break}catch{rec=undefined}
+    }
+    if(!rec)throw Error("Este dispositivo no puede convertir el archivo. Probá con MP4 H.264.");
+    const recorder=rec;
     const parts:Blob[]=[];
     return await new Promise<File>((ok,bad)=>{
       const stop=()=>{if(recorder.state!=="inactive")recorder.stop()};
@@ -50,13 +54,13 @@ export async function prepare(file:File,progress:(n:number)=>void,signal:AbortSi
       recorder.onstop=()=>{
         document.removeEventListener("visibilitychange",visibility);
         signal.removeEventListener("abort",abort);
-        const type=mime.split(";")[0];
+        const type=recorder.mimeType.split(";")[0];
         const result=new File(parts,type==="video/mp4"?"clip.mp4":"clip.webm",{type});
-        if(!result.size||result.size>3900000)bad(Error("No se pudo ajustar el tamaño. Probá un video más corto."));
+        if(!result.size||result.size>17500000)bad(Error("No se pudo ajustar el tamaño. Probá un video más corto."));
         else ok(result);
       };
-      recorder.start(500);
-      deadline=window.setTimeout(stop,29900);
+      
+      deadline=window.setTimeout(stop,89900);
       v.play().catch(abort);
       timer=window.setInterval(()=>{
         draw();progress(Math.min(99,Math.round(v.currentTime/duration*100)));
@@ -70,3 +74,4 @@ export async function prepare(file:File,progress:(n:number)=>void,signal:AbortSi
     stream?.getTracks().forEach(t=>t.stop());void sound?.close();URL.revokeObjectURL(src);
   }
 }
+

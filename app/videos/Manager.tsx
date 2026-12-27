@@ -39,19 +39,24 @@ function UploadForm({done}:{done:()=>void}){
     if(!clip||!terms||busy)return;
     setBusy(true);setError("");
     try{
-      const body=new FormData();body.append("title",title);body.append("terms","v1");body.append("clip",clip);
-      await call("","POST",body);setClip(null);setTitle("");setTerms(false);done();
+      const batch=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
+      const size=3500000,count=Math.ceil(clip.size/size);
+      for(let i=0;i<count;i++){
+      setProgress(Math.round(i/count*100));
+      const body=new FormData();
+      body.append("batch",batch);body.append("part",String(i));body.append("count",String(count));body.append("title",title);body.append("terms","v1");body.append("clip",clip.slice(i*size,(i+1)*size,clip.type),clip.name);
+      await call("","POST",body)}setClip(null);setTitle("");setTerms(false);done();
     }catch(e){setError(message(e))}finally{setBusy(false)}
   }
   return <div className={css.form}>
-    <div><h3>Nuevo video</h3><p>Se preparan los primeros 30 segundos en vertical (9:16). La imagen completa se conserva. Mantené la pantalla abierta hasta que termine.</p>
+    <div><h3>Nuevo video</h3><p>Se preparan los primeros 90 segundos en vertical (9:16). La imagen completa se conserva. Mantené la pantalla abierta hasta que termine.</p>
     <label>Título del producto<input value={title} maxLength={100} onChange={e=>setTitle(e.target.value)} placeholder="Ej. Jarro de acero térmico"/></label>
     <label className={css.pick}><Upload size={19}/>{clip?"Elegir otro video":"Elegir video del dispositivo"}<input ref={fileRef} type="file" accept="video/*" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void choose(file)}}/></label>
     {busy&&!clip&&<div role="status"><progress max={100} value={progress}/> Preparando {progress}% <button onClick={()=>ctrl.current?.abort()}>Cancelar</button></div>}
     <p>Publicá solo productos del negocio con imágenes y audio autorizados. Se prohíben fraude, acoso, violencia, contenido sexual, spam y exposición de datos personales. Las denuncias ocultan el video hasta su revisión.</p>
     <label className={css.check}><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/>Acepto estas normas y confirmo que tengo los derechos del contenido.</label>
     {error&&<p role="alert">{error}</p>}
-    <button className={css.primary} disabled={!terms||!clip||title.trim().length<3||busy} onClick={publish}><Plus size={17}/>{busy&&clip?"Publicando…":"Publicar video"}</button></div>
+    <button className={css.primary} disabled={!terms||!clip||title.trim().length<3||busy} onClick={publish}><Plus size={17}/>{busy&&clip?"Publicando… "+progress+"%":"Publicar video"}</button></div>
     {url&&<video controls playsInline src={url} aria-label="Vista previa antes de publicar"/>}
   </div>
 }
@@ -116,3 +121,4 @@ export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favor
     {data?.next&&<button disabled={busy} onClick={async()=>{setBusy(true);try{const page=await call(query+"&before="+data.next);setData({...data,items:data.items.concat(page.items),next:page.next})}catch(e){setError(message(e))}finally{setBusy(false)}}}>Ver más</button>}
   </section>
 }
+

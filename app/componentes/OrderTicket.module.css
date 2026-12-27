@@ -22,3 +22,7 @@
 .row > :last-child, .total > :last-child { margin-left:auto; text-align:right; }
 .total { padding:14px 0 8px; border-top:2px dashed #cbd5df; font-size:18px; }
 .total strong { color:#12263e; }
+
+.exportBar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.exportBar button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;background:#12314d;color:white;font:700 14px system-ui;border:0;padding:9px;cursor:pointer}
+.exportBar button+button{background:#fff2e6;color:#a53b00}
