@@ -1,5 +1,9 @@
 package com.rosariomarket.app
 
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -617,9 +621,68 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    private val playUpdates by lazy { AppUpdateManagerFactory.create(this) }
+    private val updateLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if (result.resultCode != RESULT_OK && result.resultCode != RESULT_CANCELED) openPlayListing()
+    }
+    private var checkingUpdate = false
+    private var lastCheck = -1L
+    private var updateNotice: android.app.AlertDialog? = null
+
+    private fun openPlayListing() {
+        val link = Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, link).setPackage("com.android.vending")) }
+            .recoverCatching { startActivity(Intent(Intent.ACTION_VIEW, link)) }
+            .onFailure { android.widget.Toast.makeText(this, "Buscá Rosario Market en Google Play", android.widget.Toast.LENGTH_LONG).show() }
+    }
+
+    private fun checkPlayUpdate() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (checkingUpdate || updateNotice?.isShowing == true || (lastCheck >= 0 && now-lastCheck < 60000L)) return
+        checkingUpdate = true
+        lastCheck = now
+        runCatching {
+            playUpdates.appUpdateInfo.addOnCompleteListener { task ->
+                checkingUpdate = false
+                if (!task.isSuccessful || isFinishing || isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return@addOnCompleteListener
+                val info = task.result
+                fun launchUpdate() {
+                    val started = runCatching {
+                        info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) && playUpdates.startUpdateFlowForResult(
+                            info, updateLauncher, AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build()
+                        )
+                    }.getOrDefault(false)
+                    if (!started) openPlayListing()
+                }
+                if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
+                    launchUpdate()
+                    return@addOnCompleteListener
+                }
+                if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE || !hasWindowFocus()) return@addOnCompleteListener
+                val prefs = getSharedPreferences("rm_updates", MODE_PRIVATE)
+                val time = System.currentTimeMillis()
+                if (prefs.getInt("version", -1) == info.availableVersionCode() &&
+                    time - prefs.getLong("shown", 0) in 0L..86399999L) return@addOnCompleteListener
+                updateNotice = android.app.AlertDialog.Builder(this)
+                    .setTitle("Nueva versión de Rosario Market")
+                    .setMessage("Hay una actualización disponible en Google Play. ¿Querés actualizar ahora?")
+                    .setNegativeButton("Más tarde", null)
+                    .setPositiveButton("Actualizar") { _, _ -> launchUpdate() }
+                    .setOnDismissListener { updateNotice = null }
+                    .show()
+                prefs.edit().putInt("version", info.availableVersionCode()).putLong("shown", time).apply()
+            }
+        }.onFailure { checkingUpdate = false }
+    }
+
     override fun onResume() {
         super.onResume()
-        if (::webView.isInitialized) webView.onResume()
+        if (::webView.isInitialized) {
+            webView.onResume()
+            webView.postDelayed({
+                if (!isFinishing && !isDestroyed && hasWindowFocus()) checkPlayUpdate()
+            }, 1800L)
+        }
         if (allRequiredPermissionsGranted()) {
             GeofenceManager.scheduleRefresh(this)
             GeofenceManager.refresh(this)
