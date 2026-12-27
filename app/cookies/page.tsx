@@ -13,7 +13,7 @@ export default function Page() {
       <section style={{marginTop:24}}>
         <h2 style={{fontSize:21,fontWeight:700}}>Qué se guarda en tu dispositivo</h2>
         <p>Una cookie es un dato pequeño que tu navegador puede enviar al sitio en cada visita. El almacenamiento local queda en el dispositivo y la página lo lee para mantener la sesión, recordar preferencias y retomar acciones.</p>
-        <p>Guardamos tu elección en <code>rm_stats_v1</code> hasta que la cambies o borres los datos del sitio. El acceso a tu cuenta funciona aunque rechaces las estadísticas.</p>
+        <p>Guardamos tu elección en <code>rm_stats_v1</code> hasta que la cambies o borres los datos del sitio. Para el informe administrativo sumamos las aceptaciones y los rechazos del día sin asociar esa decisión a una cuenta, dirección de correo ni identificador. Si cambiás de opción se cuenta una nueva decisión. El acceso a tu cuenta funciona aunque rechaces las estadísticas.</p>
       </section>
       <section style={{marginTop:24}}>
         <h2 style={{fontSize:21,fontWeight:700}}>Estadísticas opcionales</h2>

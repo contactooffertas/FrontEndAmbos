@@ -101,7 +101,7 @@ export function TrackingProvider({ children }: { children: React.ReactNode }) {
     {ask && !["/cookies","/privacidad","/eliminaUsuario","/terminos"].includes(pathname||"") &&
       <aside aria-label="Preferencias de estadísticas" style={{position:"fixed",zIndex:1050,bottom:"calc(76px + env(safe-area-inset-bottom))",left:12,width:"min(405px, calc(100% - 24px))",maxHeight:"55dvh",overflow:"auto",border:"1px solid #dedfe3",borderRadius:18,padding:16,background:"white",color:"#142338",boxShadow:"0 8px 35px #10253b30",fontSize:14,lineHeight:1.45}}>
         <strong>Estadísticas opcionales</strong>
-        <p>¿Nos permitís guardar un identificador para medir visitas, clics y tiempo de consulta? Cada negocio ve el interés en sus productos. <a style={{textDecoration:"underline"}} href="/cookies">Ver detalles</a></p>
+        <p>¿Nos permitís guardar un identificador para medir visitas, clics y tiempo de consulta? Cada negocio ve el interés en sus productos. Contamos las decisiones sin identificarte. <a style={{textDecoration:"underline"}} href="/cookies">Ver detalles</a></p>
         <StatsButtons />
       </aside>}
   </TrackingContext.Provider>;
@@ -112,7 +112,10 @@ export function StatsButtons(){
   useEffect(()=>{try{setChoice(localStorage.getItem("rm_stats_v1")||"")}catch{setChoice("error")}},[]);
   function choose(value:string){
     try {
+      if(localStorage.getItem("rm_stats_v1")===value)return;
       localStorage.setItem("rm_stats_v1",value);
+      void fetch(API+"/tracking/choice",{method:"POST",credentials:"omit",referrerPolicy:"no-referrer",keepalive:true,
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({choice:value})}).catch(()=>{});
       setChoice(value);
       window.dispatchEvent(new Event("rm-stats"));
     }catch{setChoice("error")}

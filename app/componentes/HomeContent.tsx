@@ -955,11 +955,14 @@ function HomePageBody() {
     }, (err) => { if (userHasLoc) { setNearbyLat(userLat); setNearbyLng(userLng); setNearbyGeoStatus("ok"); } else setNearbyGeoStatus(err.code === 1 ? "denied" : "error"); }, { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 });
   }, [userHasLoc, userLat, userLng]);
 
-  useEffect(() => { if (userHasLoc && nearbyGeoStatus === "idle") startNearbyWatch(); }, [userHasLoc, nearbyGeoStatus, startNearbyWatch]);
-  useEffect(() => {
-    if (nearbyGeoStatus !== "idle" || typeof navigator === "undefined") return;
-    if (/RosarioMarketAndroid\//i.test(navigator.userAgent)) startNearbyWatch();
-  }, [nearbyGeoStatus, startNearbyWatch]);
+  useEffect(()=>{
+    if(!userHasLoc || nearbyGeoStatus!=="idle" || !navigator.permissions?.query)return;
+    let active=true;
+    navigator.permissions.query({name:"geolocation"}).then(permission=>{
+      if(active && permission.state==="granted")startNearbyWatch();
+    }).catch(()=>{});
+    return ()=>{active=false};
+  },[userHasLoc,nearbyGeoStatus,startNearbyWatch]);
   useEffect(() => () => { if (nearbyWatchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) navigator.geolocation.clearWatch(nearbyWatchIdRef.current); }, []);
   const requestNearbyLocation = useCallback(() => { startNearbyWatch(); }, [startNearbyWatch]);
   const handleNearbyRadiusChange = (value: number) => { setSearchRadiusInfo(null); setNearbyBizRadius(value); localStorage.setItem("nearbyRadius", String(value)); lastFetchedNearbyCoordsRef.current = null; };

@@ -14,6 +14,7 @@ import {
   BadgeDollarSign, CalendarDays, Bell, ShieldCheck, BarChart3,
 } from 'lucide-react';
 import '../styles/admin.css';
+import CookieMetrics from '../componentes/CookieMetrics';
 import AdminFunnel from '../componentes/AdminFunnel';
 import AdminSearchDictionary from '../componentes/AdminSearchDictionary';
 
@@ -665,7 +666,7 @@ export default function AdminPage() {
 
   const navItems: { id: Tab; icon: any; label: string; badge?: number }[] = [
     { id: 'dashboard',        icon: LayoutDashboard,   label: 'Dashboard' },
-    { id: 'funnel',           icon: BarChart3,          label: 'Embudo / Leads' },
+    { id: 'funnel',           icon: BarChart3,          label: 'Cookies y leads' },
     { id: 'search-dictionary',icon: Search,             label: 'Buscador / Categorías' },
     { id: 'users',            icon: Users,             label: 'Usuarios' },
     { id: 'businesses',       icon: Store,             label: 'Negocios' },
@@ -725,7 +726,7 @@ export default function AdminPage() {
           <div>
             <h1 className="adm-page-title">
               {tab === 'dashboard' && 'Dashboard'}
-              {tab === 'funnel' && 'Embudo de Leads'}
+              {tab === 'funnel' && 'Cookies y leads'}
               {tab === 'search-dictionary' && 'Buscador y Categorías'}
               {tab === 'users' && 'Usuarios'}
               {tab === 'businesses' && 'Negocios'}
@@ -789,6 +790,7 @@ export default function AdminPage() {
         {tab === 'search-dictionary' && <AdminSearchDictionary />}
 
         {/* ════ DASHBOARD ════ */}
+        {(tab === 'dashboard' || tab === 'funnel') && <CookieMetrics />}
         {tab === 'dashboard' && stats && (
           <div className="adm-content">
             <div className="adm-stats-grid">

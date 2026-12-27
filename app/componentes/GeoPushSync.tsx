@@ -64,7 +64,9 @@ export default function GeoPushSync() {
       }
     };
 
-    const watchId = navigator.geolocation.watchPosition(
+    let watchId:number|undefined;
+    const begin=()=>{
+    watchId = navigator.geolocation.watchPosition(
       (pos) => syncPosition(pos.coords.latitude, pos.coords.longitude),
       (err) => console.warn("[GeoPush] watchPosition:", err.message),
       {
@@ -74,20 +76,25 @@ export default function GeoPushSync() {
       },
     );
 
+    };
     const syncVisible = () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || !navigator.permissions?.query) return;
+      void navigator.permissions.query({name:"geolocation"}).then(permission=>{
+      if (!active || permission.state!=="granted") return;
+      if(watchId===undefined){begin();return;}
       navigator.geolocation.getCurrentPosition(
         (pos) => syncPosition(pos.coords.latitude, pos.coords.longitude, true),
         () => {},
         { enableHighAccuracy: false, maximumAge: 60_000, timeout: 8_000 },
       );
+      }).catch(()=>{});
     };
-
+    syncVisible();
     document.addEventListener("visibilitychange", syncVisible);
 
     return () => {
       active = false;
-      navigator.geolocation.clearWatch(watchId);
+      if(watchId!==undefined)navigator.geolocation.clearWatch(watchId);
       document.removeEventListener("visibilitychange", syncVisible);
     };
   }, [user?.id, user?.locationEnabled]);
