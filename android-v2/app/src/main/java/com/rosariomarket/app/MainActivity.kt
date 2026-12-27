@@ -266,6 +266,9 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                val loaded = Uri.parse(url.orEmpty())
+                val videoPage = loaded.scheme == "https" && loaded.host in setOf("www.rosariomarket.com.ar", "rosariomarket.com.ar") && loaded.path?.trimEnd('/') == "/videos"
+                view?.settings?.mediaPlaybackRequiresUserGesture = !videoPage
                 pageLoaded = true
 
                 view?.evaluateJavascript(
@@ -343,7 +346,14 @@ class MainActivity : AppCompatActivity() {
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
                 this@MainActivity.filePathCallback = filePathCallback
 
-                val chooserIntent = try {
+                val pickingVideo = fileChooserParams?.acceptTypes?.any { it.startsWith("video/") } == true
+                val chooserIntent = if (pickingVideo) {
+                    Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "video/*"
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                } else try {
                     fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "image/*"
