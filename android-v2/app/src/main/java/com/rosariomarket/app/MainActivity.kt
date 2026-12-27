@@ -376,7 +376,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        webView.loadUrl(NotificationHelper.normalizeTargetUrl(intent.getStringExtra("url")))
+        webView.loadUrl(appLink(intent) ?: NotificationHelper.normalizeTargetUrl(intent.getStringExtra("url")))
 
         GeofenceManager.scheduleRefresh(this)
         // Re-register native geofences on app start as a fallback; ENTER alerts
@@ -388,10 +388,25 @@ class MainActivity : AppCompatActivity() {
     private var lastNavigationAt = 0L
     private var retryAfterTime = 0L
 
+    private fun appLink(source: Intent): String? {
+        if (source.action != Intent.ACTION_VIEW) return null
+        val uri = source.data ?: return null
+        if (uri.scheme !in setOf("http","https") || uri.userInfo != null || uri.port != -1) return null
+        val host = uri.host?.lowercase() ?: return null
+        val path = uri.encodedPath.orEmpty()
+        if (path.contains('\\') || path.startsWith("//") || path.startsWith("/api/") || path.startsWith("/_next/")) return null
+        if (host == "new-backend-lovat.vercel.app") {
+            if (!Regex("/p/[A-Fa-f0-9]{24}/?").matches(path)) return null
+            return uri.buildUpon().scheme("https").authority(host).build().toString()
+        }
+        if (host !in setOf("www.rosariomarket.com.ar","rosariomarket.com.ar")) return null
+        return uri.buildUpon().scheme("https").authority("www.rosariomarket.com.ar").build().toString()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val target = intent.getStringExtra("url")
+        val target = appLink(intent) ?: intent.getStringExtra("url")?.let { NotificationHelper.normalizeTargetUrl(it) }
         val now = android.os.SystemClock.elapsedRealtime()
         if (!target.isNullOrBlank()) {
             if (now < retryAfterTime) {
@@ -404,7 +419,7 @@ class MainActivity : AppCompatActivity() {
         }
         NotificationHelper.opened(this, intent)
         if (::webView.isInitialized && !target.isNullOrBlank()) {
-            webView.loadUrl(NotificationHelper.normalizeTargetUrl(target))
+            webView.loadUrl(target)
         }
     }
 

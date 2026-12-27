@@ -103,6 +103,16 @@ jobs:
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
           create_credentials_file: false
+      - name: Verificar el certificado público de Android App Links
+        continue-on-error: true
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 30 -H "Authorization: Bearer $PLAY_TOKEN" https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.rosariomarket.app/generatedApks/64 | jq -er '.. | objects | .certificateSha256Hash? // empty' | sort -u | while read -r fingerprint; do
+            [[ "$fingerprint" =~ ^[a-zA-Z0-9:+/=_-]{40,96}$ ]] || exit 1
+            echo "Android-App-Links-SHA256=$fingerprint"
+          done
       - name: Publicar únicamente en pruebas internas
         env:
           PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
