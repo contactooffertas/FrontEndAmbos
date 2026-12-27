@@ -1,4 +1,6 @@
 "use client";
+import {jsPDF} from "jspdf";
+import {autoTable} from "jspdf-autotable";
 import {useState} from "react";
 import {Download,Share2} from "lucide-react";
 import styles from "./OrderTicket.module.css";
@@ -21,7 +23,6 @@ export default function OrderTicket({ order, sale }: { order: Ticket; sale?: boo
   async function pdf(share:boolean){
     setNotice("");
     try{
-      const [{jsPDF},{autoTable}]=await Promise.all([import("jspdf"),import("jspdf-autotable")]);
       const d=new jsPDF({compress:true}),fileName="Rosario-Market-"+order._id.slice(-8)+".pdf";
       d.setFillColor(18,41,63).rect(0,0,210,34,"F");
       d.setTextColor(255,255,255).setFont("helvetica","bold").setFontSize(21).text("Rosario Market",14,21);
@@ -34,10 +35,23 @@ export default function OrderTicket({ order, sale }: { order: Ticket; sale?: boo
       else if(order.total!=null&&Math.abs(order.total-amount)>.009)rows.push(["Ajuste","","",pesos.format(order.total-amount)]);
       autoTable(d,{startY:70,head:[["Producto","Cant.","Unitario","Importe"]],body:rows,foot:[["Total","","",pesos.format(order.total??amount)]],showFoot:"lastPage",headStyles:{fillColor:[22,51,76]},footStyles:{fillColor:[187,71,9]},columnStyles:{2:{halign:"right"},3:{halign:"right"}},margin:{bottom:25},didDrawPage:()=>{d.setTextColor(52,69,87).setFontSize(10).text("Resumen del pedido. No válido como factura ni constancia de pago.",14,283)}});
       const native=(window as unknown as {RosarioMarketAndroid?:{receipt?:(encoded:string,share:boolean)=>void}}).RosarioMarketAndroid;
-      if(native?.receipt){native.receipt(d.output("datauristring").split(",")[1],share);return}
+      if(native?.receipt){
+        const encoded=d.output("datauristring").split(",")[1];
+        if(encoded.length>2500000)throw Error("PDF demasiado grande");
+        native.receipt(encoded,share);
+        setNotice(share?"Elegí la aplicación para enviar el PDF.":"Elegí una carpeta y tocá Guardar.");
+        return;
+      }
       const file=new File([d.output("blob")],fileName,{type:"application/pdf"});
-      if(share&&navigator.canShare?.({files:[file]})&&navigator.userActivation?.isActive){await navigator.share({files:[file],title:"Rosario Market"});return}
-      d.save(fileName);if(share)setNotice("Compartí el PDF desde Descargas.");
+      if(share&&navigator.share&&navigator.canShare?.({files:[file]})){
+        try{await navigator.share({files:[file],title:"Comprobante de Rosario Market"});return}
+        catch(e){if((e as Error).name==="AbortError")return}
+      }
+      const url=URL.createObjectURL(file);
+      const a=document.createElement("a");
+      a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+      setNotice(share?"Este navegador no permite compartir archivos. Buscá el PDF en Descargas para enviarlo.":"Descarga solicitada. Revisá Descargas.");
     }catch(e){if((e as Error).name!=="AbortError")setNotice("No se pudo generar el archivo. Volvé a intentar.")}
   }
   return (

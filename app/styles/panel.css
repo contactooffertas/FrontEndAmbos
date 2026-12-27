@@ -766,3 +766,16 @@
   transition: opacity 0.2s;
 }
 .btn-whatsapp:hover { opacity: 0.88; }
+
+body .purchase-card.rmPurchase{padding:clamp(12px,3vw,20px) clamp(12px,3vw,20px) 32px;border:1px solid #ffc58d;box-sizing:border-box;min-width:0;color:#112e46}
+.rmPurchase .purchase-card-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.rmPurchase .purchase-card-id{font:800 16px system-ui;color:#102941}
+.rmPurchase .purchase-card-date{display:block;margin-top:3px;color:#526479}
+.rmPurchase .purchase-status{font-size:14px;font-weight:750}
+.rmPurchase .rmCoord,.rmPurchase .rmDelivery p{font:500 14px/1.45 system-ui;margin:0;color:#415c72}
+.rmPurchase a[href^="https://wa.me/"]{display:flex!important;justify-content:center;box-sizing:border-box;width:100%;color:#096342!important;background:#ecfff5!important;min-height:44px;font-size:15px!important;margin:8px 0 12px!important}
+.rmPurchase .rmDelivery{display:grid;gap:10px;background:linear-gradient(140deg,#edf5ff,#f8fbff);border:1px solid #cfdeee;padding:14px;margin:12px 0;border-radius:16px}
+.rmDelivery>div,.rmDelivery button{display:flex;align-items:center;gap:8px;color:#112f4b;font:800 17px/1.25 system-ui}
+.rmDelivery button{cursor:pointer;justify-content:center;background:white;border:1px solid #94aec6;border-radius:12px;padding:10px;min-height:46px;font-size:15px}
+.rmDelivery button.rmReceived{background:#ff7a17;border-color:#ff7a17;color:#102941}
+.rmDelivery button.rmReturn{background:transparent;color:#a42a33;border-color:transparent;font-size:14px}

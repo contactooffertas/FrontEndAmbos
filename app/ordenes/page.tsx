@@ -322,11 +322,11 @@ export default function OrdenesPage() {
       setOrders(data);
 
       // Abrir esta pantalla equivale a leer las notificaciones de pedidos.
-      await fetch(`${API}/orders/seller/read`, {
+      if(!document.hidden && data.some(o=>!(o as SellerOrder & {sellerSeenAt?:string}).sellerSeenAt)) { await fetch(`${API}/orders/seller/read`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => null);
-      window.dispatchEvent(new Event("rm-orders-read"));
+      window.dispatchEvent(new Event("rm-orders-read")); }
 
       const incoming = new Set(data.map(o => o._id));
       const isNew    = new Set<string>();
@@ -362,21 +362,21 @@ export default function OrdenesPage() {
     };
   }, [user]);
 
-  const handleShip = async (orderId: string) => {
+  const handleShip = async (orderId: string,accept=false) => {
     setDispatching(orderId);
     try {
-      const res = await fetch(`${API}/orders/${orderId}/ship`, {
+      const res = await fetch(`${API}/orders/${orderId}/${accept?"accept":"ship"}`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json().catch(() => ({}));
       const Swal = (await import("sweetalert2")).default;
       if (res.ok) {
-        setOrders(prev => prev.map(o => o._id === orderId ? { ...o, status: "shipped" } : o));
+        setOrders(prev => prev.map(o => o._id === orderId ? { ...o, status: accept?"confirmed":"shipped" } : o));
         setNewOrderIds(prev => { const n = new Set(prev); n.delete(orderId); return n; });
-        await Swal.fire({ icon: "success", title: "Pedido despachado", text: "El comprador ya verá el pedido como enviado.", timer: 2200, showConfirmButton: false });
+        await Swal.fire({ icon: "success", title: accept?"Pedido aceptado":"Pedido despachado", text:data.pushAccepted?"El servicio de notificaciones aceptó el aviso al comprador.":"El cambio quedó en Mis compras. No se pudo confirmar el envío de la notificación al dispositivo.", timer: 4800, showConfirmButton: false });
       } else {
-        await Swal.fire({ icon: "error", title: "No se pudo despachar", text: data.message || "Intentá nuevamente." });
+        await Swal.fire({ icon: "error", title: accept?"No se pudo aceptar":"No se pudo despachar", text: data.message || "Intentá nuevamente." });
       }
     } catch {
       const Swal = (await import("sweetalert2")).default;
@@ -543,12 +543,13 @@ export default function OrdenesPage() {
                   <div className="orden-actions">
                         {(status === "pending" || status === "confirmed") && (
                       <>
+                        {status==="pending"&&<button type="button" disabled={!!dispatching} onClick={()=>handleShip(order._id,true)} style={{border:0,borderRadius:12,background:"#ff7915",color:"#102941",fontWeight:800,padding:"12px 16px",minHeight:46,cursor:"pointer"}}>Aceptar pedido</button>}
                         <button
                           style={{
                             display: "flex",
                             alignItems: "center",
                             gap: "6px",
-                            backgroundColor: "#0d6efd",
+                            backgroundColor: "#102e49",
                             color: "#fff",
                             border: "none",
                             padding: "8px 14px",
@@ -559,7 +560,7 @@ export default function OrdenesPage() {
                             opacity: dispatching === order._id ? 0.7 : 1,
                           }}
                           onClick={() => handleShip(order._id)}
-                          disabled={dispatching === order._id || (!!order.payment?.method && order.payment.method !== "direct" && order.payment.status !== "paid")}>
+                          disabled={!!dispatching || (!!order.payment?.method && order.payment.method !== "direct" && order.payment.status !== "paid")}>
                           <Truck size={15} />
                           {dispatching === order._id
                             ? "Despachando..."

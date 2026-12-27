@@ -33,6 +33,8 @@ export default function Navbar(){
   const router=useRouter();
   const [dropdownOpen,setDropdownOpen]=useState(false);
   const [searchQuery,setSearchQuery]=useState("");
+  const [highlight,setHighlight]=useState<Notice|null>(null);
+  useEffect(()=>{if(!highlight)return;const timer=setTimeout(()=>setHighlight(null),6500);return()=>clearTimeout(timer)},[highlight]);
   const [notices,setNotices]=useState<Notice[]>([]);
   const [notifOpen,setNotifOpen]=useState(false);
   const [chatUnread,setChatUnread]=useState(0);
@@ -52,34 +54,41 @@ export default function Navbar(){
   useEffect(()=>{setDropdownOpen(false);setNotifOpen(false)},[pathname]);
 
   useEffect(()=>{
+    setHighlight(null);setNotices([]);setPendingOrders(0);setChatUnread(0);
     if(!user)return;
     const token=localStorage.getItem("marketplace_token");
     if(!token)return;
     let cancelled=false;
+    let previous=new Set<string>();
+    let sequence=0;
 
     const loadCenter=async()=>{
+      if(document.hidden)return;
+      const run=++sequence;
       try{
-        const [annRes,chatRes,ordersRes]=await Promise.all([
+        const [annRes,chatRes,ordersRes,purchaseRes]=await Promise.all([
           fetch(`${API}/announcements/active`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"}),
           fetch(`${API}/chat/conversations`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"}),
           fetch(`${API}/orders/${user.role==="seller"?"seller":"my"}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"})
-        ]);
+          ,user.role==="seller"?fetch(API+"/orders/my",{headers:{Authorization:"Bearer "+token},cache:"no-store"}):null
+        ].map(async request=>{try{return await request}catch{return null}}));
 
-        if(cancelled)return;
-        const annData=annRes.ok?await annRes.json():{announcements:[]};
-        const chats=chatRes.ok?await chatRes.json():[];
+        if(cancelled||run!==sequence)return;
+        const annData=annRes?.ok?await annRes.json():{announcements:[]};
+        const chats=chatRes?.ok?await chatRes.json():[];
+        const purchases=purchaseRes?.ok?await purchaseRes.json():[];
         const sellerOrders=ordersRes && ordersRes.ok ? await ordersRes.json() : [];
-        if(cancelled)return;
+        if(cancelled||run!==sequence)return;
 
         const announcements=Array.isArray(annData?.announcements)?annData.announcements:[];
         const unseenAnnouncements=announcements.filter((x:any)=>!localStorage.getItem(`rm_nav_ann_seen_${x._id}`));
         const chatItems=Array.isArray(chats)?chats.filter((c:any)=>Number(c.unreadCount||0)>0):[];
         const unreadTotal=chatItems.reduce((sum:number,c:any)=>sum+Number(c.unreadCount||0),0);
         setChatUnread(unreadTotal);
-        const pendingOrderItems = Array.isArray(sellerOrders)
-          ? sellerOrders.filter((o:any)=>user.role==="seller" ? ["pending","delivered","returned"].includes(o.status) && !o.sellerSeenAt : ["confirmed","shipped","delivered","returned"].includes(o.status) && !o.buyerStatusSeenAt)
-          : [];
-        setPendingOrders(user.role==="seller" ? pendingOrderItems.length : 0);
+        const sales=user.role==="seller"&&Array.isArray(sellerOrders)?sellerOrders.filter(o=>!o.sellerSeenAt&&(["pending","delivered","returned"].includes(o.status)||o.payment?.status==="verifying"||o.payment?.refundStatus==="requested"||o.deliveryReviewRequestedAt)):[];
+        const mine=user.role==="seller"?purchases:sellerOrders;
+        const bought=Array.isArray(mine)?mine.filter(o=>!o.buyerStatusSeenAt&&(["confirmed","shipped","delivered","returned"].includes(o.status)||o.payment?.status==="rejected")):[];
+        setPendingOrders(sales.length);
 
         const annNotices:Notice[]=unseenAnnouncements.slice(0,20).map((x:any)=>({
           id:String(x._id),
@@ -89,20 +98,23 @@ export default function Navbar(){
           kind:"announcement"
         }));
         const chatNotices:Notice[]=chatItems.slice(0,10).map((c:any)=>({
-          id:`chat-${c._id}`,
+          id:`chat-${c._id}-${c.lastMessage?._id||c.updatedAt||c.unreadCount}`,
           title:`Mensaje de ${c.other?.name||"un usuario"}`,
           body:c.lastMessage?.text?String(c.lastMessage.text):"Te enviaron una imagen",
           url:`/chatpage?conversationId=${c._id}`,
           kind:"chat"
         }));
-        const orderNotices:Notice[]=pendingOrderItems.slice(0,10).map((o:any)=>({
-          id:`order-${o._id}`,
-          title:user.role==="seller"?(o.status==="delivered"?"Venta terminada":o.status==="returned"?"Pedido devuelto":"Nueva orden de compra"):"Tu pedido cambió de estado",
-          body:user.role==="seller"?(o.status==="delivered"?`${o.buyer?.name||"El comprador"} confirmó que se queda con el producto`:o.status==="returned"?`${o.buyer?.name||"El comprador"} devolvió el pedido`:`${o.buyer?.name||"Un comprador"} realizó un pedido`):`${o.businessName||"El negocio"}: ${o.status==="shipped"?"pedido despachado":o.status==="confirmed"?"pedido confirmado":o.status==="delivered"?"pedido entregado":"pedido actualizado"}`,
-          url:user.role==="seller"?"/ordenes":"/panel?tab=purchases",
-          kind:user.role==="seller"?"seller-order":"buyer-order"
-        }));
-        setNotices([...orderNotices,...chatNotices,...annNotices]);
+        function orderNotice(o:any,seller:boolean):Notice{
+          const title=seller?
+            o.status==="delivered"?"Entrega confirmada":o.status==="returned"?"Pedido devuelto":o.payment?.refundStatus==="requested"?"Reintegro solicitado":o.payment?.status==="verifying"?"Pago para verificar":o.deliveryReviewRequestedAt?"Revisar entrega":"Nueva compra"
+            :o.payment?.status==="refunded"?"Reintegro informado":o.payment?.status==="rejected"?"Revisá tu pago":o.status==="shipped"?"Pedido despachado":o.status==="confirmed"?(o.payment?.status==="paid"?"Pago confirmado":"Pedido aceptado"):o.status==="delivered"?"Pedido entregado":"Pedido devuelto";
+          return {id:"order-"+o._id+"-"+title,title,body:(seller?o.buyer?.name||"Comprador":o.businessName||"Negocio")+" · #"+String(o._id).slice(-8).toUpperCase(),url:seller?"/ordenes":"/panel?tab=purchases",kind:seller?"seller-order":"buyer-order"};
+        }
+        const events:Notice[]=[...bought.map(o=>orderNotice(o,false)),...sales.map(o=>orderNotice(o,true)),...chatNotices];
+        const fresh=events.find(n=>!previous.has(n.id));
+        if(fresh&&!document.hidden)setHighlight(fresh);
+        previous=new Set(events.map(n=>n.id));
+        setNotices([...events,...annNotices]);
       }catch{}
     };
 
@@ -114,14 +126,15 @@ export default function Navbar(){
     document.addEventListener("visibilitychange",onFocus);
     window.addEventListener("rm-orders-read",onOrdersRead);
     return()=>{cancelled=true;clearInterval(interval);window.removeEventListener("focus",onFocus);document.removeEventListener("visibilitychange",onFocus);window.removeEventListener("rm-orders-read",onOrdersRead)};
-  },[user?.id]);
+  },[user?.id,user?.role]);
 
   const openNotice=async(n:Notice)=>{
+    setHighlight(null);
     setNotices(prev=>prev.filter(x=>x.id!==n.id));
     setNotifOpen(false);
     const token=localStorage.getItem("marketplace_token");
     if(token && (n.kind==="seller-order"||n.kind==="buyer-order")){
-      await fetch(`${API}/orders/${n.kind==="seller-order"?"seller":"my"}/read`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`}}).catch(()=>null);
+      void fetch(`${API}/orders/${n.kind==="seller-order"?"seller":"my"}/read`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`}}).catch(()=>null);
       setPendingOrders(0);
     }
     if(n.kind==="announcement") localStorage.setItem(`rm_nav_ann_seen_${n.id}`,"1");
@@ -132,6 +145,7 @@ export default function Navbar(){
   const currentSlug=pathname.startsWith("/categoria/")?(pathname.split("/categoria/")[1]?.split("?")[0]??""):"";
 
   return <>
+    {user&&highlight&&!notifOpen&&!dropdownOpen&&<div role="status" className="rmNoticeToast"><button onClick={()=>void openNotice(highlight)}><Bell size={23}/><span><strong>{highlight.title}</strong><small>{highlight.kind==="chat"?"Abrir conversación":highlight.body}</small></span></button><button aria-label="Descartar aviso" onClick={()=>setHighlight(null)}><X size={19}/></button></div>}
     <header className="navbar"><div className="navbar-inner">
       <Link href="/" className="navbar-logo" aria-label="Rosario Market — Ir al inicio">
         <span className="navbar-logo-badge"><img src="/assets/navbarbolsa.png" alt="" className="navbar-logo-badge-img"/></span>

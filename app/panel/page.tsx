@@ -66,6 +66,7 @@ interface Purchase {
   businessId?: string;
   buyerRating?: RatingData | null;
   sellerRating?: RatingData | null;
+  shippedAt?:string|null;
   needsDeliveryReview?: boolean;
   deliveryReviewRequestedAt?: string | null;
   payment?: {
@@ -405,7 +406,7 @@ function OrderPaymentBox({ order, onChanged }: { order: Purchase; onChanged: () 
     onChanged();
   };
 
-  if (!methods && !isExternal) return null;
+  if (!isExternal && (!["pending","confirmed"].includes(order.status) || !(methods?.bna?.enabled || methods?.santafe?.enabled || methods?.mercadopago?.enabled))) return null;
 
   const statusText: Record<string, string> = {
     pending: "Pago iniciado",
@@ -574,6 +575,7 @@ function PanelContent() {
   const defaultTab = (searchParams?.get("tab") as Tab) || "cart";
 
   const [tab, setTab] = useState<Tab>(defaultTab);
+  useEffect(()=>{if(["cart","favorites","purchases"].includes(defaultTab))setTab(defaultTab)},[defaultTab]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [favoriteBusinesses, setFavoriteBusinesses] = useState<FavoriteBusiness[]>([]);
   const [favoritesLoading, setFavoritesLoading] = useState(false);
@@ -595,7 +597,7 @@ function PanelContent() {
      .then((r) => r.json())
      .then(async (data) => {
        setPurchases(Array.isArray(data)? data : []);
-       if (tab === "purchases") {
+       if (tab === "purchases" && !document.hidden && Array.isArray(data) && data.some(o=>!o.buyerStatusSeenAt&&(o.status!=="pending"||o.payment?.status==="rejected"))) {
          await fetch(`${API}/orders/my/read`, { method: "PATCH", headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
          window.dispatchEvent(new Event("rm-orders-read"));
        }
@@ -981,7 +983,7 @@ function PanelContent() {
                     icon: <Clock size={13} />,
                   };
                   return (
-                    <div key={p._id} className="purchase-card">
+                    <div key={p._id} className="purchase-card rmPurchase">
                       <div className="purchase-card-header">
                         <div>
                           <span className="purchase-card-id">
@@ -1009,24 +1011,7 @@ function PanelContent() {
                       <OrderTicket order={p} />
                   {p.businessPhone && p.status!== "returned" && (
                         <>
-                          <p
-                            style={{
-                              marginTop: "0.75rem",
-                              backgroundColor: "rgba(59,130,246,0.12)",
-                              color: "#1e40af",
-                              padding: "8px 12px",
-                              borderRadius: "8px",
-                              fontSize: "0.8rem",
-                              fontWeight: "600",
-                              lineHeight: "1.4",
-                              border: "1px solid rgba(59,130,246,0.25)",
-                            }}
-                          >
-                            📦 Antes de definir la entrega, coordiná por
-                            WhatsApp los detalles del envío, incluyendo costos,
-                            forma de despacho y cualquier gasto adicional.
-                          </p>
-
+                          {(p.status==="pending"||p.status==="confirmed")&&<p className="rmCoord">Coordiná con el negocio el envío, los plazos y el costo de entrega.</p>}
                           <a
                             href={`https://wa.me/${p.businessPhone.replace(/\D/g, "")}?text=${encodeURIComponent(
                               `Hola! Te escribo sobre mi pedido #${p._id
@@ -1054,7 +1039,7 @@ function PanelContent() {
                               textDecoration: "none",
                             }}
                           >
-                            <MessageCircle size={13} /> Contactar negocio
+                            <MessageCircle size={18} /> Consultar por WhatsApp
                           </a>
                         </>
                       )}
@@ -1072,60 +1057,14 @@ function PanelContent() {
 )}
 
                       {p.status === "shipped" && (
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: "0.6rem",
-                            marginTop: "0.75rem",
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <div style={{ width: "100%", padding: "10px 12px", borderRadius: 10, background: "#e0f2fe", color: "#075985", fontSize: ".82rem", fontWeight: 800 }}>
-                            🚚 El vendedor despachó tu pedido. Cuando lo recibas, confirmá qué querés hacer.
-                          </div>
-                          {p.needsDeliveryReview && <p role="status" style={{ width: "100%", color: "#b45309", fontWeight: 700 }}>
-                            ⚠️ Entrega pendiente de revisión. Si ya lo recibiste, confirmalo; si no llegó, avisá al negocio.
-                          </p>}
-                          {!p.deliveryReviewRequestedAt && <button onClick={() => requestDeliveryReview(p._id)} type="button">Todavía no lo recibí</button>}
-                          {p.deliveryReviewRequestedAt && <span role="status">Aviso de entrega pendiente registrado</span>}
-                          <button
-                            onClick={() => handleKeep(p._id)}
-                            style={{
-                              background:
-                                "linear-gradient(135deg,#10b981,#059669)",
-                              color: "#fff",
-                              border: "none",
-                              borderRadius: 10,
-                              padding: "0.55rem 1.2rem",
-                              fontWeight: 700,
-                              fontSize: "0.85rem",
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 6,
-                            }}
-                          >
-                            <CheckCircle size={14} /> Ya recibí el producto
-                          </button>
-                          <button
-                            onClick={() => handleReturn(p._id)}
-                            style={{
-                              background: "rgba(239,68,68,0.15)",
-                              color: "#fca5a5",
-                              border: "1.5px solid rgba(239,68,68,0.35)",
-                              borderRadius: 10,
-                              padding: "0.55rem 1.2rem",
-                              fontWeight: 700,
-                              fontSize: "0.85rem",
-                              cursor: "pointer",
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 6,
-                            }}
-                          >
-                            <RotateCcw size={14} /> Devolver
-                          </button>
-                        </div>
+                        <section className="rmDelivery">
+                          <div><Truck size={23}/><strong>Tu pedido está en camino</strong></div>
+                          <p>Confirmá la entrega cuando tengas el producto.</p>
+                          <button type="button" className="rmReceived" onClick={()=>handleKeep(p._id)}><CheckCircle size={19}/>Ya recibí el producto</button>
+                          {p.deliveryReviewRequestedAt?<p role="status">Ya registramos tu aviso de entrega pendiente.</p>:
+                           <button type="button" onClick={()=>requestDeliveryReview(p._id)}>Todavía no lo recibí</button>}
+                          <button type="button" className="rmReturn" onClick={()=>handleReturn(p._id)}><RotateCcw size={16}/>Devolver producto</button>
+                        </section>
                       )}
 
                       {p.status === "delivered" && (

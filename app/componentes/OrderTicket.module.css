@@ -26,3 +26,9 @@
 .exportBar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .exportBar button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;background:#12314d;color:white;font:700 14px system-ui;border:0;padding:9px;cursor:pointer}
 .exportBar button+button{background:#fff2e6;color:#a53b00}
+
+.ticket .exportBar button{flex:1 1 124px;min-width:0;min-height:46px;padding:10px 6px;line-height:1.2;font-size:14px}
+.exportBar button svg{flex:none}
+.ticket .exportBar button+button{background:#ff801d;color:#102941}
+.ticket .store{font-size:18px;color:#112f4a}
+.ticket small[role=status]:not(:empty){margin-top:10px;font-size:14px;color:#114f70}
