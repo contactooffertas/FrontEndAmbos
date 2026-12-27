@@ -54,6 +54,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    private fun reportPushPermission() {
+        if (!::webView.isInitialized || isDestroyed) return
+        val granted = androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('rm-push-permission',{detail:$granted}))", null)
+    }
+
+    private val productNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { reportPushPermission() }
+
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             if (it) continuePermissionFlow()
@@ -95,6 +104,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private inner class AndroidPermissionBridge {
+        @JavascriptInterface
+        fun requestPushOnly() {
+            runOnUiThread {
+                val uri = Uri.parse(webView.url ?: return@runOnUiThread)
+                if (uri.scheme != "https" || uri.host !in setOf("www.rosariomarket.com.ar","rosariomarket.com.ar")) return@runOnUiThread
+                if (Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    productNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else reportPushPermission()
+            }
+        }
+
         @JavascriptInterface
         fun nearbyState(): String = when {
             GeofenceManager.session(this@MainActivity) == null -> "off"
