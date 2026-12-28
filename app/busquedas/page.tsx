@@ -132,7 +132,7 @@ function Inbox(){
       <h2>Pedí ofertas a tu zona</h2>
       <p>Lo recibirán los negocios del rubro o profesionales del oficio elegido. No incluyas tu teléfono ni tu dirección en el aviso.</p>
       <form onSubmit={create}>
-        <label>¿Qué necesitás?<input name="title" required minLength={4} maxLength={100} placeholder="Ej. Dos cubiertas 175/65 R14"/></label>
+        <label>¿Qué necesitás?<input name="title" defaultValue={(params.get("q")||"").slice(0,100)} required minLength={4} maxLength={100} placeholder="Ej. Dos cubiertas 175/65 R14"/></label>
         <div>
           <strong>Foto de referencia (opcional)</strong>
           <Photo src={photo}/>
