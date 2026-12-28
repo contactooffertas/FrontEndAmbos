@@ -24,3 +24,14 @@
 .me,.them{border-radius:14px;padding:12px;margin:10px 0;background:#f4f6f9;width:90%}
 .me{margin-left:auto;background:#e5f2ff}
 .card b{color:#ac360a}
+.photo{display:grid;place-items:center;background:#f3f6fa;border-radius:14px;overflow:hidden;margin:12px 0;height:clamp(200px,42vw,360px)}
+.photo img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.photo{grid-template-rows:minmax(0,1fr)}
+.brand{background:#081c3b;height:170px}
+.brand img{width:65%;height:65%}
+.photo.thumb{height:76px;width:76px;margin:0;flex:none}
+.box .card{display:flex;align-items:center;gap:14px}
+.card>div:last-child{min-width:0}
+.box .file{cursor:pointer;padding:12px;border:1px dashed #6e92be;border-radius:12px;color:#15497f;text-align:center;background:#f3f8ff}
+.box .file:focus-within{outline:3px solid #2374cb}
+.file input{position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0;border:none}
