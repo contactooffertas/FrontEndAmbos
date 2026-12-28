@@ -52,6 +52,7 @@ class RosarioMessagingService : FirebaseMessagingService() {
             type = type,
             tag = tag,
             imageUrl = image,
+            reply = data,
         )
     }
 }
@@ -66,11 +67,11 @@ object FcmRegistration {
 
         val sameToken = prefs.getString("registered_fcm_token", "") == token
         val sameAuth = prefs.getString("registered_auth", "") == auth
-        val lastSuccess = prefs.getLong("registered_at", 0L)
+        val lastSuccess = prefs.getLong("registered_inline_at", 0L)
         if (sameToken && sameAuth && System.currentTimeMillis() - lastSuccess < RETRY_WINDOW_MS) return
 
         Thread {
-            val json = JSONObject().put("token", token).put("platform", "android").toString()
+            val json = JSONObject().put("token", token).put("platform", "android").put("inlineReply", true).toString()
             val request = Request.Builder()
                 .url("https://new-backend-lovat.vercel.app/api/push/fcm/register")
                 .header("Authorization", "Bearer $auth")
@@ -83,14 +84,14 @@ object FcmRegistration {
                         prefs.edit()
                             .putString("registered_fcm_token", token)
                             .putString("registered_auth", auth)
-                            .putLong("registered_at", System.currentTimeMillis())
+                            .putLong("registered_inline_at", System.currentTimeMillis())
                             .apply()
                     } else {
-                        prefs.edit().remove("registered_at").apply()
+                        prefs.edit().remove("registered_inline_at").apply()
                     }
                 }
             }.onFailure {
-                prefs.edit().remove("registered_at").apply()
+                prefs.edit().remove("registered_inline_at").apply()
             }
         }.start()
     }

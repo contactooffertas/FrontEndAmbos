@@ -57,11 +57,12 @@ object NotificationHelper {
         type: String,
         tag: String,
         imageUrl: String,
+        reply: Map<String,String> = emptyMap(),
     ) {
         createChannel(context)
         val target = normalizeTargetUrl(url, conversationId)
         val stableKey = messageId.ifBlank { tag.ifBlank { "$type-$target-" + System.currentTimeMillis() } }
-        val notificationId = stableKey.hashCode()
+        val notificationId = (stableKey + java.util.UUID.randomUUID()).hashCode()
         val open = Intent(context, MainActivity::class.java)
             .putExtra("url", target)
             .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
@@ -80,9 +81,25 @@ object NotificationHelper {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
             .setContentIntent(pending)
-            .setNumber(badgeCount.coerceAtLeast(1))
-            .setGroup(GROUP)
-            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setNumber(1)
+
+        if (type == "wanted" && reply.containsKey("wantedId")) {
+            val input = androidx.core.app.RemoteInput.Builder("answer")
+                .setLabel("Escribí tu respuesta").build()
+            val action = Intent(context, WantedReplyReceiver::class.java)
+                .setAction("com.rosariomarket.app.REPLY.$notificationId")
+                .putExtra("id", notificationId)
+                .putExtra("wanted", reply["wantedId"].orEmpty())
+                .putExtra("seller", reply["seller"].orEmpty())
+                .putExtra("recipient", reply["recipient"].orEmpty())
+            val flags = PendingIntent.FLAG_ONE_SHOT or
+                (if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
+            val send = PendingIntent.getBroadcast(context, notificationId, action, flags)
+            builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .addAction(NotificationCompat.Action.Builder(R.drawable.ic_rm_notification, "Responder", send)
+                    .addRemoteInput(input).setAuthenticationRequired(true).build())
+        }
 
         if (type == "chat_message" || type == "group_message") {
             val sender = Person.Builder().setName(title).build()
@@ -91,7 +108,7 @@ object NotificationHelper {
 
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.notify(notificationId, builder.build())
-        showSummary(context, manager, badgeCount)
+
     }
 
     fun clearAll(context: Context) {
@@ -102,15 +119,8 @@ object NotificationHelper {
     fun opened(context: Context, intent: Intent?) {
         val id = intent?.getIntExtra(EXTRA_NOTIFICATION_ID, Int.MIN_VALUE) ?: Int.MIN_VALUE
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (id == Int.MIN_VALUE) {
-            // La notificación resumen no tiene id individual. Al tocarla debe
-            // desaparecer junto con el contador acumulado.
-            if (!intent?.getStringExtra("url").isNullOrBlank()) manager.cancelAll()
-            return
-        }
+        if (id == Int.MIN_VALUE) return
         manager.cancel(id)
-        val remaining = currentVisibleCount(context)
-        if (remaining <= 0) manager.cancel(SUMMARY_ID) else showSummary(context, manager, remaining)
         intent?.removeExtra(EXTRA_NOTIFICATION_ID)
     }
 
@@ -146,25 +156,4 @@ object NotificationHelper {
         return manager.activeNotifications.count { it.id != SUMMARY_ID }
     }
 
-    private fun showSummary(context: Context, manager: NotificationManager, badgeCount: Int) {
-        val count = badgeCount.coerceAtLeast(1)
-        val open = Intent(context, MainActivity::class.java)
-            .putExtra("url", "https://www.rosariomarket.com.ar/chatpage")
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val pending = PendingIntent.getActivity(context, SUMMARY_ID, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val summary = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_rm_notification)
-            .setContentTitle("Rosario Market")
-            .setContentText(if (count == 1) "1 notificación pendiente" else "$count notificaciones pendientes")
-            .setStyle(NotificationCompat.InboxStyle().setSummaryText("$count pendientes"))
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setGroup(GROUP)
-            .setGroupSummary(true)
-            .setOnlyAlertOnce(true)
-            .setAutoCancel(true)
-            .setContentIntent(pending)
-            .setNumber(count)
-            .build()
-        manager.notify(SUMMARY_ID, summary)
-    }
 }

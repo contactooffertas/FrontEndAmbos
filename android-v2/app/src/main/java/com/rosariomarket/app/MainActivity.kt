@@ -243,11 +243,12 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun clearNotifications() {
-            NotificationHelper.clearAll(this@MainActivity)
+            // Opening chat must not dismiss unrelated sales or announcements.
         }
 
         @JavascriptInterface
         fun logout() {
+            NotificationHelper.clearAll(this@MainActivity)
             GeofenceManager.disable(this@MainActivity)
             getSharedPreferences("rm_push", MODE_PRIVATE).edit().remove("auth").apply()
         }
