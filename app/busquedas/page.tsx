@@ -1,4 +1,5 @@
 "use client";
+import { Related } from "./Related";
 import { Suspense,useEffect,useState,type FormEvent } from "react";
 import { useSearchParams,useRouter } from "next/navigation";
 import Link from "next/link";
@@ -170,6 +171,7 @@ function Inbox(){
           if(confirm("¿Cerrar el aviso? Ya no podrán intercambiar mensajes."))void run(async()=>{await wanted("/"+id+"/close",{})});
         }}>Cerrar aviso</button>}
       </article>
+      {current.mine&&<Related id={current._id}/>}
       {current.threads.length?current.threads.map(conversation):current.mine?<p>{current.open?"Acá aparecerán las respuestas privadas.":"Sin propuestas."}</p>:current.open?conversation():null}
     </>:!offline&&"Cargando aviso…":list?<>
       {!list.items.length&&<p>Todavía no hay avisos en esta página. Podés publicar lo que necesitás.</p>}
