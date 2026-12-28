@@ -5,7 +5,7 @@ import { useEffect,useState } from "react";
 import { wanted } from "./api";
 import styles from "./wanted.module.css";
 
-export function WantedLink({signedIn}:{signedIn:boolean}){
+export function useWantedCount(signedIn:boolean){
   const [count,setCount]=useState(0);
   useEffect(()=>{
     if (!signedIn) return;
@@ -20,8 +20,13 @@ export function WantedLink({signedIn}:{signedIn:boolean}){
     window.addEventListener("focus",refresh);
     return ()=>{active=false;clearInterval(timer);window.removeEventListener("wanted-read",refresh);window.removeEventListener("focus",refresh)};
   },[signedIn]);
-  return <Link href="/busquedas" title="Estoy buscando" aria-label={"Estoy buscando"+(signedIn&&count?", "+count+" avisos sin leer":"")} className="category-item" style={{position:"relative"}}>
-    <Megaphone size={24}/>{signedIn&&count>0&&<b className={styles.badge}>{count>99?"99+":count}</b>}
+  return signedIn ? count : 0;
+}
+
+export function WantedLink({count,dock=false,current=false}:{count:number;dock?:boolean;current?:boolean}){
+  return <Link aria-current={current?"page":undefined} href="/busquedas" title="Estoy buscando" aria-label={"Estoy buscando"+(count?", "+count+" avisos sin leer":"")} className={dock?"rmWanted":"category-item"} style={{position:"relative"}}>
+    <Megaphone size={24}/>{count>0&&<b className={dock?undefined:styles.badge}>{count>99?"99+":count}</b>}
+    {dock&&<span>Estoy buscando</span>}
   </Link>;
 }
 export function WantedBanner(){
