@@ -1046,7 +1046,7 @@ function HomePageBody() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), searchParam ? 8000 : 7000);
+    const timeout = setTimeout(() => controller.abort(), searchParam ? 19000 : 7000);
     let active = true;
     setLoading(true);
 
@@ -1065,15 +1065,32 @@ function HomePageBody() {
       if (currentUserId) params.set("userId", currentUserId);
       const searchToken = typeof window !== "undefined" ? localStorage.getItem("marketplace_token") : null;
 
-      fetch(`${API}/search?${params.toString()}`, {
-        signal: controller.signal,
-        cache: "no-store",
-        headers: searchToken ? { Authorization: `Bearer ${searchToken}` } : undefined,
-      })
-        .then((response) => {
-          if (!response.ok) throw new Error(`Search: ${response.status}`);
-          return response.json();
-        })
+      // Retry only transient failures. Changing the query cancels both attempts.
+      const loadCatalog = async () => {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const request = new AbortController();
+          const cancel = () => request.abort();
+          controller.signal.addEventListener("abort", cancel, {once:true});
+          const timer = setTimeout(cancel, attempt ? 10000 : 8000);
+          try {
+            const response = await fetch(`${API}/search?${params.toString()}`, {
+              signal: request.signal,
+              cache: "no-store",
+              headers: searchToken ? { Authorization: `Bearer ${searchToken}` } : undefined,
+            });
+            if (response.ok) return await response.json();
+            if (response.status < 500 && response.status !== 408) break;
+          } catch (err) {
+            if (!active || controller.signal.aborted || attempt) throw err;
+          } finally {
+            clearTimeout(timer);
+            controller.signal.removeEventListener("abort", cancel);
+          }
+          if (!active || controller.signal.aborted) break;
+        }
+        throw new Error("Búsqueda no disponible");
+      };
+      loadCatalog()
         .then((data) => {
           if (!active) return;
           setAllProducts(Array.isArray(data?.products) ? dedupeById(data.products) : []);
