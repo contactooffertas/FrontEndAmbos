@@ -36,6 +36,21 @@ export default function Navbar(){
   const router=useRouter();
   const [dropdownOpen,setDropdownOpen]=useState(false);
   const [searchQuery,setSearchQuery]=useState("");
+  const [choices,setChoices]=useState<string[]>([]);
+  useEffect(()=>{
+    const q=searchQuery.trim();
+    const controller=new AbortController();
+    const timer=setTimeout(async()=>{
+      if(q.length<2 || containsForbiddenContent(q))return;
+      try{
+        const response=await fetch(API+"/search/suggest?q="+encodeURIComponent(q)+"&limit=8",{signal:controller.signal});
+        if(!response.ok)return;
+        const data=await response.json();
+        if(!controller.signal.aborted)setChoices(data.suggestions.map((item:{text:string})=>item.text));
+      }catch{/* La búsqueda manual sigue disponible. */}
+    },260);
+    return ()=>{clearTimeout(timer);controller.abort()};
+  },[searchQuery]);
   const [highlight,setHighlight]=useState<Notice|null>(null);
   useEffect(()=>{if(!highlight)return;const timer=setTimeout(()=>setHighlight(null),6500);return()=>clearTimeout(timer)},[highlight]);
   const [regular,setNotices]=useState<Notice[]>([]);
@@ -156,7 +171,7 @@ export default function Navbar(){
         <span className="navbar-logo-badge"><img src="/assets/navbarbolsa.png" alt="" className="navbar-logo-badge-img"/></span>
         <span className="navbar-logo-wordmark"><span className="navbar-logo-word-main">Rosario</span><span className="navbar-logo-word-accent">Market</span></span>
       </Link>
-      <form className="navbar-search" onSubmit={handleSearch}><Search size={16} className="navbar-search-icon"/><input placeholder="Buscar productos, negocios o servicios..." value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}/></form>
+      <form className="navbar-search" onSubmit={handleSearch}><Search size={16} className="navbar-search-icon"/><input placeholder="¿Qué estás buscando?" aria-label="Buscar productos, negocios y servicios" maxLength={120} list="rm-catalog-suggestions" autoComplete="off" value={searchQuery} onChange={e=>{setChoices([]);setSearchQuery(e.target.value)}}/><datalist id="rm-catalog-suggestions">{choices.map(text=><option key={text} value={text}/>)}</datalist></form>
       <div className="navbar-actions">
         {user&&<div ref={notifRef} style={{position:"relative"}}>
           <button className="bell-btn" aria-expanded={notifOpen} onClick={()=>setNotifOpen(v=>!v)} title="Notificaciones" aria-label="Notificaciones"><Bell size={22}/>{notices.length>0&&<span className="badge">{notices.length>9?"9+":notices.length}</span>}</button>
