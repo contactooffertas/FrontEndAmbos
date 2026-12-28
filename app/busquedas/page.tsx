@@ -11,8 +11,8 @@ import { Photo } from "./Photo";
 import { preparePhoto } from "./preparePhoto";
 import s from "./wanted.module.css";
 
-type Option={key:string;label:string};
-type Summary={photo?:string|null;_id:string;title:string;label:string;description:string;mine:boolean;budget:number|null;km:number;expires:string;open:boolean;closed:boolean;unread:boolean;count:number;replies:number;updated:string};
+type Option={aliases?:string[];key:string;label:string};
+type Summary={shareKey?:string;photo?:string|null;_id:string;title:string;label:string;description:string;mine:boolean;budget:number|null;km:number;expires:string;open:boolean;closed:boolean;unread:boolean;count:number;replies:number;updated:string};
 type Thread={id:string;name:string;messages:{text:string;price:number|null;mine:boolean;at:string}[]};
 type Detail=Summary & {threads:Thread[]};
 type List={items:Summary[];more:boolean};
@@ -27,10 +27,62 @@ function locate(){
     navigator.geolocation.getCurrentPosition(({coords})=>resolve({lat:coords.latitude,lng:coords.longitude}),denied,{timeout:10000,maximumAge:60000});
   });
 }
+const plain=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+function Recipient({options,title}:{options:Option[];title:string}){
+  const [filter,setFilter]=useState("");
+  const [chosen,choose]=useState("");
+  const query=plain(filter);
+  const matches=options.filter(o=>[o.label,...o.aliases||[]].some(a=>plain(a).includes(query)));
+  const suggestions=query?matches:options.filter(o=>o.aliases?.some(a=>(" "+plain(title)+" ").includes(" "+plain(a)+" ")));
+  const value=chosen||(suggestions.length===1?suggestions[0].key:"");
+  return <>
+    <label>Buscar rubro u oficio<input type="search" placeholder="¿Qué estás buscando?" value={filter} onChange={e=>{setFilter(e.target.value);choose("")}}/></label>
+    <label>Quién recibe el aviso<select name="key" required value={value} onChange={e=>choose(e.target.value)}>
+      <option value="" disabled>{matches.length?"Elegí un rubro u oficio":"Sin coincidencias"}</option>
+      {matches.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}
+    </select></label>
+    {value.startsWith("s:")&&<small>Revisá el oficio antes de enviar. Si no hay profesionales disponibles, podrás compartir el aviso por WhatsApp.</small>}
+  </>;
+}
+
+function ShareLink({token}:{token:string}){
+  const url="https://www.rosariomarket.com.ar/busquedas?aviso="+token;
+  const [message,setMessage]=useState("");
+  return <>
+    <a className={s.primary} target="_blank" rel="noopener noreferrer" href={"https://wa.me/?text="+encodeURIComponent("Mirá mi aviso en Rosario Market "+url)}>Compartir por WhatsApp</a>
+    <button type="button" onClick={async()=>{
+      try{await navigator.clipboard.writeText(url);setMessage("Enlace copiado")}
+      catch{setMessage("Seleccioná el enlace para copiarlo manualmente.")}
+    }}>Copiar enlace</button>
+    {message&&<><small role="status">{message}</small><input aria-label="Enlace del aviso" readOnly value={url} onFocus={e=>e.target.select()}/></>}
+  </>;
+}
+function Shared({token}:{token:string}){
+  const [item,setItem]=useState<Pick<Summary,"title"|"label"|"expires">>();
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    async function read(){
+      try{
+        if(!/^[a-f0-9]{48}$/.test(token))throw Error("Enlace inválido.");
+        const res=await fetch("https://new-backend-lovat.vercel.app/api/wanted/shared/"+token,{cache:"no-store",signal:ctrl.signal,referrerPolicy:"no-referrer"});
+        if(!res.ok)throw Error(res.status===404?"El aviso venció, se cerró o se desactivó el enlace.":"No se pudo abrir el aviso.");
+        setItem(await res.json());
+      }catch(e){if(!ctrl.signal.aborted)setError(fail(e))}
+    }
+    void read();
+    return ()=>ctrl.abort();
+  },[token]);
+  return <article>{item?<><small>{item.label}</small><h2>{item.title}</h2><p>Vigente hasta el {date(item.expires)}.</p>
+    <p>Si recibiste el pedido en Rosario Market, podés responder desde tu bandeja. También podés contestarle a quien te compartió el enlace por WhatsApp.</p></>:<p>{error||"Abriendo aviso…"}</p>}
+    <Link href="/busquedas">Ir a Estoy buscando</Link></article>;
+}
+
 function Inbox(){
   const params=useSearchParams();
   const router=useRouter();
   const id=params.get("id");
+  const [title,setTitle]=useState((params.get("q")||"").slice(0,100));
   const creating=params.has("nuevo");
   const [page,setPage]=useState(0);
   const [list,setList]=useState<List>();
@@ -151,7 +203,8 @@ function Inbox(){
       <h2>Pedí ofertas a tu zona</h2>
       <p>Lo recibirán los negocios del rubro o profesionales del oficio elegido. No incluyas tu teléfono ni tu dirección en el aviso.</p>
       <form onSubmit={create}>
-        <label>¿Qué necesitás?<input name="title" defaultValue={(params.get("q")||"").slice(0,100)} required minLength={4} maxLength={100} placeholder="Ej. Dos cubiertas 175/65 R14"/></label>
+        <label>¿Qué necesitás?<input name="title" value={title} onChange={e=>setTitle(e.target.value)} required minLength={4} maxLength={100} placeholder="¿Qué estás buscando?"/></label>
+        <Recipient options={options} title={title}/>
         <div>
           <strong>Foto de referencia (opcional)</strong>
           <Photo src={photo}/>
@@ -171,7 +224,7 @@ function Inbox(){
           <small>JPG, PNG o WebP de hasta 10 MB. Sin foto se muestra la bolsa de Rosario Market.</small>
           {photoError&&<p role="alert">{photoError}</p>}
         </div>
-        <label>Rubro u oficio<select name="key" required defaultValue=""><option value="" disabled>Elegí quién lo recibe</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
+        
         <label>Detalles opcionales<textarea name="description" maxLength={500} placeholder="Cantidad, medidas, color, cuándo lo necesitás…"/></label>
         <label>Presupuesto opcional en pesos<input type="number" name="budget" min="1" max="999999999"/></label>
         <label>Alcance<select name="km"><option value="0">Sin límite de distancia</option>{[1,3,5,10,25].map(k=><option key={k} value={k}>Hasta {k} km de mí</option>)}</select></label>
@@ -186,6 +239,15 @@ function Inbox(){
         <h2>{current.title}</h2><Photo src={current.photo}/><p>{current.description}</p>
         {current.budget&&<strong>Presupuesto {money(current.budget)}</strong>}
         {current.mine&&<p>Enviado a {current.count} {current.count===1?"destinatario":"destinatarios"} · {current.threads.length} propuestas</p>}
+        {current.mine&&current.open&&<div className={s.share}>
+          {current.count===0&&<strong>No había profesionales disponibles en esa zona. Nadie recibió el aviso.</strong>}
+          <small>Quien tenga el enlace verá solo el título, el rubro y el vencimiento. Revisá que el título no tenga datos privados.</small>
+          {current.shareKey&&<ShareLink key={current.shareKey} token={current.shareKey}/>}
+          <button type="button" disabled={busy} className={current.shareKey?s.secondary:undefined}
+            onClick={()=>void run(async()=>{await wanted("/"+id+"/share",{enabled:!current.shareKey})})}>
+            {current.shareKey?"Desactivar enlace":"Crear enlace para WhatsApp"}
+          </button>
+        </div>}
         {current.mine&&!current.closed&&<button className={s.secondary} disabled={busy} onClick={()=>{
           if(confirm("¿Cerrar el aviso? Ya no podrán intercambiar mensajes."))void run(async()=>{await wanted("/"+id+"/close",{})});
         }}>Cerrar aviso</button>}
@@ -209,7 +271,7 @@ function Content(){
   const {user,loading}=useAuth();
   const params=useSearchParams();
   return <section className={s.box}><h1>Estoy buscando</h1>
-    {loading?<p>Cargando…</p>:user?<Inbox key={params.toString() + user.email}/>:<article><p>Pedí ofertas a comercios cercanos y recibí respuestas privadas.</p><Link href="/login">Iniciar sesión</Link> · <Link href="/register">Crear cuenta gratis</Link></article>}
+    {params.has("aviso")?<Shared key={params.get("aviso")} token={params.get("aviso")||""}/>:loading?<p>Cargando…</p>:user?<Inbox key={params.toString() + user.email}/>:<article><p>Pedí ofertas a comercios cercanos y recibí respuestas privadas.</p><Link href="/login">Iniciar sesión</Link> · <Link href="/register">Crear cuenta gratis</Link></article>}
   </section>;
 }
 export default function Page(){

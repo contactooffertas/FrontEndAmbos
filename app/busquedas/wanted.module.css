@@ -47,3 +47,6 @@
 .entry:has(.remove){background:#fff;border:1px solid #dbe6f2;border-radius:18px;margin:16px 0;padding-bottom:12px}
 .entry:has(.remove) .card{margin:0 0 10px;border:0;border-bottom:1px solid #edf1f7;border-radius:18px 18px 0 0;box-shadow:none}
 .entry .remove{margin-left:16px}
+.share{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:16px 0;padding:16px;border-radius:16px;background:#eff6ff}
+.box .share a.primary{background:#08754b;text-align:center}
+.share input{min-width:0;width:100%}
