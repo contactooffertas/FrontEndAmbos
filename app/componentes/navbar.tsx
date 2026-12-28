@@ -65,7 +65,7 @@ export default function Navbar(){
   useEffect(()=>{
     const close=(e:MouseEvent)=>{
       if(dropdownRef.current&&!dropdownRef.current.contains(e.target as Node))setDropdownOpen(false);
-      if(notifRef.current&&!notifRef.current.contains(e.target as Node)&&!(e.target as Element).closest(".rmDock button"))setNotifOpen(false);
+      if(notifRef.current&&!notifRef.current.contains(e.target as Node))setNotifOpen(false);
     };
     document.addEventListener("mousedown",close);
     return()=>document.removeEventListener("mousedown",close);
@@ -202,7 +202,7 @@ export default function Navbar(){
       <Link href="/#negocios-cerca" onClick={()=>setDockTab("near")} aria-current={!notifOpen&&pathname==="/"&&dockTab==="near"?"location":undefined}><Store/>Negocios</Link>
       <WantedLink count={wantedCount} dock current={!notifOpen&&pathname==="/busquedas"}/>
       <Link href={user?"/panel?tab=favorites":"/login"} onClick={()=>setDockTab("favorites")} aria-current={!notifOpen&&pathname==="/panel"&&dockTab==="favorites"?"page":undefined}><Heart/>Favoritos</Link>
-      <button type="button" aria-label="Notificaciones" aria-expanded={notifOpen} onClick={()=>user?setNotifOpen(v=>!v):router.push("/login")}><Bell/>{user&&notices.length>0&&<b>{Math.min(99,notices.length)}</b>}Alertas</button>
+      <Link href="/videos" aria-current={!notifOpen&&pathname.startsWith("/videos")?"page":undefined}><Clapperboard aria-hidden="true"/>Videos</Link>
       <Link href={user?"/profile":"/login"} aria-current={!notifOpen&&pathname==="/profile"?"page":undefined}><User/>Mi cuenta</Link>
     </nav>
     <nav className="category-bar"><div className="category-bar-inner"><Link href="/" className={`category-item ${pathname==="/"?"active":""}`}><Home size={25}/></Link><WantedLink count={wantedCount}/><Link className={`category-item rm-video-nav ${pathname.startsWith("/videos")?"active":""}`} href="/videos" aria-label="Videos"><Clapperboard size={25} aria-hidden="true"/></Link><Link href="/servicios" className={`category-item ${pathname.startsWith("/servicios")?"active":""}`} title="Servicios"><CategoryIcon name="Servicios" size={32}/></Link>{user?.role==="seller"&&<Link href="/ordenes" className={`category-item ${pathname==="/ordenes"?"active":""}`} title="Órdenes"><Package size={25}/>{pendingOrders>0&&<span className="badge">{pendingOrders>9?"9+":pendingOrders}</span>}</Link>}{NAV_CATEGORIES.map(c=><Link key={c.id} href={`/categoria/${c.slug}`} className={`category-item ${currentSlug===c.slug?"active":""}`} title={c.name}><CategoryIcon name={c.iconName} size={29}/></Link>)}</div></nav>

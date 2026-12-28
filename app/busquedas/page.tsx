@@ -1,4 +1,5 @@
 "use client";
+import { Trash2 } from "lucide-react";
 import { Related } from "./Related";
 import { Suspense,useEffect,useState,type FormEvent } from "react";
 import { useSearchParams,useRouter } from "next/navigation";
@@ -46,7 +47,7 @@ function Inbox(){
   useEffect(()=>{
     let active=true,running=false;
     async function load(){
-      if(running)return;
+      if(running || busy)return;
       running=true;
       try{
         if(creating){
@@ -74,13 +75,31 @@ function Inbox(){
     const timer=setInterval(update,id?12000:30000);
     window.addEventListener("focus",update);
     return ()=>{active=false;clearInterval(timer);window.removeEventListener("focus",update)};
-  },[id,creating,page,refresh]);
+  },[id,creating,page,refresh,busy]);
   async function run(action:()=>Promise<void>){
     if(busy)return;
     setBusy(true);setError("");
     try{await action();reload(v=>v+1)}
     catch(e){setError(fail(e))}
     finally{setBusy(false)}
+  }
+  function deleteButton(item:Summary){
+    if(!item.mine || !item.closed)return null;
+    return <button type="button" className={s.remove} disabled={busy} aria-label={"Borrar aviso cerrado "+item.title}
+      onClick={()=>{
+        if(!window.confirm("¿Borrar «"+item.title+"» definitivamente? El aviso, la foto y todas las conversaciones se eliminarán para vos y los negocios. No se puede deshacer."))return;
+        void run(async()=>{
+          await wanted("/"+item._id+"/delete",{confirm:true});
+          window.dispatchEvent(new Event("wanted-read"));
+          if(id){
+            setDetail(undefined);
+            router.replace("/busquedas");
+          }else{
+            setList(prev=>prev&&{...prev,items:prev.items.filter(a=>a._id!==item._id)});
+            if(list?.items.length===1 && page>0)setPage(page-1);
+          }
+        });
+      }}><Trash2 size={17} aria-hidden/> Borrar aviso</button>;
   }
   function create(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -167,20 +186,21 @@ function Inbox(){
         <h2>{current.title}</h2><Photo src={current.photo}/><p>{current.description}</p>
         {current.budget&&<strong>Presupuesto {money(current.budget)}</strong>}
         {current.mine&&<p>Enviado a {current.count} {current.count===1?"destinatario":"destinatarios"} · {current.threads.length} propuestas</p>}
-        {current.mine&&current.open&&<button className={s.secondary} disabled={busy} onClick={()=>{
+        {current.mine&&!current.closed&&<button className={s.secondary} disabled={busy} onClick={()=>{
           if(confirm("¿Cerrar el aviso? Ya no podrán intercambiar mensajes."))void run(async()=>{await wanted("/"+id+"/close",{})});
         }}>Cerrar aviso</button>}
+        {deleteButton(current)}
       </article>
       {current.mine&&<Related id={current._id}/>}
       {current.threads.length?current.threads.map(conversation):current.mine?<p>{current.open?"Acá aparecerán las respuestas privadas.":"Sin propuestas."}</p>:current.open?conversation():null}
     </>:!offline&&"Cargando aviso…":list?<>
       {!list.items.length&&<p>Todavía no hay avisos en esta página. Podés publicar lo que necesitás.</p>}
-      {list.items.map(a=><Link className={s.card} key={a._id} href={"/busquedas?id="+a._id}>
+      {list.items.map(a=><div key={a._id} className={s.entry}><Link className={s.card} href={"/busquedas?id="+a._id}>
         <Photo src={a.photo} compact/><div>
         <small>{a.unread&&<b>● Sin leer · </b>}{a.mine?"Mi aviso":"Pedido recibido"} · {a.label}</small>
         <h2>{a.title}</h2>
         <span>{status(a)} · {a.mine?a.replies+" propuestas":a.replies?"Ver conversación":"Ver pedido"} →</span></div>
-      </Link>)}
+      </Link>{deleteButton(a)}</div>)}
       <div className={s.row}>{page>0&&<button onClick={()=>setPage(page-1)}>Anterior</button>}{list.more&&<button onClick={()=>setPage(page+1)}>Siguiente</button>}</div>
     </>:!offline&&"Cargando bandeja…"}
   </>;

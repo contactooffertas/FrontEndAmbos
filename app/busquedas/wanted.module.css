@@ -42,3 +42,8 @@
 .shop>a{display:inline-flex;align-items:center;gap:3px;min-height:42px;font-size:14px}
 .shop small a{text-decoration:underline}
 @media(max-width:520px){.shop{grid-template-columns:24px minmax(0,1fr);gap:4px 10px}.shop>a{grid-column:2}}
+.box button.remove{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 14px;font-size:14px;border:1px solid #efc1bf;color:#a52323;background:#fff7f6}
+.box button.remove:hover{background:#ffe7e4}
+.entry:has(.remove){background:#fff;border:1px solid #dbe6f2;border-radius:18px;margin:16px 0;padding-bottom:12px}
+.entry:has(.remove) .card{margin:0 0 10px;border:0;border-bottom:1px solid #edf1f7;border-radius:18px 18px 0 0;box-shadow:none}
+.entry .remove{margin-left:16px}
