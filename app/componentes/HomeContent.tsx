@@ -1,4 +1,5 @@
 "use client";
+import { WantedBanner } from "../busquedas/Entry";
 import {ProductView,PersonalProducts,markProductOpen} from "./ProductInterest";
 import near from "./Nearby.module.css";
 
@@ -9,6 +10,7 @@ import near from "./Nearby.module.css";
 
 import { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import CatalogResults, {type Directory} from "./CatalogResults";
 import MainLayout from "./MainLayout";
 import { useAuth } from "../context/authContext";
 import { useCart } from "../context/cartContext";
@@ -682,7 +684,9 @@ function localSearchSuggestions(query: string, limit = 8) {
 function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
   const router = useRouter();
   const [value, setValue] = useState(initialValue);
-  const [suggestions, setSuggestions] = useState<{ text: string; category?: string }[]>([]);
+  const [cursor,setCursor]=useState(-1);
+  const focused=useRef(false);
+  const [suggestions, setSuggestions] = useState<{ text: string; category?: string; source?:string }[]>([]);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -691,7 +695,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
 
   useEffect(() => {
     const q = value.trim();
-    if (q.length < 1) {
+    if (q.length < 2 || containsForbiddenContent(q)) {
       setSuggestions([]);
       setOpen(false);
       return;
@@ -710,7 +714,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
 
     const local = localSearchSuggestions(q, 8);
     setSuggestions(local);
-    setOpen(local.length > 0);
+    setOpen(focused.current && local.length > 0);
 
     const controller = new AbortController();
     const abortTimer = window.setTimeout(() => controller.abort(), 1800);
@@ -722,23 +726,16 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           const remote = Array.isArray(data?.suggestions) ? data.suggestions : [];
-          const inferredCategory = inferLocalCategory(q);
-          const safeRemote = inferredCategory
-            ? remote.filter((item: { text?: string; category?: string }) => {
-                const remoteCategory = normalizeSearchText(String(item?.category || ""));
-                return !remoteCategory || remoteCategory === normalizeSearchText(inferredCategory);
-              })
-            : remote;
-          const merged = [...local, ...safeRemote].filter(
-            (item, index, all) =>
-              all.findIndex((other) => other.text.toLowerCase() === item.text.toLowerCase()) === index
-          ).slice(0, 8);
+          if(controller.signal.aborted)return;
+          const merged = [...remote,...local].filter(
+            (item,index,all)=>item.text && all.findIndex(other=>normalizeSearchText(other.text)===normalizeSearchText(item.text))===index
+          ).slice(0,8);
           setSuggestions(merged);
-          setOpen(merged.length > 0);
+          setOpen(focused.current && merged.length > 0);
         })
         .catch(() => {})
         .finally(() => window.clearTimeout(abortTimer));
-    }, 90);
+    }, 240);
 
     return () => {
       window.clearTimeout(timer);
@@ -757,6 +754,8 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
     }
 
     // Al confirmar una búsqueda retraemos por completo las sugerencias.
+    focused.current=false;
+    setCursor(-1);
     setValue(q);
     setSuggestions([]);
     setOpen(false);
@@ -787,6 +786,8 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
         <input
           value={value}
           onChange={(event) => {
+            focused.current=true;
+            setCursor(-1);
             const nextValue = event.target.value;
             setValue(nextValue);
 
@@ -799,7 +800,12 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
 
             setOpen(true);
           }}
+          role="combobox" aria-expanded={open&&suggestions.length>0}
+          aria-autocomplete="list" aria-controls={open?"rm-search-options":undefined}
+          aria-activedescendant={open&&cursor>=0?"rm-search-"+cursor:undefined}
+          onBlur={()=>{focused.current=false;setOpen(false);setCursor(-1)}}
           onFocus={() => {
+            focused.current=true;
             const q = value.trim();
             const isSubmittedSearch =
               !!initialValue &&
@@ -807,11 +813,19 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
             if (!isSubmittedSearch && suggestions.length) setOpen(true);
           }}
           onKeyDown={(event) => {
-            if (event.key === "Enter") submit();
-            if (event.key === "Escape") setOpen(false);
+            if(event.nativeEvent.isComposing)return;
+            if(event.key==="Enter"){event.preventDefault();submit(open?suggestions[cursor]?.text:undefined)}
+            if(event.key==="Escape"){focused.current=false;setCursor(-1);setOpen(false)}
+            if(suggestions.length&&(event.key==="ArrowDown"||event.key==="ArrowUp")){
+              event.preventDefault();
+              setOpen(true);
+              const next=event.key==="ArrowDown"?(cursor+1)%suggestions.length:cursor<=0?suggestions.length-1:cursor-1;
+              setCursor(next);
+              requestAnimationFrame(()=>document.getElementById("rm-search-"+next)?.scrollIntoView({block:"nearest"}));
+            }
           }}
-          placeholder="¿Qué estás buscando? Ej: dónde comprar zapatillas"
-          aria-label="Buscar productos y negocios"
+          placeholder="¿Qué estás buscando?"
+          maxLength={120} aria-label="Buscar productos, negocios y servicios"
           style={{
             minWidth: 0,
             flex: 1,
@@ -842,7 +856,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
       </div>
 
       {open && suggestions.length > 0 && (
-        <div
+        <div id="rm-search-options" role="listbox"
           style={{
             position: "absolute",
             left: 0,
@@ -861,6 +875,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
           {suggestions.map((item, index) => (
             <button
               type="button"
+              role="option" tabIndex={-1} id={"rm-search-"+index} aria-selected={cursor===index}
               key={`${item.text}-${index}`}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => submit(item.text)}
@@ -871,7 +886,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
                 gap: 10,
                 border: 0,
                 borderBottom: index < suggestions.length - 1 ? "1px solid #f1f5f9" : 0,
-                background: "#fff",
+                background: cursor===index?"#e4f1ff":"#fff",
                 padding: "11px 13px",
                 textAlign: "left",
                 color: "#1f2937",
@@ -879,7 +894,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
               }}
             >
               <Search size={14} color="#f97316" />
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{item.text}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{item.text}</span>{item.source&&["Producto","Negocio","Servicio"].includes(item.source)&&<small style={{marginLeft:"auto"}}>{item.source}</small>}
             </button>
           ))}
         </div>
@@ -901,7 +916,10 @@ function HomePageBody() {
   // Un query vacío o compuesto sólo por espacios no es una búsqueda real.
   // Algunos WebView restauran esa URL al volver a abrir la app y antes eso
   // dejaba portada, negocios y productos atrapados en "sin resultados".
-  const searchParam = rawSearchParam?.trim() || "";
+  const searchParam = (rawSearchParam || "").trim().slice(0,120);
+  const [directory,setDirectory]=useState<Directory>({businesses:[],services:[],approximate:false});
+  const [searchError,setSearchError]=useState("");
+  const [retry,setRetry]=useState(0);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [publicHeroProducts, setPublicHeroProducts] = useState<Product[]>([]);
   const [featuredBusinesses, setFeaturedBusinesses] = useState<FeaturedBusiness[]>([]);
@@ -1002,7 +1020,7 @@ function HomePageBody() {
   useEffect(() => { lastFetchedNearbyCoordsRef.current = null; }, [activeCategory]);
 
   useEffect(() => {
-    if (nearbyLat === null || nearbyLng === null) return;
+    if (searchParam || nearbyLat === null || nearbyLng === null) return;
     const last = lastFetchedNearbyCoordsRef.current;
     const moved = !last || haversineMeters(last.lat, last.lng, nearbyLat, nearbyLng) >= NEARBY_FETCH_THRESHOLD_METERS;
     if (!moved) return;
@@ -1014,12 +1032,6 @@ function HomePageBody() {
       radius: String(effectiveRadius),
     });
     if (activeCategory) nearbyParams.set("category", activeCategory);
-    if (searchParam) {
-      nearbyParams.set("search", searchParam);
-      const inferredCategory = inferLocalCategory(searchParam);
-      if (inferredCategory) nearbyParams.set("category", inferredCategory);
-    }
-
     fetch(`${API}/business/nearby?${nearbyParams.toString()}`)
       .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
       .then((data: NearbyHomeBusiness[]) => {
@@ -1034,11 +1046,14 @@ function HomePageBody() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), searchParam ? 5500 : 7000);
+    const timeout = setTimeout(() => controller.abort(), searchParam ? 8000 : 7000);
     let active = true;
     setLoading(true);
 
     if (searchParam) {
+      setSearchError("");
+      setAllProducts([]);
+      setDirectory({businesses:[],services:[],approximate:false});
       const params = new URLSearchParams({ q: searchParam, limit: "60" });
       const searchLat = userHasLoc ? Number(userLat) : nearbyLat;
       const searchLng = userHasLoc ? Number(userLng) : nearbyLng;
@@ -1063,34 +1078,13 @@ function HomePageBody() {
           if (!active) return;
           setAllProducts(Array.isArray(data?.products) ? dedupeById(data.products) : []);
           setSearchRadiusInfo(data?.radius?.expanded ? data.radius as SearchRadiusInfo : null);
-          if (Array.isArray(data?.businesses) && data.businesses.length > 0) {
-            setNearbyBizList((current) => {
-              const merged = [...current, ...data.businesses];
-              const seen = new Set<string>();
-              return merged.filter((business: NearbyHomeBusiness) => {
-                const id = String((business as any)._id || (business as any).id || "");
-                if (!id) return true;
-                if (seen.has(id)) return false;
-                seen.add(id);
-                return true;
-              });
-            });
-          }
+          setDirectory({businesses:Array.isArray(data.businesses)?data.businesses:[],
+            services:Array.isArray(data.services)?data.services:[],approximate:!!data.approximate});
         })
-        .catch(async () => {
+        .catch(() => {
           if (!active) return;
           setSearchRadiusInfo(null);
-          const fallbackCategory = inferLocalCategory(searchParam);
-          try {
-            const fallbackParams = new URLSearchParams({ limit: "40" });
-            if (fallbackCategory) fallbackParams.set("category", fallbackCategory);
-            else fallbackParams.set("search", searchParam);
-            const fallbackResponse = await fetch(`${API}/products?${fallbackParams.toString()}`);
-            const fallbackData = fallbackResponse.ok ? await fallbackResponse.json() : null;
-            if (active) setAllProducts(Array.isArray(fallbackData?.products) ? dedupeById(fallbackData.products) : []);
-          } catch {
-            if (active) setAllProducts([]);
-          }
+          setSearchError("No pudimos completar la búsqueda.");
         })
         .finally(() => {
           if (active) setLoading(false);
@@ -1137,7 +1131,7 @@ function HomePageBody() {
       setLoading(false);
     }).finally(() => clearTimeout(timeout));
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
-  }, [currentUserId, userHasLoc, userLat, userLng, userRadius, activeCategory, searchParam]);
+  }, [currentUserId, userHasLoc, userLat, userLng, userRadius, activeCategory, searchParam, retry, searchParam ? nearbyBizRadius : 0, searchParam && !userHasLoc ? nearbyLat?.toFixed(3) : null, searchParam && !userHasLoc ? nearbyLng?.toFixed(3) : null]);
   useEffect(() => { if (!allProducts.length) return; const token = typeof window !== "undefined" ? localStorage.getItem("marketplace_token") : null; if (!token) { setReportedProductIds(new Set()); return; } const productIds = allProducts.filter((p) => !p._isFeatured).map((p) => p._id); if (!productIds.length) return; fetch(`${API}/reports/batch-check`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ productIds }) }).then((r) => (r.ok ? r.json() : null)).then((data) => { if (data?.reportedIds) setReportedProductIds(new Set(data.reportedIds as string[])); }).catch(() => {}); }, [allProducts]);
   useEffect(() => {
     let active = true;
@@ -1218,7 +1212,17 @@ function HomePageBody() {
     : nearbyBizRadius;
   const showNotifBanner = !!user && user.productAlerts===undefined && !user.notificationsEnabled && !notifBannerDismissed && !notifAlreadyGranted;
 
-  return <MainLayout><style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style><HomeHero showRegister={!user} searchValue={searchParam}>{heroProducts.length > 0 && <HeroSlider products={heroProducts} />}</HomeHero>{!searchParam && <PersonalProducts/>}<NearbyBusinessesSection geoStatus={nearbyGeoStatus} businesses={liveNearbyBizList} loading={nearbyBizLoading} error={nearbyBizError} radius={displayedNearbyRadius} radiusNotice={radiusExpansionMessage} onRadiusChange={handleNearbyRadiusChange} onRequestLocation={requestNearbyLocation} live={nearbyGeoStatus === "ok"} />{!user?.locationEnabled && !geoBannerDismissed && <div style={{ padding: "1.5rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><MapPin size={26} /></span><div className="geo-banner-text"><h3>¿Querés ver ofertas cerca tuyo?</h3><p>Activá tu ubicación y te mostramos los mejores productos de tu zona.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestGeo}>Activar ubicación</button><button className="btn btn-ghost" style={{ color: "rgba(255,255,255,0.5)" }} onClick={dismissGeoBanner}>✕</button></div></div></div>}{showNotifBanner && <div style={{ padding: "1rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><Bell size={26} /></span><div className="geo-banner-text"><h3>Activá las notificaciones</h3><p>Hola {user.name.split(" ")[0]}, no te pierdas ofertas exclusivas de tus favoritos.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestNotifications}>Activar</button><button className="btn btn-ghost" onClick={dismissNotifBanner}>✕</button></div></div></div>}<FlashOffersSection products={allProducts} />{featuredBusinesses.length > 0 && <section className="section"><FeaturedBusinessesSlider businesses={featuredBusinesses} /></section>}<section className="section"><div className="section-header"><div><h2 className="section-title">Categorías</h2><p className="section-subtitle">Explorá por rubro</p></div></div><div className="categories-grid"><div className={`category-card ${!activeCategory ? "active" : ""}`} onClick={() => selectCategory("")}><Tag size={30} /><span className="category-name">Todas</span></div>{categories.map((cat) => <div key={cat.slug} className={`category-card ${activeCategory === cat.slug ? "active" : ""}`} onClick={() => selectCategory(cat.slug)}><CategoryIcon name={cat.iconName} size={24} /><span className="category-name">{cat.name}</span></div>)}</div></section><section className="section" id="offers"><div className="section-header"><div><h2 className="section-title"><span className="section-title-icon">{hasFeatured ? <Crown size={20} style={{ color: "#f97316" }} /> : userHasLoc ? <MapPin size={20} /> : <TrendingUp size={20} />}</span>{sectionTitle}</h2><p className="section-subtitle">{gridProducts.length} {gridProducts.length===1?"producto":"productos"}</p></div></div>{loading ? <div style={{ textAlign: "center", padding: "3rem" }}><Clock size={32} /><p>Cargando ofertas...</p></div> : gridProducts.length === 0 ? <div style={{ textAlign: "center", padding: "3rem" }}><Search size={48} /><h3>No encontramos resultados</h3></div> : <div className="products-grid">{gridProducts.map((p, i) => <ProductCard key={`${p._id}-${i}`} product={p} currentUserId={currentUserId} />)}</div>}</section><div className="banner" style={{ margin: "0 1.5rem" }}><div><h2>¿Tenés un negocio?</h2><p>Publicá tus productos y hacé que más personas de Rosario te encuentren.</p></div><a href="/register" className="btn btn-white">Empezar gratis</a></div><FlashOfferOverlay products={allProducts} /></MainLayout>;
+  if (searchParam) return <MainLayout>
+    <HomeHero showRegister={!user} searchValue={searchParam}/>
+    <CatalogResults key={searchParam} query={searchParam} products={gridProducts} directory={directory}
+      card={p=><ProductCard key={p._id} product={p} currentUserId={currentUserId}/>}
+      loading={loading} error={searchError} retry={()=>setRetry(v=>v+1)}
+      radius={nearbyBizRadius} onRadius={handleNearbyRadiusChange} notice={radiusExpansionMessage}
+      located={!!userHasLoc || (nearbyLat!==null && nearbyLng!==null)}/>
+    <WantedBanner/>
+  </MainLayout>;
+
+  return <MainLayout><style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style><HomeHero showRegister={!user} searchValue={searchParam}>{heroProducts.length > 0 && <HeroSlider products={heroProducts} />}</HomeHero><WantedBanner/>{!searchParam && <PersonalProducts/>}<NearbyBusinessesSection geoStatus={nearbyGeoStatus} businesses={liveNearbyBizList} loading={nearbyBizLoading} error={nearbyBizError} radius={displayedNearbyRadius} radiusNotice={radiusExpansionMessage} onRadiusChange={handleNearbyRadiusChange} onRequestLocation={requestNearbyLocation} live={nearbyGeoStatus === "ok"} />{!user?.locationEnabled && !geoBannerDismissed && <div style={{ padding: "1.5rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><MapPin size={26} /></span><div className="geo-banner-text"><h3>¿Querés ver ofertas cerca tuyo?</h3><p>Activá tu ubicación y te mostramos los mejores productos de tu zona.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestGeo}>Activar ubicación</button><button className="btn btn-ghost" style={{ color: "rgba(255,255,255,0.5)" }} onClick={dismissGeoBanner}>✕</button></div></div></div>}{showNotifBanner && <div style={{ padding: "1rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><Bell size={26} /></span><div className="geo-banner-text"><h3>Activá las notificaciones</h3><p>Hola {user.name.split(" ")[0]}, no te pierdas ofertas exclusivas de tus favoritos.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestNotifications}>Activar</button><button className="btn btn-ghost" onClick={dismissNotifBanner}>✕</button></div></div></div>}<FlashOffersSection products={allProducts} />{featuredBusinesses.length > 0 && <section className="section"><FeaturedBusinessesSlider businesses={featuredBusinesses} /></section>}<section className="section"><div className="section-header"><div><h2 className="section-title">Categorías</h2><p className="section-subtitle">Explorá por rubro</p></div></div><div className="categories-grid"><div className={`category-card ${!activeCategory ? "active" : ""}`} onClick={() => selectCategory("")}><Tag size={30} /><span className="category-name">Todas</span></div>{categories.map((cat) => <div key={cat.slug} className={`category-card ${activeCategory === cat.slug ? "active" : ""}`} onClick={() => selectCategory(cat.slug)}><CategoryIcon name={cat.iconName} size={24} /><span className="category-name">{cat.name}</span></div>)}</div></section><section className="section" id="offers"><div className="section-header"><div><h2 className="section-title"><span className="section-title-icon">{hasFeatured ? <Crown size={20} style={{ color: "#f97316" }} /> : userHasLoc ? <MapPin size={20} /> : <TrendingUp size={20} />}</span>{sectionTitle}</h2><p className="section-subtitle">{gridProducts.length} {gridProducts.length===1?"producto":"productos"}</p></div></div>{loading ? <div style={{ textAlign: "center", padding: "3rem" }}><Clock size={32} /><p>Cargando ofertas...</p></div> : gridProducts.length === 0 ? <div style={{ textAlign: "center", padding: "3rem" }}><Search size={48} /><h3>No encontramos resultados</h3></div> : <div className="products-grid">{gridProducts.map((p, i) => <ProductCard key={`${p._id}-${i}`} product={p} currentUserId={currentUserId} />)}</div>}</section><div className="banner" style={{ margin: "0 1.5rem" }}><div><h2>¿Tenés un negocio?</h2><p>Publicá tus productos y hacé que más personas de Rosario te encuentren.</p></div><a href="/register" className="btn btn-white">Empezar gratis</a></div><FlashOfferOverlay products={allProducts} /></MainLayout>;
 }
 
 function ProductCard({ product, currentUserId }: { product: Product; currentUserId?: string }) {

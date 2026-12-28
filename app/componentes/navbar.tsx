@@ -1,4 +1,5 @@
 "use client";
+import { WantedLink, useWantedCount } from "../busquedas/Entry";
 
 import { useEffect, useRef, useState } from "react";
 import {useSuggestion} from "../mis-productos/DiscountSuggestion";
@@ -19,6 +20,7 @@ type Notice={id:string;title:string;body:string;url?:string;kind?:"announcement"
 
 export default function Navbar(){
   const {user,logout}=useAuth();
+  const wantedCount=useWantedCount(!!user);
   const pathname=usePathname() || "/";
   const [dockTab,setDockTab]=useState("");
   useEffect(()=>{
@@ -34,6 +36,21 @@ export default function Navbar(){
   const router=useRouter();
   const [dropdownOpen,setDropdownOpen]=useState(false);
   const [searchQuery,setSearchQuery]=useState("");
+  const [choices,setChoices]=useState<string[]>([]);
+  useEffect(()=>{
+    const q=searchQuery.trim();
+    const controller=new AbortController();
+    const timer=setTimeout(async()=>{
+      if(q.length<2 || containsForbiddenContent(q))return;
+      try{
+        const response=await fetch(API+"/search/suggest?q="+encodeURIComponent(q)+"&limit=8",{signal:controller.signal});
+        if(!response.ok)return;
+        const data=await response.json();
+        if(!controller.signal.aborted)setChoices(data.suggestions.map((item:{text:string})=>item.text));
+      }catch{/* La búsqueda manual sigue disponible. */}
+    },260);
+    return ()=>{clearTimeout(timer);controller.abort()};
+  },[searchQuery]);
   const [highlight,setHighlight]=useState<Notice|null>(null);
   useEffect(()=>{if(!highlight)return;const timer=setTimeout(()=>setHighlight(null),6500);return()=>clearTimeout(timer)},[highlight]);
   const [regular,setNotices]=useState<Notice[]>([]);
@@ -154,7 +171,7 @@ export default function Navbar(){
         <span className="navbar-logo-badge"><img src="/assets/navbarbolsa.png" alt="" className="navbar-logo-badge-img"/></span>
         <span className="navbar-logo-wordmark"><span className="navbar-logo-word-main">Rosario</span><span className="navbar-logo-word-accent">Market</span></span>
       </Link>
-      <form className="navbar-search" onSubmit={handleSearch}><Search size={16} className="navbar-search-icon"/><input placeholder="Buscar productos, negocios o servicios..." value={searchQuery} onChange={e=>setSearchQuery(e.target.value)}/></form>
+      <form className="navbar-search" onSubmit={handleSearch}><Search size={16} className="navbar-search-icon"/><input placeholder="¿Qué estás buscando?" aria-label="Buscar productos, negocios y servicios" maxLength={120} list="rm-catalog-suggestions" autoComplete="off" value={searchQuery} onChange={e=>{setChoices([]);setSearchQuery(e.target.value)}}/><datalist id="rm-catalog-suggestions">{choices.map(text=><option key={text} value={text}/>)}</datalist></form>
       <div className="navbar-actions">
         {user&&<div ref={notifRef} style={{position:"relative"}}>
           <button className="bell-btn" aria-expanded={notifOpen} onClick={()=>setNotifOpen(v=>!v)} title="Notificaciones" aria-label="Notificaciones"><Bell size={22}/>{notices.length>0&&<span className="badge">{notices.length>9?"9+":notices.length}</span>}</button>
@@ -183,11 +200,12 @@ export default function Navbar(){
     <nav className="rmDock" aria-label="Menú principal">
       <Link href="/" onClick={()=>setDockTab("")} aria-current={!notifOpen&&pathname==="/"&&dockTab!=="near"?"page":undefined}><Home/>Inicio</Link>
       <Link href="/#negocios-cerca" onClick={()=>setDockTab("near")} aria-current={!notifOpen&&pathname==="/"&&dockTab==="near"?"location":undefined}><Store/>Negocios</Link>
+      <WantedLink count={wantedCount} dock current={!notifOpen&&pathname==="/busquedas"}/>
       <Link href={user?"/panel?tab=favorites":"/login"} onClick={()=>setDockTab("favorites")} aria-current={!notifOpen&&pathname==="/panel"&&dockTab==="favorites"?"page":undefined}><Heart/>Favoritos</Link>
-      <button type="button" aria-expanded={notifOpen} onClick={()=>user?setNotifOpen(v=>!v):router.push("/login")}><Bell/>{user&&notices.length>0&&<b>{Math.min(99,notices.length)}</b>}Notificaciones</button>
+      <button type="button" aria-label="Notificaciones" aria-expanded={notifOpen} onClick={()=>user?setNotifOpen(v=>!v):router.push("/login")}><Bell/>{user&&notices.length>0&&<b>{Math.min(99,notices.length)}</b>}Alertas</button>
       <Link href={user?"/profile":"/login"} aria-current={!notifOpen&&pathname==="/profile"?"page":undefined}><User/>Mi cuenta</Link>
     </nav>
-    <nav className="category-bar"><div className="category-bar-inner"><Link href="/" className={`category-item ${pathname==="/"?"active":""}`}><Home size={25}/></Link><Link className={`category-item rm-video-nav ${pathname.startsWith("/videos")?"active":""}`} href="/videos" aria-label="Videos"><Clapperboard size={25} aria-hidden="true"/></Link><Link href="/servicios" className={`category-item ${pathname.startsWith("/servicios")?"active":""}`} title="Servicios"><CategoryIcon name="Servicios" size={32}/></Link>{user?.role==="seller"&&<Link href="/ordenes" className={`category-item ${pathname==="/ordenes"?"active":""}`} title="Órdenes"><Package size={25}/>{pendingOrders>0&&<span className="badge">{pendingOrders>9?"9+":pendingOrders}</span>}</Link>}{NAV_CATEGORIES.map(c=><Link key={c.id} href={`/categoria/${c.slug}`} className={`category-item ${currentSlug===c.slug?"active":""}`} title={c.name}><CategoryIcon name={c.iconName} size={29}/></Link>)}</div></nav>
+    <nav className="category-bar"><div className="category-bar-inner"><Link href="/" className={`category-item ${pathname==="/"?"active":""}`}><Home size={25}/></Link><WantedLink count={wantedCount}/><Link className={`category-item rm-video-nav ${pathname.startsWith("/videos")?"active":""}`} href="/videos" aria-label="Videos"><Clapperboard size={25} aria-hidden="true"/></Link><Link href="/servicios" className={`category-item ${pathname.startsWith("/servicios")?"active":""}`} title="Servicios"><CategoryIcon name="Servicios" size={32}/></Link>{user?.role==="seller"&&<Link href="/ordenes" className={`category-item ${pathname==="/ordenes"?"active":""}`} title="Órdenes"><Package size={25}/>{pendingOrders>0&&<span className="badge">{pendingOrders>9?"9+":pendingOrders}</span>}</Link>}{NAV_CATEGORIES.map(c=><Link key={c.id} href={`/categoria/${c.slug}`} className={`category-item ${currentSlug===c.slug?"active":""}`} title={c.name}><CategoryIcon name={c.iconName} size={29}/></Link>)}</div></nav>
     <style>{`.bell-btn{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border:1.5px solid #f97316;background:#1c1c1c;color:#f97316;cursor:pointer}.badge{position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;border-radius:99px;font-size:9px;padding:2px 4px}.notif-panel{position:fixed;top:4.5rem;left:.5rem;right:.5rem;max-width:340px;margin-left:auto;max-height:70vh;overflow:auto;background:#111;border:1px solid #ffffff1a;border-radius:14px;z-index:99999;color:white}.notif-head{display:flex;justify-content:space-between;padding:.75rem 1rem}.notif-head button,.notif-row{background:none;border:0;color:inherit}.notif-row{width:100%;display:flex;flex-direction:column;text-align:left;padding:.75rem 1rem;border-top:1px solid #ffffff12}.notif-empty{padding:1rem;color:#aaa}`}</style>
   </>;
 }

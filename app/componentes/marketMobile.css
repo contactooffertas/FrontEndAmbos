@@ -195,3 +195,11 @@ body .product-card .product-business{max-width:100%;overflow-wrap:anywhere}
 .rmIdea strong{font-size:1.2rem}.rmIdea p{line-height:1.5;margin:10px 0}
 .rmIdea div{display:flex;gap:10px;flex-wrap:wrap}.rmIdea button{padding:12px 18px;min-height:46px;border-radius:14px;background:white;color:#102d47;border:1px solid #abc0d2;font-weight:750;cursor:pointer}
 .rmIdea button:first-child{background:#ff801b;border-color:#ff801b}.rmIdea button:disabled{opacity:.65}
+
+@media(max-width:800px){
+  .rmDock{grid-template-columns:1fr 1.12fr 1.23fr 1.12fr 1fr 1.14fr}
+  .rmDock :is(a,button){font-size:clamp(9px,2.55vw,12px);text-align:center}
+  .rmDock a.rmWanted{gap:2px;color:#ffad64;font-weight:800}
+  .rmDock .rmWanted span{max-width:6em;line-height:1.05;white-space:normal}
+  .rmDock .rmWanted svg{stroke-width:2.4}
+}
