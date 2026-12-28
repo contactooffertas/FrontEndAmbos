@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useAuth } from "../context/authContext";
 import MainLayout from "../componentes/MainLayout";
 import { wanted } from "./api";
+import { Photo } from "./Photo";
+import { preparePhoto } from "./preparePhoto";
 import s from "./wanted.module.css";
 
 type Option={key:string;label:string};
-type Summary={_id:string;title:string;label:string;description:string;mine:boolean;budget:number|null;km:number;expires:string;open:boolean;closed:boolean;unread:boolean;count:number;replies:number;updated:string};
+type Summary={photo?:string|null;_id:string;title:string;label:string;description:string;mine:boolean;budget:number|null;km:number;expires:string;open:boolean;closed:boolean;unread:boolean;count:number;replies:number;updated:string};
 type Thread={id:string;name:string;messages:{text:string;price:number|null;mine:boolean;at:string}[]};
 type Detail=Summary & {threads:Thread[]};
 type List={items:Summary[];more:boolean};
@@ -32,6 +34,9 @@ function Inbox(){
   const [list,setList]=useState<List>();
   const [options,setOptions]=useState<Option[]>([]);
   const [detail,setDetail]=useState<Detail>();
+  const [photo,setPhoto]=useState<string|null>(null);
+  const [preparing,setPreparing]=useState(false);
+  const [photoError,setPhotoError]=useState("");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [offline,setOffline]=useState("");
@@ -80,10 +85,11 @@ function Inbox(){
     event.preventDefault();
     const form=event.currentTarget;
     form.dataset.nonce ||= crypto.randomUUID();
+    if(preparing)return;
     const data=Object.fromEntries(new FormData(form));
     void run(async()=>{
       const km=Number(data.km);
-      const result=await wanted<{_id:string}>("/",{...data,nonce:form.dataset.nonce,budget:Number(data.budget)||null,
+      const result=await wanted<{_id:string}>("/",{...data,photo,nonce:form.dataset.nonce,budget:Number(data.budget)||null,
         km,hours:Number(data.hours),...(km?await locate():{})});
       router.replace("/busquedas?id="+result._id);
     });
@@ -126,6 +132,25 @@ function Inbox(){
       <p>Lo recibirán los negocios del rubro o profesionales del oficio elegido. No incluyas tu teléfono ni tu dirección en el aviso.</p>
       <form onSubmit={create}>
         <label>¿Qué necesitás?<input name="title" required minLength={4} maxLength={100} placeholder="Ej. Dos cubiertas 175/65 R14"/></label>
+        <div>
+          <strong>Foto de referencia (opcional)</strong>
+          <Photo src={photo}/>
+          <label className={s.file}>{preparing?"Preparando foto…":photo?"Cambiar foto":"Agregar foto"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||preparing}
+              onChange={async e=>{
+                const file=e.currentTarget.files?.[0];
+                e.currentTarget.value="";
+                if(!file)return;
+                setPreparing(true);setPhotoError("");
+                try{setPhoto(await preparePhoto(file))}
+                catch(err){setPhotoError(fail(err))}
+                finally{setPreparing(false)}
+              }}/>
+          </label>
+          {photo&&<button type="button" disabled={busy||preparing} className={s.secondary} onClick={()=>{setPhoto(null);setPhotoError("")}}>Quitar foto</button>}
+          <small>JPG, PNG o WebP de hasta 10 MB. Sin foto se muestra la bolsa de Rosario Market.</small>
+          {photoError&&<p role="alert">{photoError}</p>}
+        </div>
         <label>Rubro u oficio<select name="key" required defaultValue=""><option value="" disabled>Elegí quién lo recibe</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
         <label>Detalles opcionales<textarea name="description" maxLength={500} placeholder="Cantidad, medidas, color, cuándo lo necesitás…"/></label>
         <label>Presupuesto opcional en pesos<input type="number" name="budget" min="1" max="999999999"/></label>
@@ -133,12 +158,12 @@ function Inbox(){
         <small>Si elegís un radio, usamos tu ubicación solo para filtrar destinatarios. No la mostramos ni la guardamos en el aviso.</small>
         <label>Vigencia<select defaultValue={24} name="hours">{[6,24,48,72].map(h=><option key={h} value={h}>{h} horas</option>)}</select></label>
         <small>Hasta 5 avisos por día. Las conversaciones son privadas y se eliminan unos 30 días después del vencimiento.</small>
-        <button disabled={busy||!options.length}>Enviar aviso</button>
+        <button disabled={busy||preparing||!options.length}>Enviar aviso</button>
       </form>
     </article>:id?current?<>
       <article>
         <small>{current.label} · {status(current)}</small>
-        <h2>{current.title}</h2><p>{current.description}</p>
+        <h2>{current.title}</h2><Photo src={current.photo}/><p>{current.description}</p>
         {current.budget&&<strong>Presupuesto {money(current.budget)}</strong>}
         {current.mine&&<p>Enviado a {current.count} {current.count===1?"destinatario":"destinatarios"} · {current.threads.length} propuestas</p>}
         {current.mine&&current.open&&<button className={s.secondary} disabled={busy} onClick={()=>{
@@ -149,9 +174,10 @@ function Inbox(){
     </>:!offline&&"Cargando aviso…":list?<>
       {!list.items.length&&<p>Todavía no hay avisos en esta página. Podés publicar lo que necesitás.</p>}
       {list.items.map(a=><Link className={s.card} key={a._id} href={"/busquedas?id="+a._id}>
+        <Photo src={a.photo} compact/><div>
         <small>{a.unread&&<b>● Sin leer · </b>}{a.mine?"Mi aviso":"Pedido recibido"} · {a.label}</small>
         <h2>{a.title}</h2>
-        <span>{status(a)} · {a.mine?a.replies+" propuestas":a.replies?"Ver conversación":"Ver pedido"} →</span>
+        <span>{status(a)} · {a.mine?a.replies+" propuestas":a.replies?"Ver conversación":"Ver pedido"} →</span></div>
       </Link>)}
       <div className={s.row}>{page>0&&<button onClick={()=>setPage(page-1)}>Anterior</button>}{list.more&&<button onClick={()=>setPage(page+1)}>Siguiente</button>}</div>
     </>:!offline&&"Cargando bandeja…"}
