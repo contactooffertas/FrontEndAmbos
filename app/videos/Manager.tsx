@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
-import {Clapperboard,Plus,Share2,Heart,Trash2,Upload} from "lucide-react";
+import {Clapperboard,Pause,Play,Plus,Share2,Heart,Trash2,Upload} from "lucide-react";
 import {useAuth} from "../context/authContext";
 import {api,call,Clip,List,message,share,token} from "./api";
 import css from "./videos.module.css";
@@ -81,6 +81,22 @@ export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favor
       if(kind==="share"){setNote(await share(c));return}
       if(kind==="unsave"){await call(path+"/reaction","PUT",{field:"saved",value:false});refresh();return}
       const Swal=(await import("sweetalert2")).default;
+      if(kind==="pause"||kind==="resume"){
+        const paused=kind==="pause";
+        const confirmation=await Swal.fire({
+          title:paused?"¿Pausar este video?":"¿Reactivar este video?",
+          text:paused?"Se ocultará del público y de los favoritos. Conservás el video, los me gusta y los guardados.":"El video volverá a estar disponible para el público y en los favoritos.",
+          showCancelButton:true,cancelButtonText:"Cancelar",confirmButtonText:paused?"Pausar":"Reactivar",
+          confirmButtonColor:"#133952",reverseButtons:true
+        });
+        if(!confirmation.isConfirmed)return;
+        const result=await call(path+"/pause","PATCH",{paused});
+        setData(prev=>prev&&({...prev,items:prev.items.map((item):Clip=>item.id!==c.id?item:
+          {...item,status:result.paused?"paused":"live",available:!result.paused})}));
+        setPreview("");
+        setNote(result.paused?"Video en pausa. Solo vos podés verlo.":"Video reactivado.");
+        return;
+      }
       if(kind==="edit"){
         const result=await Swal.fire({title:"Editar título",input:"text",inputValue:c.title,inputAttributes:{maxlength:"100"},showCancelButton:true,cancelButtonText:"Cancelar",confirmButtonText:"Guardar"});
         if(!result.isConfirmed)return;
@@ -107,9 +123,19 @@ export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favor
     <div className={css.cards}>{data?.items.map(c=><article key={c.id}>
       {admin&&c.status!=="deleted"?preview===c.id?<ReviewPlayer id={c.id}/>:<button onClick={()=>setPreview(c.id)}>Revisar video</button>:c.available?<video src={api+"/"+c.id+"/media"} controls playsInline preload="none"/>:null}
       <h3>{c.title}</h3><p>{c.shop.name} · {c.duration} s · <Heart size={14}/> {c.likes}</p>
-      {!c.available&&<strong>{c.status==="deleted"?"Pendiente de eliminar archivo":c.status==="review"?"Oculto · En revisión":"Tienda no disponible"}</strong>}
+      {c.status==="paused"&&c.own&&!admin&&!favorites&&<>
+        <strong className={css.paused}><Pause size={15}/>En pausa · Solo vos</strong>
+        {preview===c.id&&<ReviewPlayer id={c.id}/>}
+        {!data?.plus&&<p>Para reactivar necesitás una tienda activa y Plus vigente.</p>}
+      </>}
+      {!c.available&&c.status!=="paused"&&<strong>{c.status==="deleted"?"Pendiente de eliminar archivo":c.status==="review"?"Oculto · En revisión":"Tienda no disponible"}</strong>}
       {admin&&<p>Motivo · {c.reason||"Eliminación pendiente"} {c.reportedAt&&new Date(c.reportedAt).toLocaleString("es-AR")}</p>}
       <div className={css.actions}>
+        {!admin&&!favorites&&c.own&&c.status==="live"&&<button type="button" className={css.pauseAction} disabled={busy} onClick={()=>action(c,"pause")}><Pause size={17}/>Pausar</button>}
+        {!admin&&!favorites&&c.own&&c.status==="paused"&&<>
+          <button type="button" className={css.resumeAction} disabled={busy||!data?.plus} onClick={()=>action(c,"resume")}><Play size={17}/>Reactivar</button>
+          <button type="button" onClick={()=>setPreview(preview===c.id?"":c.id)}>{preview===c.id?"Cerrar vista previa":"Vista previa"}</button>
+        </>}
         {c.available&&<><Link href={"/videos?v="+c.id}>Abrir</Link><button onClick={()=>action(c,"share")}><Share2 size={15}/> Compartir</button></>}
         {favorites?<button onClick={()=>action(c,"unsave")}>Quitar de favoritos</button>:<>
           {admin&&c.status==="review"&&<><button disabled={busy||c.blocked} onClick={()=>action(c,"restore")}>Aprobar</button><button disabled={busy||c.blocked} onClick={()=>action(c,"block")}>{c.blocked?"Negocio bloqueado":"Bloquear negocio"}</button></>}
