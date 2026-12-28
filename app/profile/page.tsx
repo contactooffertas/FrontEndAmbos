@@ -1,5 +1,6 @@
 "use client";
 
+import StoreAction from "../componentes/StoreAction";
 import ReturnInvite from "../componentes/ReturnInvite";
 // app/profile/page.tsx
 
@@ -1072,7 +1073,7 @@ export default function ProfilePage() {
                         </div>
                       </Link>
                       <div className="profile-followed-biz-actions">
-                        <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-btn profile-followed-biz-btn--visit">Ver tienda</Link>
+                        <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-btn profile-followed-biz-btn--visit"><StoreAction/></Link>
                         <ReportModal targetType="business" targetId={biz._id} targetName={biz.name} token={getToken()||""} onRequireAuth={async()=>{}}/>
                       </div>
                     </div>
@@ -1204,7 +1205,7 @@ export default function ProfilePage() {
                         </div>
                       </Link>
                       <div className="profile-followed-biz-actions">
-                        <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-btn profile-followed-biz-btn--visit">Ver tienda</Link>
+                        <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-btn profile-followed-biz-btn--visit"><StoreAction/></Link>
                         <ReportModal targetType="business" targetId={biz._id} targetName={biz.name} token={getToken()||""} onRequireAuth={async()=>{}}/>
                         <button className="profile-followed-biz-btn profile-followed-biz-btn--unfollow" onClick={()=>handleUnfollow(biz._id,biz.name)}>Dejar de seguir</button>
                       </div>

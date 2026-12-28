@@ -1,4 +1,5 @@
 "use client";
+import StoreAction from "../componentes/StoreAction";
 import {VideoManager} from "../videos/Manager";
 import OrderTicket from "../componentes/OrderTicket";
 import { removeHistory } from "../componentes/removeHistory";
@@ -1190,7 +1191,7 @@ function PanelContent() {
                       {business.blocked && <small>Negocio no disponible por ahora</small>}
                     </div>
                     <div className="panel-favorite-actions">
-                      {!business.blocked && <Link href={`/negocio/${business._id}`}>Ver negocio <ArrowRight size={14} /></Link>}
+                      {!business.blocked && <Link href={`/negocio/${business._id}`}><StoreAction/></Link>}
                       <button type="button" onClick={() => removeFavoriteBusiness(business._id)} aria-label={`Quitar ${business.name} de favoritos`}>
                         <Heart size={15} fill="currentColor" /> Quitar
                       </button>

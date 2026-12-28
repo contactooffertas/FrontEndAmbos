@@ -1,6 +1,7 @@
 "use client";
 // app/programa-afiliados/BuyerDashboard.tsx
 
+import StoreAction from "../componentes/StoreAction";
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 import Swal from "sweetalert2";
 import jsPDF from "jspdf";
@@ -719,7 +720,7 @@ function StoreListCard({
       </div>
 
       <button type="button" className="affbuyer-view-store-btn" onClick={() => onView(store.sellerId)}>
-        <Store size={14} /> Ver tienda
+        <StoreAction/>
       </button>
     </div>
   );

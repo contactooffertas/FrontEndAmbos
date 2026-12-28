@@ -1,4 +1,5 @@
 "use client";
+import StoreAction from "../componentes/StoreAction";
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {useSearchParams,useRouter} from "next/navigation";
@@ -89,7 +90,7 @@ function Player({c,active,warm,muted,silence,toggle,act}:{c:Clip;warm:boolean;si
     <div className={css.caption}>
       <Link href={"/negocio/"+c.shop.id}>{c.shop.logo?<img src={c.shop.logo} alt=""/>:<Store/>}{c.shop.name}</Link>
       <p>{c.title}</p>
-      <Link href={"/negocio/"+c.shop.id} className={css.visit}>Visitar tienda <ArrowRight size={17}/></Link>
+      <Link href={"/negocio/"+c.shop.id} className={css.visit}><StoreAction/></Link>
     </div>
   </article>
 }

@@ -1,4 +1,5 @@
 "use client";
+import StoreAction from "../componentes/StoreAction";
 import { publicRead } from "./publicRead";
 import { LicenseLabel, LicenseAdmin, compressProof, type License } from "./License";
 import { useEffect, useRef, useState } from "react";
@@ -635,7 +636,7 @@ export default function ServiciosPage() {
                         {business.distanceLabel || business.address || "Rosario"}
                       </small>
                     </div>
-                    <span className="nearby-business-go" aria-label="Ver negocio"><ArrowRight /></span>
+                    <StoreAction/>
                   </Link>
                 ))}
               </div>

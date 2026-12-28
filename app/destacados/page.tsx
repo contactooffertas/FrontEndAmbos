@@ -1,6 +1,7 @@
 "use client";
 // app/destacados/page.tsx
 
+import StoreAction from "../componentes/StoreAction";
 import { useEffect, useState, Suspense } from "react";
 import MainLayout from "../../app/componentes/MainLayout";
 import { categories } from "../../app/lib/db";
@@ -211,7 +212,7 @@ function DestacadoCard({ featured }: { featured: FeaturedBusiness }) {
 
         {/* CTA */}
         <Link href={`/negocio/${b._id}`} className="dest-card__cta">
-          <Store size={14} /> Visitar tienda
+          <StoreAction/>
         </Link>
       </div>
     </div>

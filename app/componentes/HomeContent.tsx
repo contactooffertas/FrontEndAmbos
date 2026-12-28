@@ -1,4 +1,5 @@
 "use client";
+import StoreAction from "./StoreAction";
 import { WantedBanner } from "../busquedas/Entry";
 import {ProductView,PersonalProducts,markProductOpen} from "./ProductInterest";
 import near from "./Nearby.module.css";
@@ -337,7 +338,7 @@ function HeroSlider({ products }: { products: Product[] }) {
             <strong>{p.name}</strong>
             <div className="rmSpotActions">
               <b>${(p.flashOffer?.active?computeFlashFinalPrice(p):p.price).toLocaleString("es-AR")}</b>
-              {bizId && <Link href={`/negocio/${bizId}?p=${p._id}`} onClick={()=>markProductOpen(p._id)} aria-label={`Ver ${p.name}`}>Visitar</Link>}
+              {bizId && <Link href={`/negocio/${bizId}?p=${p._id}`} onClick={()=>markProductOpen(p._id)} aria-label={`Entrar a la tienda para ver ${p.name}`}><StoreAction/></Link>}
             </div>
           </div>
         </article>
@@ -372,7 +373,7 @@ function BusinessCard({ featured }: { featured: FeaturedBusiness }) {
           </div>
         </div>
         <div className="biz-card-actions">
-          <Link href={`/negocio/${b._id}`} className="biz-card-visit-btn"><Store size={13} /> Visitar tienda</Link>
+          <Link href={`/negocio/${b._id}`} className="biz-card-visit-btn"><StoreAction/></Link>
         </div>
       </div>
     </div>
@@ -471,7 +472,7 @@ function NearbyBusinessCard({ biz }: { biz: NearbyHomeBusiness }) {
       </div>
     </Link>
     <div className={near.actions}>
-      <Link href={href} aria-label={`Ver negocio: ${biz.name}`}>Ver negocio <ArrowRight size={17} aria-hidden /></Link>
+      <Link href={href} aria-label={`Entrar a la tienda de ${biz.name}`}><StoreAction/></Link>
       {routeHref && <Link href={routeHref} className={near.route} aria-label={`Cómo llegar a ${biz.name}`}><Navigation size={17} aria-hidden />Cómo llegar</Link>}
     </div>
   </article>;
@@ -1298,7 +1299,7 @@ function ProductCard({ product, currentUserId }: { product: Product; currentUser
 
       <div className="product-card-footer">
         <button className="btn btn-primary product-cart-btn" onClick={handleCart}><ShoppingCart size={16} /> Agregar al carrito</button>
-        {bizId && <Link href={`/negocio/${bizId}`} className="product-secondary-btn product-visit-btn"><Store size={14} /> Visitar negocio</Link>}
+        {bizId && <Link href={`/negocio/${bizId}`} className="product-secondary-btn product-visit-btn"><StoreAction/></Link>}
         <div className="product-report-row"><ReportModal targetType="product" targetId={product._id} targetName={product.name} token={typeof window !== "undefined" ? localStorage.getItem("marketplace_token") || "" : ""} onRequireAuth={async () => { const Swal = (await import("sweetalert2")).default; Swal.fire({ icon: "info", title: "Iniciá sesión para reportar", timer: 2000, showConfirmButton: false }); }} /></div>
       </div>
     </article>

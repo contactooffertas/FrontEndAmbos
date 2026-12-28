@@ -1,4 +1,5 @@
 "use client";
+import StoreAction from "../../componentes/StoreAction";
 import { publicRead } from "../publicRead";
 import { LicenseLabel } from "../License";
 import { useEffect, useState } from "react";
@@ -174,7 +175,7 @@ export default function ServiceDetail() {
                     <span>{b.categories?.join(" · ") || "Negocio relacionado"}</span>
                     {b.distanceLabel && <small><Navigation /> {b.distanceLabel}</small>}
                   </div>
-                  <span className="nearby-business-go" aria-label="Ver negocio"><ArrowRight /></span>
+                  <StoreAction/>
                 </Link>
               ))}
             </div>

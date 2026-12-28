@@ -2,6 +2,7 @@
 // app/componentes/categoria.tsx
 // ✅ Categorías siempre visibles — datos estáticos de lib/db, productos desde API
 
+import StoreAction from "./StoreAction";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -223,7 +224,7 @@ function ProductCard({
           </button>
           {bizId && (
             <Link href={`/negocio/${bizId}`} className="cat-visit-btn">
-              Ver →
+              <StoreAction/>
             </Link>
           )}
         </div>
