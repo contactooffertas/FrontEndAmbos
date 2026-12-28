@@ -83,22 +83,23 @@ object NotificationHelper {
             .setContentIntent(pending)
             .setNumber(1)
 
-        if (type == "wanted" && reply.containsKey("wantedId")) {
+        if (reply.containsKey("recipient") && (reply.containsKey("wantedId") || ((type == "chat_message" || type == "group_message") && conversationId.isNotBlank()))) {
             val input = androidx.core.app.RemoteInput.Builder("answer")
                 .setLabel("Escribí tu respuesta").build()
             val action = Intent(context, WantedReplyReceiver::class.java)
                 .setAction("com.rosariomarket.app.REPLY.$notificationId")
                 .putExtra("id", notificationId)
+                .putExtra("conversation", conversationId)
                 .putExtra("wanted", reply["wantedId"].orEmpty())
                 .putExtra("seller", reply["seller"].orEmpty())
                 .putExtra("recipient", reply["recipient"].orEmpty())
-            val flags = PendingIntent.FLAG_ONE_SHOT or
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
             val send = PendingIntent.getBroadcast(context, notificationId, action, flags)
             builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .addAction(NotificationCompat.Action.Builder(R.drawable.ic_rm_notification, "Responder", send)
-                    .addRemoteInput(input).setAuthenticationRequired(true).build())
+                    .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).addRemoteInput(input).setAuthenticationRequired(true).build())
         }
 
         if (type == "chat_message" || type == "group_message") {

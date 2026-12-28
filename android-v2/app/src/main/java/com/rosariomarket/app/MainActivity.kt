@@ -232,6 +232,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun registerAuthToken(authToken: String) {
             if (authToken.isBlank()) return
+            getSharedPreferences("rm_push", MODE_PRIVATE).edit().putString("auth",authToken).apply()
             FirebaseMessaging.getInstance().token
                 .addOnSuccessListener { token ->
                     FcmRegistration.send(this@MainActivity, authToken, token)
@@ -684,6 +685,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (Build.VERSION.SDK_INT >= 28 && getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted &&
+            !getSharedPreferences("rm_push",MODE_PRIVATE).getBoolean("restrictedShown",false)) {
+            getSharedPreferences("rm_push",MODE_PRIVATE).edit().putBoolean("restrictedShown",true).apply()
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Android limita los avisos")
+                .setMessage("Para recibir mensajes al cerrar Rosario Market, revisá Batería y permití el uso en segundo plano. Si tu teléfono ofrece Inicio automático, habilitalo para esta app.")
+                .setNegativeButton("Después",null)
+                .setPositiveButton("Abrir ajustes") { _, _ ->
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                }.show()
+        }
         if (::webView.isInitialized) {
             webView.onResume()
             webView.postDelayed({

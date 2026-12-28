@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.work.*
+import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
@@ -60,19 +61,19 @@ object GeofenceManager {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("rosario-market-geofence-refresh", ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    @SuppressLint("MissingPermission")
     fun refresh(context: Context) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
-        if (Build.VERSION.SDK_INT >= 29 && ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+        if (session(context) == null) return
+        val job = OneTimeWorkRequestBuilder<GeofenceRefreshWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("rm-nearby-now", ExistingWorkPolicy.KEEP, job)
+    }
+
+    internal fun sync(context: Context) {
         val token = session(context) ?: return
-        Thread {
-            runCatching {
-                val places = followed(token).take(MAX_GEOFENCES)
-                if (session(context) == token) {
-                    if (places.isEmpty()) clearRegions(context) else register(context, places, token)
-                }
-            }
-        }.start()
+        val places = followed(token).take(MAX_GEOFENCES)
+        if (session(context) != token) return
+        if (places.isEmpty()) clearRegions(context) else register(context, places, token)
     }
 
     internal fun followed(token: String): List<BusinessPlace> {
@@ -109,9 +110,10 @@ object GeofenceManager {
         }
         val state = context.getSharedPreferences("geofence_state", Context.MODE_PRIVATE)
         synchronized(this) {
-            if (registrationInProgress || state.getString("fingerprint", null) == fingerprint) return
+            if (registrationInProgress || (state.getString("fingerprint", null) == fingerprint && System.currentTimeMillis() - state.getLong("synced",0L) < 21600000L)) return
             registrationInProgress = true
         }
+        try {
         val prefs = context.getSharedPreferences("geofences", Context.MODE_PRIVATE); val editor = prefs.edit().clear()
         val fences = places.map { p ->
             editor.putString(p.id, "${p.name}|${p.address.orEmpty()}")
@@ -127,11 +129,12 @@ object GeofenceManager {
             .build()
         val pi = PendingIntent.getBroadcast(context, 2020, Intent(context, GeofenceBroadcastReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         val client = LocationServices.getGeofencingClient(context)
-        client.removeGeofences(pi).addOnCompleteListener {
-            if (session(context) != token) { registrationInProgress = false; clearRegions(context); return@addOnCompleteListener }
-            client.addGeofences(request, pi)
-                .addOnSuccessListener { state.edit().putString("fingerprint", fingerprint).apply() }
-                .addOnCompleteListener { registrationInProgress = false }
-        }
+        Tasks.await(client.removeGeofences(pi), 15, TimeUnit.SECONDS)
+        invalidateRegistration(context)
+        if (session(context) != token) return
+        Tasks.await(client.addGeofences(request, pi), 20, TimeUnit.SECONDS)
+        if (session(context) != token) { clearRegions(context); return }
+        state.edit().putString("fingerprint", fingerprint).putLong("synced",System.currentTimeMillis()).apply()
+        } finally { registrationInProgress = false }
     }
 }

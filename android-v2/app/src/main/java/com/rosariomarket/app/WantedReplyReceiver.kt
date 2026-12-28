@@ -13,36 +13,72 @@ import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
+import androidx.work.*
+
+
 class WantedReplyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence("answer")?.toString()?.trim().orEmpty()
-        val wanted = intent.getStringExtra("wanted") ?: return
-        val seller = intent.getStringExtra("seller") ?: return
-        val recipient = intent.getStringExtra("recipient") ?: return
+        val answer = RemoteInput.getResultsFromIntent(intent)?.getCharSequence("answer")?.toString()?.trim().orEmpty()
         val id = intent.getIntExtra("id", 0)
-        if (!listOf(wanted, seller, recipient).all { Regex("[a-f0-9]{24}").matches(it) }) return
+        val job = OneTimeWorkRequestBuilder<NotificationReplyWorker>()
+            .setInputData(workDataOf("id" to id, "answer" to answer.take(601),
+                "wanted" to intent.getStringExtra("wanted").orEmpty(),
+                "conversation" to intent.getStringExtra("conversation").orEmpty(),
+                "seller" to intent.getStringExtra("seller").orEmpty(),
+                "recipient" to intent.getStringExtra("recipient").orEmpty(),
+                "created" to System.currentTimeMillis()))
+            .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS).build()
         val pending = goAsync()
-        Thread {
-            try {
-                val ok = runCatching {
-                    val auth = context.getSharedPreferences("rm_push", Context.MODE_PRIVATE).getString("auth", "").orEmpty()
-                    require(auth.isNotBlank() && text.length in 1..600)
-                    val json = JSONObject().put("seller", seller).put("replyAs", recipient)
-                        .put("text", text).put("nonce", UUID.randomUUID().toString())
-                    val request = Request.Builder()
-                        .url("https://new-backend-lovat.vercel.app/api/wanted/$wanted/messages")
-                        .header("Authorization", "Bearer $auth")
-                        .post(json.toString().toRequestBody("application/json".toMediaType())).build()
-                    OkHttpClient.Builder().callTimeout(7, TimeUnit.SECONDS).build()
-                        .newCall(request).execute().use { it.isSuccessful }
-                }.getOrDefault(false)
-                context.getSystemService(NotificationManager::class.java).cancel(id)
-                if (!ok) NotificationHelper.show(context, "Revisá tu respuesta",
-                    "No pudimos confirmar el envío. Abrí la conversación para verificarlo.",
-                    "/busquedas?id=$wanted", "", "", 1, "wanted", "error-$id", "")
-            } finally {
-                pending.finish()
-            }
-        }.start()
+        val op = WorkManager.getInstance(context).enqueueUniqueWork("answer-$id", ExistingWorkPolicy.KEEP, job)
+        op.result.addListener(Runnable { pending.finish() }, java.util.concurrent.Executor { it.run() })
+    }
+}
+
+class NotificationReplyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
+    override fun doWork(): Result {
+        val ctx = applicationContext
+        val number = inputData.getInt("id", 0)
+        val wanted = inputData.getString("wanted").orEmpty()
+        val conversation = inputData.getString("conversation").orEmpty()
+        val seller = inputData.getString("seller").orEmpty()
+        val recipient = inputData.getString("recipient").orEmpty()
+        val text = inputData.getString("answer").orEmpty()
+        val chat = wanted.isBlank()
+        val target = if (chat) "/chatpage?conversationId=$conversation" else "/busquedas?id=$wanted"
+        val manager = ctx.getSystemService(NotificationManager::class.java)
+        fun fail(reason: String): Result {
+            manager.cancel(number)
+            NotificationHelper.show(ctx, "Revisá la respuesta", reason, target, "", "", 1, "error", "error-$number", "")
+            return Result.failure()
+        }
+        if (text.length !in 1..600) return fail("Escribí entre 1 y 600 caracteres desde el chat.")
+        val auth = ctx.getSharedPreferences("rm_push", Context.MODE_PRIVATE).getString("auth", "").orEmpty()
+        if (auth.isBlank()) return fail("Iniciá sesión para responder.")
+        val ids = if (chat) listOf(recipient,conversation) else listOf(recipient,seller,wanted)
+        if (!ids.all { Regex("[a-f0-9]{24}").matches(it) }) return fail("Abrí el chat para responder.")
+        if (System.currentTimeMillis()-inputData.getLong("created",0L)>300000L) return fail("Verificá la conexión y el chat antes de volver a enviar.")
+        val json = JSONObject().put("replyAs", recipient).put("text", text)
+        if (chat) json.put("conversationId",conversation).put("inlineNonce",id.toString())
+        else json.put("seller",seller).put("nonce",id.toString())
+        val path = if (chat) "chat/messages" else "wanted/$wanted/messages"
+        val request = Request.Builder()
+            .url("https://new-backend-lovat.vercel.app/api/$path")
+            .header("Authorization", "Bearer $auth")
+            .post(json.toString().toRequestBody("application/json".toMediaType())).build()
+        val code = try {
+            OkHttpClient.Builder().callTimeout(25, TimeUnit.SECONDS).build()
+                .newCall(request).execute().use { it.code }
+        } catch (_: java.io.IOException) { 0 }
+        if (code in 200..299) {
+            manager.cancel(number)
+            return Result.success()
+        }
+        if ((code == 0 || code >= 500 || code == 429 || code == 408) && runAttemptCount < 3) return Result.retry()
+        return fail(when(code) {
+            401,403 -> "Revisá tu sesión y los permisos del chat."
+            404,409 -> "La conversación puede haber vencido o cerrado."
+            else -> "No pudimos confirmar el envío. Revisá la conversación."
+        })
     }
 }

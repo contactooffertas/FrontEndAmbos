@@ -6,16 +6,32 @@ import android.content.Intent
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 
+import androidx.work.*
+
 class GeofenceBroadcastReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
         if (event.hasError() || event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
-
-        val token = GeofenceManager.session(context) ?: return
-        val ids = event.triggeringGeofences.orEmpty().map { it.requestId }.toSet()
+        if (GeofenceManager.session(context) == null) return
+        val ids = event.triggeringGeofences.orEmpty().map { it.requestId }.take(90)
+        if (ids.isEmpty()) return
+        val job = OneTimeWorkRequestBuilder<NearbyEntryWorker>()
+            .setInputData(workDataOf("shops" to ids.toTypedArray(), "at" to System.currentTimeMillis()))
+            .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
+            .build()
         val pending = goAsync()
-        Thread {
-            try {
+        WorkManager.getInstance(context).enqueue(job).result
+            .addListener(Runnable { pending.finish() }, java.util.concurrent.Executor { it.run() })
+    }
+}
+
+class NearbyEntryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx,params) {
+    override fun doWork(): Result {
+        val context = applicationContext
+        val token = GeofenceManager.session(context) ?: return Result.success()
+        if (System.currentTimeMillis() - inputData.getLong("at",0L) > 180000L) return Result.success()
+        val ids = inputData.getStringArray("shops")?.toSet() ?: return Result.success()
+        return try {
                 val shops = GeofenceManager.followed(token)
                 val prefs = context.getSharedPreferences("geofence_cooldown", Context.MODE_PRIVATE)
                 for (shop in shops.filter { it.id in ids }) {
@@ -28,11 +44,9 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                         }
                     }
                 }
-            } catch (_: Exception) {
-                // Sin confirmación de la suscripción, no mostrar avisos.
-            } finally {
-                pending.finish()
-            }
-        }.start()
+            Result.success()
+        } catch (_: Exception) {
+            if (runAttemptCount < 2) Result.retry() else Result.failure()
+        }
     }
 }

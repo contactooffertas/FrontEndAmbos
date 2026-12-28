@@ -65,12 +65,23 @@ object FcmRegistration {
         val prefs = context.getSharedPreferences("rm_push", Context.MODE_PRIVATE)
         prefs.edit().putString("auth", auth).putString("fcm_token", token).apply()
 
+        val request = OneTimeWorkRequestBuilder<PushRegistrationWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("rm-push-"+auth.hashCode()+"-"+token.hashCode(), ExistingWorkPolicy.KEEP, request)
+    }
+
+    fun sync(context: Context): Boolean {
+        val prefs = context.getSharedPreferences("rm_push", Context.MODE_PRIVATE)
+        val auth = prefs.getString("auth","").orEmpty()
+        val token = prefs.getString("fcm_token","").orEmpty()
+        if (auth.isBlank() || token.isBlank()) return true
         val sameToken = prefs.getString("registered_fcm_token", "") == token
         val sameAuth = prefs.getString("registered_auth", "") == auth
-        val lastSuccess = prefs.getLong("registered_inline_at", 0L)
-        if (sameToken && sameAuth && System.currentTimeMillis() - lastSuccess < RETRY_WINDOW_MS) return
+        val lastSuccess = prefs.getLong("registered_reply405_at", 0L)
+        if (sameToken && sameAuth && System.currentTimeMillis() - lastSuccess < RETRY_WINDOW_MS) return true
 
-        Thread {
+        return runCatching {
             val json = JSONObject().put("token", token).put("platform", "android").put("inlineReply", true).toString()
             val request = Request.Builder()
                 .url("https://new-backend-lovat.vercel.app/api/push/fcm/register")
@@ -78,23 +89,23 @@ object FcmRegistration {
                 .post(json.toRequestBody("application/json".toMediaType()))
                 .build()
 
-            runCatching {
                 client.newCall(request).execute().use { response ->
                     if (response.isSuccessful) {
                         prefs.edit()
                             .putString("registered_fcm_token", token)
                             .putString("registered_auth", auth)
-                            .putLong("registered_inline_at", System.currentTimeMillis())
+                            .putLong("registered_reply405_at", System.currentTimeMillis())
                             .apply()
-                    } else {
-                        prefs.edit().remove("registered_inline_at").apply()
                     }
+                    response.isSuccessful || response.code == 401
                 }
-            }.onFailure {
-                prefs.edit().remove("registered_inline_at").apply()
-            }
-        }.start()
+        }.getOrDefault(false)
     }
+}
+
+class PushRegistrationWorker(ctx: Context, params: androidx.work.WorkerParameters) : androidx.work.Worker(ctx, params) {
+    override fun doWork(): Result = if (FcmRegistration.sync(applicationContext)) Result.success()
+        else if (runAttemptCount < 6) Result.retry() else Result.failure()
 }
 
 object FcmDelivery {
