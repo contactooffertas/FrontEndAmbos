@@ -35,3 +35,10 @@
 .box .file{cursor:pointer;padding:12px;border:1px dashed #6e92be;border-radius:12px;color:#15497f;text-align:center;background:#f3f8ff}
 .box .file:focus-within{outline:3px solid #2374cb}
 .file input{position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0;border:none}
+.related{margin:18px 0;background:#eef5ff;padding:16px;border-radius:18px}
+.related p{font-size:14px;color:#385373}
+.shop{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:12px;background:white;padding:14px;border-radius:12px;margin-top:10px}
+.shop>svg{color:#e36015}
+.shop>a{display:inline-flex;align-items:center;gap:3px;min-height:42px;font-size:14px}
+.shop small a{text-decoration:underline}
+@media(max-width:520px){.shop{grid-template-columns:24px minmax(0,1fr);gap:4px 10px}.shop>a{grid-column:2}}
