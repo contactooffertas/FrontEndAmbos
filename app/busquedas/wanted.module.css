@@ -1,0 +1,26 @@
+.box,.banner{width:min(92%,720px);margin:24px auto;color:#163156;line-height:1.5;overflow-wrap:anywhere}
+.banner,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.banner{width:min(92%,1060px);background:#eff6ff;border:1px solid #c9e2ff;border-radius:18px;padding:18px;text-decoration:none}
+.banner span{flex:1 1 210px}
+.banner b,.box button,.box a.primary{border:0;border-radius:12px;background:#164f97;color:white;padding:12px 16px;font-weight:700;text-decoration:none;cursor:pointer}
+.badge{position:absolute;right:0;top:0;background:#bd3500;color:white;font-size:11px;line-height:20px;min-width:20px;text-align:center;border-radius:20px}
+.box{padding-bottom:100px}
+.box h1{font-size:clamp(26px,5vw,36px);letter-spacing:-1px;font-weight:800;margin:0 0 16px}
+.box article,.card{background:white;border:1px solid #dbe6f2;border-radius:18px;display:block;padding:20px;margin:16px 0;box-shadow:0 5px 18px #10285009}
+.box h2{font-size:20px;font-weight:700;margin:6px 0}
+.box a{color:#174d8a;font-weight:600}
+.box a.card{text-decoration:none;font-weight:400}
+.card:hover{border-color:#185497}
+.box small,.card span{color:#496381;font-size:14px;display:block}
+.box p{white-space:pre-wrap;margin:10px 0}
+.box form,.box label{display:grid;gap:8px;min-width:0}
+.box form{margin-top:16px;gap:15px}
+.box label{font-weight:600}
+.box input,.box textarea,.box select{box-sizing:border-box;min-width:0;width:100%;border:1px solid #afc2d9;border-radius:10px;background:white;color:#163156;padding:12px;font-size:16px;font-weight:400}
+.box textarea{min-height:90px;resize:vertical}
+.box button:disabled{opacity:.6;cursor:wait}
+.box button.secondary{background:#eff5ff;color:#174d8a}
+.box [role=alert],.box [role=status]{position:sticky;top:100px;background:#fff2e8;border-radius:12px;color:#91350a;padding:12px;z-index:2}
+.me,.them{border-radius:14px;padding:12px;margin:10px 0;background:#f4f6f9;width:90%}
+.me{margin-left:auto;background:#e5f2ff}
+.card b{color:#ac360a}
