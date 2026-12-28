@@ -50,6 +50,9 @@ export interface FlashOffer {
 }
 
 export interface Product {
+  user?: string;
+  paused?: boolean;
+  blocked?: boolean;
   _id: string;
   deliveryRadius: number;
   name: string;
@@ -174,4 +177,13 @@ export async function cancelFlashOffer(id: string): Promise<Product> {
     body: JSON.stringify({ active: false }),
   });
   return handleResponse<Product>(res);
+}
+
+export async function setProductPause(id: string, paused: boolean) {
+  const response = await fetch(`${API_URL}/products/${id}/pause`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ paused }),
+  });
+  return handleResponse<{paused:boolean}>(response);
 }

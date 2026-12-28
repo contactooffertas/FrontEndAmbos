@@ -11,8 +11,8 @@ import {
   PackageOpen,
   Tag,
   MapPin,
-  ArrowRight,
-  LayoutList,
+  Pause, Play, Store, Clapperboard,
+
   Zap,
   ZapOff,
 } from "lucide-react";
@@ -25,6 +25,7 @@ import {
   updateProduct,
   deleteProduct,
   setFlashOffer,
+  setProductPause,
   cancelFlashOffer,
   CATEGORIES,
   type Product,
@@ -105,6 +106,7 @@ export default function MisProductosPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
 
+  const [changing,setChanging]=useState<string|null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [fetching, setFetching] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -293,28 +295,66 @@ export default function MisProductosPage() {
     CATEGORIES.find((c) => c.value === value)?.label ?? value;
 
   if (loading || !user) return null;
+  const creator = user.id;
+  const pausedCount = products.filter(p=>p.paused).length;
+
+  async function togglePause(p:Product){
+    if(changing || p.user!==creator)return;
+    const Swal=(await import("sweetalert2")).default;
+    const pause=!p.paused;
+    const answer=await Swal.fire({
+      title:pause?"¿Pausar este producto?":"¿Reactivar este producto?",
+      text:pause
+        ? "Se ocultará del catálogo y no se podrá comprar. Conservás su precio y stock. Las ofertas flash mantienen su vencimiento."
+        : "Se quita la pausa. Se mantienen las condiciones de stock, ofertas y moderación.",
+      confirmButtonText:pause?"Pausar":"Reactivar",cancelButtonText:"Cancelar",
+      showCancelButton:true,confirmButtonColor:"#123958",reverseButtons:true
+    });
+    if(!answer.isConfirmed)return;
+    setChanging(p._id);
+    try{
+      const result=await setProductPause(p._id,pause);
+      setProducts(prev=>prev.map(row=>row._id===p._id?{...row,paused:result.paused}:row));
+      void Swal.fire({icon:"success",title:result.paused?"Producto en pausa":"Producto reactivado",
+        toast:true,position:"top-end",timer:1800,showConfirmButton:false});
+    }catch(error){
+      void Swal.fire({icon:"error",title:"No se pudo guardar",text:error instanceof Error?error.message:"Intentá de nuevo."});
+    }finally{setChanging(null)}
+  }
+  function status(p:Product){
+    const label=p.paused?"En pausa":p.blocked?"Bloqueado":p.stock===0?"Sin stock":"Activo";
+    return <span className="mp-state" data-active={label==="Activo"}>{label}</span>;
+  }
+  function actions(p:Product){
+    const mine=p.user===creator;
+    const pending=changing===p._id;
+    const flash=p.flashOffer?.active;
+    return <div className="mp-tools" role="group" aria-label={"Acciones de "+p.name} aria-busy={pending}>
+      <button type="button" className="mp-flash" disabled={pending||!!(p.paused&&!flash)}
+        title={flash?"Cancelar oferta flash":"Activar oferta flash"} onClick={()=>handleFlashOffer(p)}>
+        {flash?<ZapOff size={18}/>:<Zap size={18}/>}{flash?"Cancelar":"Oferta"}
+      </button>
+      <button type="button" disabled={pending} onClick={()=>openEdit(p)}><Pencil size={18}/>Editar</button>
+      {mine&&<button type="button" disabled={!!changing} className={p.paused?"mp-restart":"mp-pause"}
+        onClick={()=>togglePause(p)}>{p.paused?<Play size={18}/>:<Pause size={18}/>}{pending?"Guardando":p.paused?"Reactivar":"Pausar"}</button>}
+      {mine&&<button type="button" className="mp-remove" disabled={pending} onClick={()=>handleDelete(p)}><Trash2 size={18}/>Eliminar</button>}
+    </div>;
+  }
 
   return (
     <MainLayout>
       <div className="mp-page">
         {/* ── Topbar ── */}
         <div className="mp-topbar">
-          <div>
-            <h1 className="mp-title">Mis Productos</h1>
-            <p className="mp-subtitle">
-              {products.length} producto{products.length !== 1 ? "s" : ""} publicado{products.length !== 1 ? "s" : ""}
-            </p>
+          <div className="mp-summary">
+            <div><h1 className="mp-title">Mis productos</h1>
+              <p className="mp-subtitle" aria-live="polite">{fetching?"Actualizando…":products.length+" "+(products.length===1?"producto":"productos")+" · "+pausedCount+" en pausa"}</p>
+            </div>
+            <Link href="/negocio" className="ng-btn-manage"><Store size={18}/>Mi negocio</Link>
           </div>
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            <Link href="/videos/gestion" className="mp-btn-add" style={{background:"#153550",color:"white",textDecoration:"none"}}>Mis videos · Plus</Link>
-            {products.length < 20 && (
-              <button className="mp-btn-add" onClick={openCreate}>
-                <Plus size={16} /> Nuevo producto
-              </button>
-            )}
-            <button className="ng-btn-manage" onClick={() => router.push("/negocio")}>
-              <LayoutList size={15} /> Mi negocio <ArrowRight size={14} />
-            </button>
+          <div className="mp-shortcuts">
+            <Link href="/videos/gestion" className="mp-btn-add mp-videos"><Clapperboard size={17}/>Mis videos <small>Plus</small></Link>
+            {products.length<20&&<button className="mp-btn-add" onClick={openCreate}><Plus size={18}/>Nuevo producto</button>}
           </div>
         </div>
 
@@ -371,7 +411,7 @@ export default function MisProductosPage() {
                               <span style={{ fontSize: '0.7rem', color: '#666' }}>Alcance: Nacional</span>
                             )}
                           </div>
-                          <FlashBadge product={p} />
+                          {status(p)} <FlashBadge product={p} />
                         </td>
                         <td><span className="mp-badge">{getCategoryLabel(p.category)}</span></td>
                         <td><PriceDisplay product={p} /></td>
@@ -381,18 +421,7 @@ export default function MisProductosPage() {
                           </span>
                         </td>
                         <td>
-                          <div className="mp-actions">
-                            <button
-                              className="mp-action-btn"
-                              title={p.flashOffer?.active ? "Cancelar oferta flash" : "Activar oferta flash"}
-                              style={p.flashOffer?.active ? { color: "#f59e0b" } : undefined}
-                              onClick={() => handleFlashOffer(p)}
-                            >
-                              {p.flashOffer?.active ? <ZapOff size={15} /> : <Zap size={15} />}
-                            </button>
-                            <button className="mp-action-btn" onClick={() => openEdit(p)}><Pencil size={15} /></button>
-                            <button className="mp-action-btn danger" onClick={() => handleDelete(p)}><Trash2 size={15} /></button>
-                          </div>
+                          {actions(p)}
                         </td>
                       </tr>
                     ))}
@@ -403,7 +432,7 @@ export default function MisProductosPage() {
               {/* CARDS (Mobile) */}
               <div className="mp-mobile-list">
                 {products.map((p) => (
-                  <div key={p._id} className="mp-card-item">
+                  <div key={p._id} className="mp-card-item" data-paused={!!p.paused}>
                     <img
                        src={getProductImage(p) || "/assets/navbarbolsa.png"}
                        alt={p.name}
@@ -411,31 +440,21 @@ export default function MisProductosPage() {
                     />
                     <div className="mp-card-body">
                       <div className="mp-card-name">{p.name}</div>
-                      <FlashBadge product={p} />
+                      {status(p)} <FlashBadge product={p} />
                       <div className="mp-card-meta">
                         <PriceDisplay product={p} />
                       </div>
                       <div className="mp-card-meta">
                          <span className="mp-badge">{getCategoryLabel(p.category)}</span>
+                         <small>Stock: {p.stock ?? "—"}</small>
                          {p.deliveryRadius > 0 && (
                             <span style={{ fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '4px', color: '#f97316' }}>
                                <MapPin size={12}/> {p.deliveryRadius}km
                             </span>
                          )}
                       </div>
-                      <div className="mp-card-actions">
-                        <button
-                          className="mp-action-btn"
-                          title={p.flashOffer?.active ? "Cancelar oferta flash" : "Activar oferta flash"}
-                          style={p.flashOffer?.active ? { color: "#f59e0b" } : undefined}
-                          onClick={() => handleFlashOffer(p)}
-                        >
-                          {p.flashOffer?.active ? <ZapOff size={15} /> : <Zap size={15} />}
-                        </button>
-                        <button className="mp-action-btn" onClick={() => openEdit(p)}><Pencil size={15} /></button>
-                        <button className="mp-action-btn danger" onClick={() => handleDelete(p)}><Trash2 size={15} /></button>
-                      </div>
                     </div>
+                    {actions(p)}
                   </div>
                 ))}
               </div>
