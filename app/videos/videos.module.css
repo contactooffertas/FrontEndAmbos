@@ -117,3 +117,21 @@
 .manager .paused{min-height:30px;margin:0 0 10px;padding:5px 10px;border-radius:24px;background:#fff1de;color:#8a4408;border-color:#ffdfb1;font-size:13px}
 .manager .actions button.resumeAction{background:#def7ec;color:#115e46;border-color:#a7e1c8}
 .manager .actions button:disabled{opacity:.55;cursor:not-allowed}
+
+.audience{margin:18px 0;border:1px solid #dbe5ef;border-radius:20px;background:#fff;overflow:hidden}
+.total{display:flex;gap:14px;align-items:center;padding:18px;background:linear-gradient(115deg,#0f2942,#154969);color:white;border-bottom:3px solid #ff8626}
+.total svg{color:#ff9e48;flex:none}
+.total span{font-size:14px;font-weight:600;color:#e7f3ff}
+.total b{display:block;font-size:32px;line-height:1.18;font-variant-numeric:tabular-nums}
+.total small{margin-left:auto;flex:none;border-radius:20px;background:#ffffff18;padding:7px 10px}
+.orders{display:flex;gap:6px;flex-wrap:wrap;padding:12px}
+.manager .orders button{flex:1;white-space:nowrap;padding:9px;color:#183956}
+.manager .orders button[aria-pressed=true]{background:#ff8626;color:#102940}
+.audience details{padding:0 16px 14px;font-size:13px;line-height:1.5;color:#475e74}
+.audience summary{cursor:pointer;font-weight:650}
+.metric,.metric span{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.metric{color:#143853;justify-content:space-between;margin:0 0 12px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.podium,.rank{border-radius:18px;padding:5px 9px;background:#edf3fa}
+.podium{background:#fff1de;color:#924008}
+.manager .actions button:is(.pauseAction,.resumeAction){flex:1 0 100%;min-height:44px;margin-top:4px}
+@media(max-width:400px){.total{padding:15px 12px;gap:8px}.total span{font-size:12px}.orders{padding:10px}.manager .orders button{font-size:13px}}

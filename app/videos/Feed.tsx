@@ -1,4 +1,5 @@
 "use client";
+import {useVideoView} from "./useVideoView";
 import StoreAction from "../componentes/StoreAction";
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import Link from "next/link";
@@ -17,6 +18,7 @@ function LoadingBag(){
 
 function Player({c,active,warm,muted,silence,toggle,act}:{c:Clip;warm:boolean;silence:()=>void;active:boolean;muted:boolean;toggle:()=>void;act:(s:string)=>void}){
   const ref=useRef<HTMLVideoElement>(null);
+  useVideoView(ref,c.id,active&&!c.own);
   const [state,setState]=useState<"loading"|"playing"|"paused"|"blocked"|"failed">("loading");
   const [attempt,retry]=useState(0);
   const manual=useRef(false);

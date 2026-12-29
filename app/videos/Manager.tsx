@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
-import {Clapperboard,Pause,Play,Plus,Share2,Heart,Trash2,Upload} from "lucide-react";
+import {useVideoView} from "./useVideoView";
+import {Eye,Trophy,Clapperboard,Pause,Play,Plus,Share2,Heart,Trash2,Upload} from "lucide-react";
 import {useAuth} from "../context/authContext";
 import {api,call,Clip,List,message,share,token} from "./api";
 import css from "./videos.module.css";
@@ -61,10 +62,20 @@ function UploadForm({done}:{done:()=>void}){
   </div>
 }
 
+const count=(n=0)=>n.toLocaleString("es-AR");
+function PublicPlayer({clip,track}:{clip:Clip;track:boolean}){
+  const ref=useRef<HTMLVideoElement>(null);
+  useVideoView(ref,clip.id,track&&!clip.own);
+  return <video ref={ref} src={api+"/"+clip.id+"/media"} controls playsInline preload="none"/>;
+}
+
 export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favorites?:boolean}){
   const {user,loading}=useAuth();
   const [data,setData]=useState<List|null>(null),[busy,setBusy]=useState(false),[note,setNote]=useState(""),[error,setError]=useState(""),[reload,setReload]=useState(0),[preview,setPreview]=useState("");
-  const query="?scope="+(admin?"review":favorites?"saved":"mine");
+  const mine=!admin&&!favorites;
+  const [popular,setPopular]=useState(true);
+  const query="?scope="+(admin?"review":favorites?"saved":popular?"mine&sort=views":"mine");
+  const order=(value:boolean)=>{if(value!==popular){setData(null);setPopular(value);setPreview("")}};
   useEffect(()=>{
     if(!user)return;
     const controller=new AbortController();
@@ -85,7 +96,7 @@ export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favor
         const paused=kind==="pause";
         const confirmation=await Swal.fire({
           title:paused?"¿Pausar este video?":"¿Reactivar este video?",
-          text:paused?"Se ocultará del público y de los favoritos. Conservás el video, los me gusta y los guardados.":"El video volverá a estar disponible para el público y en los favoritos.",
+          text:paused?"Se ocultará del público y de los favoritos. Conservás el video, las reproducciones, los me gusta y los guardados.":"El video volverá a estar disponible para el público y en los favoritos.",
           showCancelButton:true,cancelButtonText:"Cancelar",confirmButtonText:paused?"Pausar":"Reactivar",
           confirmButtonColor:"#133952",reverseButtons:true
         });
@@ -117,11 +128,24 @@ export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favor
       <Link href="/videos">Ver videos →</Link><button onClick={refresh}>Actualizar</button></div>
     {admin&&<p>Los videos en revisión están ocultos. Mirá el contenido antes de aprobarlo. Para desbloquear una tienda, usá Negocios.</p>}
     {!admin&&!favorites&&data&&(data.plus?<UploadForm done={()=>{setNote("Video publicado en Videos");refresh()}}/>:<div className={css.plan}><strong>Rosario Market Plus</strong><p>{data.shop?"Para publicar o editar videos necesitás una suscripción vigente y tu tienda activa.":"Creá tu tienda para publicar con una suscripción Plus."} Ver videos es gratis.</p><Link href="/negocio">Ir a mi negocio →</Link></div>)}
+    {mine&&data&&data.items.length>0&&<div className={css.audience}>
+      <div className={css.total}><Eye size={27} aria-hidden="true"/><div><span>Reproducciones totales</span>
+        <b>{count(data.totalViews)}</b></div><small>{count(data.videoCount)} {data.videoCount===1?"video":"videos"}</small></div>
+      <div className={css.orders} role="group" aria-label="Orden de mis videos">
+        <button disabled={busy} aria-pressed={popular} onClick={()=>order(true)}><Trophy size={17}/>Más vistos</button>
+        <button disabled={busy} aria-pressed={!popular} onClick={()=>order(false)}>Más recientes</button>
+      </div>
+      <details><summary>¿Cómo se cuentan?</summary>Desde la activación del contador, sumamos una reproducción al ver 3 segundos o el 90 % si el video es muy corto. Contamos una por video cada 30 minutos por cuenta o sesión invitada. Las vistas propias y las vistas previas no suman.</details>
+    </div>}
     {note&&<p role="status">{note}</p>}{error&&<p role="alert">{error}</p>}
     {!data&&!error&&<p>Cargando videos…</p>}
     {data&&!data.items.length&&<p>{admin?"No hay videos pendientes de revisión.":favorites?"Todavía no guardaste videos.":"Todavía no publicaste videos."}</p>}
-    <div className={css.cards}>{data?.items.map(c=><article key={c.id}>
-      {admin&&c.status!=="deleted"?preview===c.id?<ReviewPlayer id={c.id}/>:<button onClick={()=>setPreview(c.id)}>Revisar video</button>:c.available?<video src={api+"/"+c.id+"/media"} controls playsInline preload="none"/>:null}
+    <div className={css.cards}>{data?.items.map((c,index)=><article key={c.id}>
+      {mine&&c.own&&<div className={css.metric}>
+        {popular&&!!c.views&&<span className={index<3?css.podium:css.rank}>{index<3&&<Trophy size={14}/>}#{index+1}</span>}
+        <span><Eye size={17}/> {count(c.views)} {c.views===1?"reproducción":"reproducciones"}</span>
+      </div>}
+      {admin&&c.status!=="deleted"?preview===c.id?<ReviewPlayer id={c.id}/>:<button onClick={()=>setPreview(c.id)}>Revisar video</button>:c.available?<PublicPlayer clip={c} track={favorites}/>:null}
       <h3>{c.title}</h3><p>{c.shop.name} · {c.duration} s · <Heart size={14}/> {c.likes}</p>
       {c.status==="paused"&&c.own&&!admin&&!favorites&&<>
         <strong className={css.paused}><Pause size={15}/>En pausa · Solo vos</strong>
@@ -131,9 +155,9 @@ export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favor
       {!c.available&&c.status!=="paused"&&<strong>{c.status==="deleted"?"Pendiente de eliminar archivo":c.status==="review"?"Oculto · En revisión":"Tienda no disponible"}</strong>}
       {admin&&<p>Motivo · {c.reason||"Eliminación pendiente"} {c.reportedAt&&new Date(c.reportedAt).toLocaleString("es-AR")}</p>}
       <div className={css.actions}>
-        {!admin&&!favorites&&c.own&&c.status==="live"&&<button type="button" className={css.pauseAction} disabled={busy} onClick={()=>action(c,"pause")}><Pause size={17}/>Pausar</button>}
+        {!admin&&!favorites&&c.own&&c.status==="live"&&<button type="button" className={css.pauseAction} disabled={busy} onClick={()=>action(c,"pause")}><Pause size={17}/>Pausar video</button>}
         {!admin&&!favorites&&c.own&&c.status==="paused"&&<>
-          <button type="button" className={css.resumeAction} disabled={busy||!data?.plus} onClick={()=>action(c,"resume")}><Play size={17}/>Reactivar</button>
+          <button type="button" className={css.resumeAction} disabled={busy||!data?.plus} onClick={()=>action(c,"resume")}><Play size={17}/>Reactivar video</button>
           <button type="button" onClick={()=>setPreview(preview===c.id?"":c.id)}>{preview===c.id?"Cerrar vista previa":"Vista previa"}</button>
         </>}
         {c.available&&<><Link href={"/videos?v="+c.id}>Abrir</Link><button onClick={()=>action(c,"share")}><Share2 size={15}/> Compartir</button></>}
@@ -144,7 +168,7 @@ export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favor
         </>}
       </div>
     </article>)}</div>
-    {data?.next&&<button disabled={busy} onClick={async()=>{setBusy(true);try{const page=await call(query+"&before="+data.next);setData({...data,items:data.items.concat(page.items),next:page.next})}catch(e){setError(message(e))}finally{setBusy(false)}}}>Ver más</button>}
+    {data?.next&&<button disabled={busy} onClick={async()=>{setBusy(true);try{const page=await call(query+"&before="+data.next);setData({...data,items:data.items.concat((page.items as Clip[]).filter(c=>!data.items.some(item=>item.id===c.id))),next:page.next})}catch(e){setError(message(e))}finally{setBusy(false)}}}>Ver más</button>}
   </section>
 }
 
