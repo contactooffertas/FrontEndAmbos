@@ -311,6 +311,7 @@ class MainActivity : AppCompatActivity() {
         FcmRegistration.schedule(this)
         FcmRegistration.renewNow(this)
         ChatRecoveryWorker.enqueue(this)
+        ChatDelivery.acknowledgeOpened(this,intent)
         NotificationHelper.opened(this, intent)
 
         webView = WebView(this)
@@ -518,6 +519,7 @@ class MainActivity : AppCompatActivity() {
             lastDestination = target
             lastNavigationAt = now
         }
+        ChatDelivery.acknowledgeOpened(this,intent)
         NotificationHelper.opened(this, intent)
         if (::webView.isInitialized && !target.isNullOrBlank()) {
             webView.loadUrl(target)

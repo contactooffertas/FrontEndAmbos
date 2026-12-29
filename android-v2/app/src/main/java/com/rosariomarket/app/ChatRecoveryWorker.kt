@@ -15,6 +15,20 @@ object ChatDelivery {
         payload.optString("id", payload.optString("_id"))
     }.getOrDefault("")
 
+    fun acknowledgeOpened(ctx: Context, intent: android.content.Intent) {
+        val data = listOf("type","messageId","recipient","conversationId","deviceId","deliveryExpiresAt","deliveryProof")
+            .associateWith { intent.getStringExtra(it).orEmpty() }
+        if(data["type"] !in setOf("chat_message","group_message") || data["deliveryProof"].isNullOrBlank()) return
+        val account=accountId(ctx.getSharedPreferences("rm_push",Context.MODE_PRIVATE).getString("auth","").orEmpty())
+        val id=data["messageId"].orEmpty()
+        if(!DeliveryProtocol.belongsTo(account,data["recipient"].orEmpty(),id,data["conversationId"].orEmpty()))return
+        synchronized(this) {
+            ctx.getSharedPreferences("rm_chat_delivered",Context.MODE_PRIVATE).edit()
+                .putLong("$account:$id",System.currentTimeMillis()).commit()
+        }
+        FcmDelivery.enqueue(ctx,data.filterKeys { it in setOf("messageId","recipient","deviceId","deliveryExpiresAt","deliveryProof") })
+    }
+
     fun receive(ctx: Context, data: Map<String,String>, immediate: Boolean = true): Boolean {
         val auth = ctx.getSharedPreferences("rm_push", Context.MODE_PRIVATE).getString("auth","").orEmpty()
         val account = accountId(auth)
@@ -30,6 +44,7 @@ object ChatDelivery {
         synchronized(this) {
         if (ctx.getSharedPreferences("rm_push", Context.MODE_PRIVATE).getString("auth","") != auth) return false
         if (!cache.contains(key)) {
+            // Stable tag replaces a system-rendered alert in place, without a second sound.
             NotificationHelper.show(ctx, data["title"] ?: "Mensaje de Rosario Market",
                 data["body"] ?: "Te enviaron un mensaje", data["url"] ?: "/chatpage?conversationId=$conversation",
                 conversation, id, data["badgeCount"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,

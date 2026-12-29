@@ -81,7 +81,7 @@ object NotificationHelper {
         val open = Intent(context, MainActivity::class.java)
             .putExtra("url", target)
             .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
-            .putExtra("rm_notification_tag",receipt)
+            .putExtra("rm_notification_tag",if(isChat && messageId.isNotBlank()) messageId else receipt)
             .putExtra("rm_badge_count", badgeCount)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(context, notificationId, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -109,7 +109,7 @@ object NotificationHelper {
             val action = Intent(context, WantedReplyReceiver::class.java)
                 .setAction("com.rosariomarket.app.REPLY.$notificationId")
                 .putExtra("id", notificationId)
-                .putExtra("receipt", receipt)
+                .putExtra("receipt", if(isChat && messageId.isNotBlank()) messageId else receipt)
                 .putExtra("conversation", conversationId)
                 .putExtra("wanted", reply["wantedId"].orEmpty())
                 .putExtra("seller", reply["seller"].orEmpty())
@@ -130,15 +130,24 @@ object NotificationHelper {
         }
 
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (receipt.isBlank()) manager.notify(notificationId, builder.build())
+        if (isChat && messageId.isNotBlank()) manager.notify(messageId,0,builder.build())
+        else if (receipt.isBlank()) manager.notify(notificationId, builder.build())
         else manager.notify(receipt, 0, builder.setOnlyAlertOnce(true).build())
 
     }
 
+    private fun chatMessageId(entry: android.service.notification.StatusBarNotification): String =
+        entry.notification.extras.getString("rm_message_id").orEmpty().ifBlank {
+            entry.tag.orEmpty().takeIf { Regex("[a-f0-9]{24}").matches(it) }.orEmpty()
+        }
+
     fun reconcileChat(context: Context, unread: Set<String>, snapshotAt: Long) {
         val manager=context.getSystemService(NotificationManager::class.java)
+        val account=ChatDelivery.accountId(context.getSharedPreferences("rm_push",Context.MODE_PRIVATE).getString("auth","").orEmpty())
+        val known=context.getSharedPreferences("rm_chat_delivered",Context.MODE_PRIVATE)
         manager.activeNotifications.forEach { entry ->
-            val msg=entry.notification.extras.getString("rm_message_id").orEmpty()
+            val msg=chatMessageId(entry)
+            if(entry.notification.extras.getString("rm_message_id").isNullOrBlank() && !known.contains("$account:$msg")) return@forEach
             if(DeliveryProtocol.shouldDismiss(msg,entry.postTime,snapshotAt,unread)) manager.cancel(entry.tag,entry.id)
         }
     }
@@ -147,7 +156,7 @@ object NotificationHelper {
         if(ids.isEmpty())return
         val manager=context.getSystemService(NotificationManager::class.java)
         manager.activeNotifications.forEach { entry ->
-            if(entry.notification.extras.getString("rm_message_id").orEmpty() in ids) manager.cancel(entry.tag,entry.id)
+            if(chatMessageId(entry) in ids) manager.cancel(entry.tag,entry.id)
         }
     }
 

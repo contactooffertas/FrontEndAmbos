@@ -131,12 +131,12 @@ object FcmRegistration {
         val key=NativeDeviceAccess.key(context,account,create=true)
         if(key.isBlank()) return false
         val sameToken = prefs.getString("registered_fcm_token", "") == token
-        val sameAuth = prefs.getString("registered_auth", "") == auth && prefs.getString("registered_recovery_key","")==key
+        val sameAuth = prefs.getBoolean("registered_system_chat",false) && prefs.getString("registered_auth", "") == auth && prefs.getString("registered_recovery_key","")==key
         val lastSuccess = prefs.getLong("registered_reply409_at", 0L)
         if (sameToken && sameAuth && System.currentTimeMillis() - lastSuccess < RETRY_WINDOW_MS) return true
 
         return runCatching {
-            val json = JSONObject().put("token", token).put("platform", "android").put("inlineReply", true).put("pushReceipt", true).put("recoveryKey",key).toString()
+            val json = JSONObject().put("token", token).put("platform", "android").put("inlineReply", false).put("pushReceipt", true).put("recoveryKey",key).toString()
             val request = Request.Builder()
                 .url("https://new-backend-lovat.vercel.app/api/push/fcm/register")
                 .header("Authorization", "Bearer $auth")
@@ -145,13 +145,16 @@ object FcmRegistration {
 
                 if (prefs.getString("auth","") != auth) return false
                 var status=client.newCall(request).execute().use { it.code }
+                val systemRegistered = status in 200..299
                 if(status==401 && prefs.getString("auth","")==auth) {
                     val renew=NativeDeviceAccess.authorize(Request.Builder().url(NativeDeviceAccess.API+"/push/fcm/native-renew"),account,key)
                         .post(JSONObject().put("token",token).toString().toRequestBody("application/json".toMediaType())).build()
                     status=client.newCall(renew).execute().use { it.code }
                 }
                 if (status in 200..299 && prefs.getString("auth","")==auth) {
+
                         prefs.edit()
+                            .putBoolean("registered_system_chat",systemRegistered)
                             .putString("registered_fcm_token", token)
                             .putString("registered_auth", auth)
                             .putString("registered_recovery_key",key)
