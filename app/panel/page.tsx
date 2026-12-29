@@ -1,4 +1,5 @@
 "use client";
+import {OfficialBadge} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import {VideoManager} from "../videos/Manager";
@@ -1202,7 +1203,7 @@ function PanelContent() {
                     <MarketImage src={business.logo || "/assets/navbarbolsa.png"} alt="" loading="lazy"
                       onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/assets/navbarbolsa.png"; }} />
                     <div className="panel-favorite-info">
-                      <strong>{business.name}</strong>
+                      <strong>{business.name}</strong><OfficialBadge businessId={business._id}/>
                       <span>{business.address || business.city || "Negocio de Rosario"}</span>
                       {business.blocked && <small>Negocio no disponible por ahora</small>}
                     </div>

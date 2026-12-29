@@ -1,4 +1,5 @@
 "use client";
+import {OfficialBadge,OfficialBusinessLink} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import { useEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -54,6 +55,7 @@ interface ConvLastMsg {
 }
 interface Conversation {
   _id: string;
+  officialContact?: {id:string;name:string;logo?:string};
   participants: Participant[];
   other: Participant;
   lastMessage?: ConvLastMsg | null;
@@ -1344,7 +1346,7 @@ function ChatPageInner() {
                       }}
                     />
                     <div className="ci-info">
-                      <div className="ci-name">{conv.other?.name || "Usuario"}</div>
+                      <div className="ci-name">{conv.officialContact?.name||conv.other?.name || "Usuario"} <OfficialBadge businessId={conv.officialContact?.id}/></div>
                       <div className={`ci-last${conv.unreadCount > 0 ? " unread" : ""}`}>
                         {lastText || (
                           <span style={{ color: "#ccc", fontStyle: "italic", fontSize: "0.75rem" }}>
@@ -1418,7 +1420,7 @@ function ChatPageInner() {
                 </div>
 
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="ca-header-name">{effectiveConv!.other?.name}</div>
+                  <div className="ca-header-name">{effectiveConv!.officialContact?.name||effectiveConv!.other?.name}</div>{effectiveConv!.officialContact&&<div style={{display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}><OfficialBadge businessId={effectiveConv!.officialContact.id}/><OfficialBusinessLink compact businessId={effectiveConv!.officialContact.id}/></div>}
                   <div className="ca-header-sub">
                     {typing ? (
                       <>

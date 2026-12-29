@@ -1,4 +1,6 @@
 "use client";
+import { OFFICIAL_NAME, OfficialBadge, OfficialCategory, OfficialAdminLabel, useOfficialBusiness } from "../componentes/OfficialIdentity";
+import officialCss from "../componentes/OfficialIdentity.module.css";
 import MarketImage from "../componentes/MarketImage";
 // app/negocio/[id]/page.tsx
 
@@ -370,6 +372,8 @@ export default function NegocioPage() {
   const [selectedFile, setSelectedFile]       = useState<File | null>(null);
   const [logoPreview, setLogoPreview]         = useState<string | null>(null);
   const [isOwner, setIsOwner]                 = useState(false);
+  const verifiedOfficial = useOfficialBusiness(business._id);
+  const official = verifiedOfficial || Boolean(isOwner && user?.adminCommerce && (!business._id || user.businessId===business._id));
   const [products, setProducts]               = useState<ProductWithBlock[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [modalOpen, setModalOpen]             = useState(false);
@@ -503,7 +507,7 @@ export default function NegocioPage() {
       setSaving(true);
       const esNuevo = !business._id;
       const fd = new FormData();
-      fd.append("name", business.name);
+      fd.append("name", official ? OFFICIAL_NAME : business.name);
       fd.append("description", business.description);
       fd.append("city", business.city);
       fd.append("phone", business.phone.trim());
@@ -823,7 +827,7 @@ export default function NegocioPage() {
       )}
 
       {/* HERO */}
-      <div className="negocio-hero" style={isBusinessBlocked ? { opacity: 0.75, filter: "grayscale(25%)" } : undefined}>
+      <div className={"negocio-hero"+(official?" "+officialCss.officialHero:"")} style={isBusinessBlocked ? { opacity: 0.75, filter: "grayscale(25%)" } : undefined}>
         <div className="negocio-wrapper">
           <div className="negocio-avatar-container">
             <MarketImage src={currentLogo} alt={business.name} className="negocio-avatar" />
@@ -849,29 +853,29 @@ export default function NegocioPage() {
           <div className="negocio-info">
             {editing && isOwner ? (
               <div className="negocio-edit-fields">
-                <input className="negocio-input" placeholder="Nombre del negocio" value={business.name} onChange={e => setBusiness({ ...business, name: e.target.value })} />
+                {official?<label className={officialCss.lockedName}><OfficialAdminLabel/><input className="negocio-input" aria-label="Nombre oficial del negocio" value={OFFICIAL_NAME} readOnly/>Nombre exclusivo reservado a tu cuenta administradora.</label>:<input className="negocio-input" placeholder="Nombre del negocio" value={business.name} onChange={e => setBusiness({ ...business, name: e.target.value })} />}
                 <textarea className="negocio-textarea" placeholder="Descripcion" value={business.description} onChange={e => setBusiness({ ...business, description: e.target.value })} />
                 <input className="negocio-input" placeholder="Ciudad" value={business.city} onChange={e => setBusiness({ ...business, city: e.target.value })} />
                 <input className="negocio-input" placeholder="Numero de celular" value={business.phone} onChange={e => setBusiness({ ...business, phone: e.target.value })} />
                 <LocationPicker value={bizLocation} onChange={(loc: any) => { setBizLocation(loc); setLocationError(""); }} userLat={userCoords?.lat} userLng={userCoords?.lng} userCity={userCity} error={locationError} />
-                <CategorySelector selected={selectedCategories} onChange={setSelectedCategories} categoryDefs={businessCategoryDefs} />
+                {official&&<div style={{color:"#ffe3bd",fontSize:12}}>Categoría visible: Oficial. Los rubros elegidos ayudan al buscador.</div>}<CategorySelector selected={selectedCategories} onChange={setSelectedCategories} categoryDefs={businessCategoryDefs} />
               </div>
             ) : (
               <>
                 <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-                  <h1 className="negocio-title">{business.name || "Tu Negocio"}</h1>
+                  <h1 className="negocio-title">{official?OFFICIAL_NAME:business.name || "Tu Negocio"}</h1>
                   {isBusinessBlocked ? (
                     <span style={{ background: "rgba(239,68,68,0.2)", color: "#f87171", fontSize: "0.72rem", fontWeight: 700, padding: "3px 9px", borderRadius: 20, display: "flex", alignItems: "center", gap: 3, border: "1px solid rgba(239,68,68,0.3)" }}>
                       <Lock size={10} /> Bloqueado
                     </span>
-                  ) : (
+                  ) : official ? <OfficialBadge businessId={business._id} full/> : (
                     <span style={{ background: rankInfo.bg, color: rankInfo.color, fontSize: "0.72rem", fontWeight: 700, padding: "3px 9px", borderRadius: 20, display: "flex", alignItems: "center", gap: 3 }}>
                       <TrendingUp size={10} /> {rankInfo.label}
                     </span>
                   )}
                 </div>
-                {business.verified ? <span className="negocio-badge"><CheckCircle size={13} /> Verificado</span> : <span className="negocio-badge unverified">Comercio no verificado</span>}
-                <CategoryBadges categories={business.categories} categoryDefs={businessCategoryDefs} />
+                {official?<OfficialAdminLabel/>:business.verified ? <span className="negocio-badge"><CheckCircle size={13} /> Verificado</span> : <span className="negocio-badge unverified">Comercio no verificado</span>}
+                {official?<OfficialCategory/>:<CategoryBadges categories={business.categories} categoryDefs={businessCategoryDefs} />}
                 <p className="negocio-description">{business.description || "Agrega una descripcion de tu negocio."}</p>
                 <div className="negocio-meta">
                   <span><MapPin size={13} />{business.address || business.city || "Direccion no definida"}</span>

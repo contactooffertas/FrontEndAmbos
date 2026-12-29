@@ -1,4 +1,5 @@
 "use client";
+import {OfficialBadge} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import { publicRead } from "./publicRead";
@@ -630,7 +631,7 @@ export default function ServiciosPage() {
                   <StoreLink href={`/negocio/${business._id}`} className="nearby-business-row" key={business._id}>
                     <MarketImage src={business.logo || "/assets/offerton.jpg"} alt={business.name} />
                     <div className="nearby-business-copy">
-                      <b>{business.name}</b>
+                      <b>{business.name}</b><OfficialBadge businessId={business._id}/>
                       <span>{business.categories?.slice(0, 2).join(" · ") || "Negocio relacionado"}</span>
                       <small>
                         <Navigation />

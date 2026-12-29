@@ -1,4 +1,5 @@
 "use client";
+import {OfficialBadge} from "./OfficialIdentity";
 import MarketImage from "./MarketImage";
 // app/componentes/categoria.tsx
 // ✅ Categorías siempre visibles — datos estáticos de lib/db, productos desde API
@@ -164,6 +165,7 @@ function ProductCard({
         {bizId ? (
           <Link href={`/negocio/${bizId}`} className="cat-business-link">
             {product.business?.name}
+            <OfficialBadge businessId={bizId}/>
             {product.business?.city ? ` · ${product.business.city}` : ""}
             {product.business?.verified && (
               <span className="cat-verified">✓</span>

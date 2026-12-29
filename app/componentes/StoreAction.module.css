@@ -34,3 +34,7 @@ a:global(.nearby-business-row)>.action{grid-column:1/-1}
 @media(max-width:480px){
  .action{font-size:13px!important;padding:8px;gap:5px}
 }
+
+.official{border:1px solid #ffad58!important;background:#123650!important;}
+.officialTag{display:inline-flex;align-items:center;gap:3px;color:#ffbd76!important;font-size:11px;white-space:nowrap;margin-left:3px}
+.officialTag svg{width:13px!important;height:13px!important}

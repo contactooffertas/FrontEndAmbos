@@ -1,4 +1,5 @@
 "use client";
+import {OfficialBadge} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 // app/destacados/page.tsx
 
@@ -160,7 +161,7 @@ function DestacadoCard({ featured }: { featured: FeaturedBusiness }) {
 
         {/* Nombre sobre la imagen */}
         <div className="dest-card__banner-info">
-          <h3 className="dest-card__name">{b.name}</h3>
+          <h3 className="dest-card__name">{b.name}</h3><OfficialBadge businessId={b._id}/>
           <span className="dest-card__city">
             <MapPin size={11} /> {b.city}
           </span>

@@ -1,4 +1,5 @@
 "use client";
+import {OfficialBadge,OfficialBusinessLink} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import {useVideoView} from "./useVideoView";
 import StoreAction, {StoreLink} from "../componentes/StoreAction";
@@ -91,9 +92,9 @@ function Player({c,active,warm,muted,silence,toggle,act}:{c:Clip;warm:boolean;si
       <button onClick={()=>act("hide")}><EyeOff/>Ocultar</button></>}
     </div>
     <div className={css.caption}>
-      <Link href={"/negocio/"+c.shop.id}>{c.shop.logo?<MarketImage src={c.shop.logo} alt=""/>:<Store/>}{c.shop.name}</Link>
+      <Link href={"/negocio/"+c.shop.id}>{c.shop.logo?<MarketImage src={c.shop.logo} alt=""/>:<Store/>}{c.shop.name}<OfficialBadge businessId={c.shop.id}/></Link>
       <p>{c.title}</p>
-      <StoreLink href={"/negocio/"+c.shop.id} videoId={c.id} className={css.visit}><StoreAction/></StoreLink>
+      <StoreLink href={"/negocio/"+c.shop.id} videoId={c.id} className={css.visit}><StoreAction/></StoreLink><OfficialBusinessLink businessId={c.shop.id}/>
     </div>
   </article>
 }

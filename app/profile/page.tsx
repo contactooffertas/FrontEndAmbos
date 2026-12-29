@@ -1,4 +1,5 @@
 "use client";
+import {OfficialBadge} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 
 import StoreAction, {StoreLink} from "../componentes/StoreAction";
@@ -1066,7 +1067,7 @@ export default function ProfilePage() {
                       <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-info">
                         <MarketImage src={bizLogoUrl(biz.name,biz.logo)} alt={biz.name} className="profile-followed-biz-logo" onError={e=>{(e.target as HTMLImageElement).src=`https://ui-avatars.com/api/?name=${encodeURIComponent(biz.name)}&background=f97316&color=fff&size=80`;}}/>
                         <div className="profile-followed-biz-meta">
-                          <div className="profile-followed-biz-name">{biz.name}{biz.verified&&<span style={{ color:"#f97316", fontSize:"0.75rem" }}>✓</span>}</div>
+                          <div className="profile-followed-biz-name">{biz.name}<OfficialBadge businessId={biz._id}/>{biz.verified&&<span style={{ color:"#f97316", fontSize:"0.75rem" }}>✓</span>}</div>
                           <div className="profile-followed-biz-sub">
                             <span style={{ display:"flex", alignItems:"center", gap:3, color:"#4ade80", fontWeight:700 }}><Navigation size={10}/> {biz.distanceLabel}</span>
                             {biz.address&&<span style={{ display:"flex", alignItems:"center", gap:3 }}><MapPin size={10}/> {biz.address.split(",").slice(0,2).join(",")}</span>}
@@ -1199,7 +1200,7 @@ export default function ProfilePage() {
                       <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-info">
                         <MarketImage src={bizLogoUrl(biz.name,biz.logo)} alt={biz.name} className="profile-followed-biz-logo" onError={e=>{(e.target as HTMLImageElement).src=`https://ui-avatars.com/api/?name=${encodeURIComponent(biz.name)}&background=f97316&color=fff&size=80`;}}/>
                         <div className="profile-followed-biz-meta">
-                          <div className="profile-followed-biz-name">{biz.name}{biz.verified&&<span style={{ color:"#f97316", fontSize:"0.75rem" }}>✓</span>}</div>
+                          <div className="profile-followed-biz-name">{biz.name}<OfficialBadge businessId={biz._id}/>{biz.verified&&<span style={{ color:"#f97316", fontSize:"0.75rem" }}>✓</span>}</div>
                           <div className="profile-followed-biz-sub">
                             {biz.city&&<span><MapPin size={10}/> {biz.city}</span>}
                             {(biz.rating??0)>0&&<span style={{ display:"flex", alignItems:"center", gap:2 }}><Star size={10} fill="#f97316" stroke="#f97316"/>{biz.rating?.toFixed(1)} ({biz.totalRatings})</span>}

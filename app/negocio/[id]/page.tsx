@@ -1,4 +1,7 @@
 "use client";
+import StoreAction,{StoreLink} from "../../componentes/StoreAction";
+import {OFFICIAL_NAME,OfficialBadge,OfficialCategory,OfficialAdminLabel,useOfficialBusiness} from "../../componentes/OfficialIdentity";
+import officialCss from "../../componentes/OfficialIdentity.module.css";
 import MarketImage from "../../componentes/MarketImage";
 import {storeCard} from "./storeCard";
 import {ProductView} from "../../componentes/ProductInterest";
@@ -252,6 +255,7 @@ function GpsBadge({ gps, onRefresh, profileHasLoc }: {
 export default function NegocioPublicoPage() {
   const id            = useParams<{ id: string }>()?.id;
   const { user }      = useAuth();
+  const official=useOfficialBusiness(id);
   const { addToCart } = useCart();
   const router        = useRouter();
   const isMobile      = useIsMobile();
@@ -730,7 +734,7 @@ export default function NegocioPublicoPage() {
         </div>
       </div>
 
-      <div className="nid-hero rm-storefront">
+      <div className={"nid-hero rm-storefront"+(official?" "+officialCss.officialHero:"")}>
         <div className="nid-hero-inner">
           <div className="nid-logo-wrap">
             <MarketImage
@@ -744,15 +748,16 @@ export default function NegocioPublicoPage() {
             )}
           </div>
           <div className="nid-info">
-            <div className="rm-store-label"><ShoppingBag size={15}/> Rosario Market</div>
+            {official?<OfficialAdminLabel/>:<div className="rm-store-label"><ShoppingBag size={15}/> Rosario Market</div>}
             <div className="nid-name-row">
-              <h1 className="nid-name">{business.name}</h1>
-              {business.verified ? (
+              <h1 className="nid-name">{official?OFFICIAL_NAME:business.name}</h1>
+              {official?<OfficialBadge businessId={id} full/>:business.verified ? (
                 <span className="nid-badge nid-badge--verified"><CheckCircle size={11} /> Verificado</span>
               ) : (
                 <span className="nid-badge nid-badge--unverified">No verificado</span>
               )}
             </div>
+            {official&&<OfficialCategory/>}
             {business.description && <p className="nid-desc">{business.description.replace(/^[“”«»"]+|[“”«»"]+$/g,"")}</p>}
             <div className="nid-meta">
               <span className="nid-meta-item">
@@ -806,7 +811,7 @@ export default function NegocioPublicoPage() {
               <button className="nid-contact-btn" onClick={handleContact} disabled={contactLoading}>
                 {contactLoading
                   ? <><div className="nid-spinner" /> Enviando...</>
-                  : <><MessageCircle size={15} /> Msj en la web</>
+                  : <><MessageCircle size={15} /> {official?"Contactar · Oficial":"Msj en la web"}</>
                 }
               </button>
               {hasWhatsapp && (
@@ -893,14 +898,14 @@ export default function NegocioPublicoPage() {
                     )}
                   </div>
                   <div className="nid-product-body">
-                    <h3 className="nid-product-name">{p.name}</h3>
+                    <h3 className="nid-product-name">{p.name}</h3><OfficialBadge businessId={id}/>
                     {p.description && (
                       <p className="nid-product-desc">
                         {p.description.slice(0, 60)}{p.description.length > 60 ? "…" : ""}
                       </p>
                     )}
                     <div className="nid-product-footer">
-                      <ProductPrice price={p.price} discount={p.discount} />
+                      <ProductPrice price={p.price} discount={p.discount} />{official&&<StoreLink href={`/negocio/${id}?p=${p._id}`}><StoreAction/></StoreLink>}
                       <button
                         onClick={() => handleAddToCart(p)}
                         disabled={(p.stock ?? 0) === 0}

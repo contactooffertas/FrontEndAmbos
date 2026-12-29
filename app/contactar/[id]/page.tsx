@@ -1,4 +1,5 @@
 "use client";
+import {OfficialBadge,OfficialBusinessLink,OFFICIAL_NAME,useOfficialBusiness} from "../../componentes/OfficialIdentity";
 import {useEffect,useState} from "react";
 import {useParams,useRouter} from "next/navigation";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import {useAuth} from "../../context/authContext";
 const API="https://new-backend-lovat.vercel.app/api";
 export default function ContactPage(){
   const {id}=useParams<{id:string}>();
+  const official=useOfficialBusiness(id);
   const router=useRouter();
   const {user,loading}=useAuth();
   const [error,setError]=useState("");
@@ -36,5 +38,5 @@ export default function ContactPage(){
     }).catch(e=>{if(!controller.signal.aborted)setError(e.message||"No pudimos abrir el contacto.");});
     return()=>controller.abort();
   },[id,loading,user?.id,user?.businessId,user?.adminCommerce,router,attempt]);
-  return <MainLayout><main style={{minHeight:"65vh",display:"grid",placeItems:"center",padding:20}}><section style={{maxWidth:440,width:"100%",background:"#fff",borderRadius:20,padding:28,textAlign:"center",boxShadow:"0 8px 35px #142c4220",color:"#14334b"}}><MessageCircle size={38} color="#f97316"/><h1>Contactar</h1><p role={error?"alert":"status"}>{error||"Abriendo la conversación privada en Rosario Market…"}</p>{error&&<><button onClick={()=>retry(x=>x+1)} style={{background:"#f97316",border:0,borderRadius:10,padding:"12px 18px",fontWeight:700}}>Reintentar</button><p><Link href="/">Volver al inicio</Link></p></>}</section></main></MainLayout>;
+  return <MainLayout><main style={{minHeight:"65vh",display:"grid",placeItems:"center",padding:20}}><section style={{maxWidth:440,width:"100%",background:"#fff",borderRadius:20,padding:28,textAlign:"center",boxShadow:"0 8px 35px #142c4220",color:"#14334b"}}><MessageCircle size={38} color="#f97316"/><h1>{official?OFFICIAL_NAME:"Contactar"}</h1><OfficialBadge businessId={id} full/><p role={error?"alert":"status"}>{error||"Abriendo la conversación privada en Rosario Market…"}</p><p><OfficialBusinessLink businessId={id}/></p>{error&&<><button onClick={()=>retry(x=>x+1)} style={{background:"#f97316",border:0,borderRadius:10,padding:"12px 18px",fontWeight:700}}>Reintentar</button><p><Link href="/">Volver al inicio</Link></p></>}</section></main></MainLayout>;
 }

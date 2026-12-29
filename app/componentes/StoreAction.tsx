@@ -1,5 +1,5 @@
 "use client";
-import { Store,MessageCircle } from "lucide-react";
+import { Store,MessageCircle,ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import {createContext,useContext,type ComponentProps} from "react";
 import {useAdminContact} from "../context/AdminContactContext";
@@ -15,9 +15,9 @@ export function StoreLink({href,children,videoId,productId,...props}:Omit<Compon
   if(product)query.set("producto",product);
   if(videoId)query.set("video",videoId);
   const dest=contact?"/contactar/"+adminId+(query.size?"?"+query.toString():""):href;
-  return <Link {...props} href={dest} aria-label={contact?"Contactar":props["aria-label"]}><ContactAction.Provider value={contact}>{children}</ContactAction.Provider></Link>;
+  return <Link {...props} href={dest} aria-label={contact?"Contactar a Rosario Market - Oficial":props["aria-label"]}><ContactAction.Provider value={contact}>{children}</ContactAction.Provider></Link>;
 }
 export default function StoreAction(){
   const contact=useContext(ContactAction);
-  return <span className={styles.action}>{contact?<MessageCircle size={18} aria-hidden="true"/>:<Store size={18} aria-hidden="true"/>}{contact?"Contactar":"Entrar a la tienda"}</span>;
+  return <span className={styles.action+(contact?" "+styles.official:"")}>{contact?<><MessageCircle size={18} aria-hidden="true"/><span>Contactar <span className={styles.officialTag}><ShieldCheck size={13} aria-hidden="true"/> Oficial</span></span></>:<><Store size={18} aria-hidden="true"/>Entrar a la tienda</>}</span>;
 }
