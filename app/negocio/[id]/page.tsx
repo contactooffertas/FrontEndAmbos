@@ -3,7 +3,6 @@ import StoreAction,{StoreLink} from "../../componentes/StoreAction";
 import {OFFICIAL_NAME,OFFICIAL_LOGO,OfficialBadge,OfficialCategory,OfficialAdminLabel,useOfficialBusiness} from "../../componentes/OfficialIdentity";
 import officialCss from "../../componentes/OfficialIdentity.module.css";
 import MarketImage from "../../componentes/MarketImage";
-import {storeCard} from "./storeCard";
 import {ProductView} from "../../componentes/ProductInterest";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -288,15 +287,6 @@ export default function NegocioPublicoPage() {
   const affiliateRef = initialAffiliateParamsRef.current.ref;
   const { gps, refresh: refreshGps } = useDynamicGps();
   const [business,        setBusiness]        = useState<Business | null>(null);
-  const prepared=useRef<{id:string;jpeg:string;file:File}|null>(null);
-  useEffect(()=>{
-    let active=true;
-    prepared.current=null;
-    if(business?.name)void storeCard(official?OFFICIAL_NAME:business.name,official?OFFICIAL_LOGO:business.logo).then(data=>{
-      if(active)prepared.current={id:business._id,...data};
-    }).catch(()=>{});
-    return ()=>{active=false};
-  },[business?._id,business?.name,business?.logo,official]);
   const [products,        setProducts]        = useState<Product[]>([]);
   const [loading,         setLoading]         = useState(true);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -579,19 +569,18 @@ export default function NegocioPublicoPage() {
     const url="https://www.rosariomarket.com.ar/negocio/"+business._id;
     const title=business.name+" · Rosario Market";
     const message=title+"\n"+url;
-    const card=prepared.current?.id===business._id?prepared.current:null;
-    const native=(window as unknown as {RosarioMarketAndroid?:{shareStore?:(name:string,url:string,jpeg:string)=>void}}).RosarioMarketAndroid;
+    const native=(window as unknown as {RosarioMarketAndroid?:{shareStore?:(name:string,url:string,jpeg:string)=>void;share?:(title:string,text:string,url:string)=>void}}).RosarioMarketAndroid;
     const cancelled=(e:unknown)=>e instanceof Error && e.name==="AbortError";
     try{
+      // Compartir URL como texto: WhatsApp y otras apps pueden descartar el
+      // texto cuando reciben una imagen adjunta. La vista previa viene del OG.
       if(native?.shareStore){
-        const image=card??await storeCard(official?OFFICIAL_NAME:business.name,official?OFFICIAL_LOGO:business.logo).catch(()=>null);
-        native.shareStore(business.name,url,image?.jpeg||"");
+        native.shareStore(business.name,url,"");
+      }else if(native?.share){
+        native.share(title,title,url);
       }else if(navigator.share){
-        const files=card?[card.file]:[];
-        try{
-          if(files.length&&navigator.canShare?.({files}))await navigator.share({title,text:message,files});
-          else await navigator.share({title,text:title,url});
-        }catch(e){
+        try { await navigator.share({title,text:title,url}); }
+        catch(e){
           if(cancelled(e))return;
           await navigator.clipboard.writeText(message);
           void toast("info","Nombre y enlace de la tienda copiados");

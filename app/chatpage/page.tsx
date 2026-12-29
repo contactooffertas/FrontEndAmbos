@@ -56,6 +56,7 @@ interface ConvLastMsg {
 interface Conversation {
   _id: string;
   officialContact?: {id:string;name:string;logo?:string};
+  lastSeenAt?: string | null;
   participants: Participant[];
   other: Participant;
   lastMessage?: ConvLastMsg | null;
@@ -100,6 +101,17 @@ interface Announcement {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+function presenceLabel(lastSeenAt?: string | null) {
+  if (!lastSeenAt) return "Sin actividad reciente";
+  const d = new Date(lastSeenAt);
+  if (!Number.isFinite(d.getTime())) return "Sin actividad reciente";
+  const now = new Date();
+  const clock = d.toLocaleTimeString("es-AR", {hour:"2-digit",minute:"2-digit"});
+  if (d.toDateString() === now.toDateString()) return "Últ. vez hoy a las " + clock;
+  const yesterday = new Date(now); yesterday.setDate(now.getDate()-1);
+  if (d.toDateString() === yesterday.toDateString()) return "Últ. vez ayer a las " + clock;
+  return "Últ. vez " + d.toLocaleDateString("es-AR") + " · " + clock;
+}
 function timeAgo(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
   if (diff < 60_000) return "ahora";
@@ -427,8 +439,12 @@ function ChatPageInner() {
   const [convsLoading, setConvsLoading]     = useState(true);
   const [msgsLoading, setMsgsLoading]       = useState(false);
   const [sending, setSending]               = useState(false);
+  const sendingRef = useRef(false);
+  const [sendError, setSendError] = useState("");
+  const pendingNonce = useRef<{id:string; conv:string; text:string; file:File|null; reply?:string}|null>(null);
   const [search, setSearch]                 = useState("");
   const [typing, setTyping]                 = useState(false);
+  useEffect(()=>{if(!typing)return;const t=setTimeout(()=>setTyping(false),5000);return()=>clearTimeout(t)},[typing]);
   const [mobileView, setMobileView]         = useState<"list" | "chat">("list");
   const [lightbox, setLightbox]             = useState<string | null>(null);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null);
@@ -533,6 +549,12 @@ function ChatPageInner() {
         } as Conversation)
       : null);
 
+  const [presenceClock,setPresenceClock] = useState(Date.now);
+  useEffect(()=>{const t=setInterval(()=>setPresenceClock(Date.now()),5000);return()=>clearInterval(t)},[]);
+  const presenceTime = effectiveConv?.lastSeenAt ? new Date(effectiveConv.lastSeenAt).getTime() : 0;
+  const online = !!presenceTime && presenceClock-presenceTime < 60000 && !effectiveConv?.isBlocked && !(effectiveConv?.blockedUsers?.length);
+  const statusText = effectiveConv?.kind === "group" ? "Chat grupal" : online ? "En línea" : presenceLabel(effectiveConv?.lastSeenAt);
+
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
     // ── FIX 4: setTimeout 0 para esperar que el DOM se actualice ──
     setTimeout(() => {
@@ -624,7 +646,7 @@ function ChatPageInner() {
     });
 
     socket.on("new_message", (msg: Message) => {
-      const isActive = msg.conversation === activeIdRef.current;
+      const isActive = msg.conversation === activeIdRef.current && document.visibilityState === "visible";
       const isMe     = msg.sender._id === userId;
 
       if (isActive) {
@@ -644,7 +666,7 @@ function ChatPageInner() {
       }
 
       // ── Solo sonar si el mensaje es de otra persona ──
-      if (!isMe) playNotif();
+      if (!isMe && document.visibilityState === "visible") playNotif();
 
       setConversations((prev) => {
         const exists = prev.some((c) => c._id === msg.conversation);
@@ -680,23 +702,12 @@ function ChatPageInner() {
       }));
     });
 
-    socket.on("messages_read", ({ conversationId }: { conversationId: string }) => {
-      if (conversationId !== activeIdRef.current) return;
-      // FIX: antes se agregaba el propio userId al readBy de cada mensaje.
-      // Para los mensajes que YO mandé, mi id ya estaba ahí desde que los
-      // creé (readBy: [me] en el backend) → la condición nunca agregaba
-      // nada y el remitente jamás veía la tilde azul en vivo, solo al
-      // recargar (porque ahí el fetch trae el readBy real de la base).
-      // Lo correcto es agregar el id del OTRO participante, que es quien
-      // efectivamente acaba de leer la conversación.
-      const conv    = conversationsRef.current.find((c) => c._id === conversationId);
-      const otherId = conv?.other?._id;
-      setMessages((prev) =>
-        prev.map((m) => {
-          if (!otherId || m.readBy.includes(otherId)) return m;
-          return { ...m, readBy: [...m.readBy, otherId] };
-        })
-      );
+    // Only a confirmed reader is allowed to advance the read ticks. The
+    // legacy socket relay may omit readerId; REST polling then reconciles.
+    socket.on("messages_read", ({ conversationId, readerId }: { conversationId: string; readerId?:string }) => {
+      if (conversationId !== activeIdRef.current || !readerId || readerId === userId) return;
+      setMessages(prev=>prev.map(m => m.sender._id === userId && !m.readBy.includes(readerId)
+        ? {...m,readBy:[...m.readBy,readerId],deliveredBy:[...new Set([...(m.deliveredBy||[]),readerId])]} : m));
     });
 
     socket.on("typing", ({ conversationId }: { conversationId: string }) => {
@@ -729,6 +740,7 @@ function ChatPageInner() {
           });
           if (msgRes.ok) {
             const data = await msgRes.json();
+            if (activeIdRef.current !== conversationId) return;
             setMessages(Array.isArray(data) ? data : (data.messages ?? []));
             setConvBlocked(data.isBlocked ? { isBlocked: true, blockedBy: data.blockedBy } : null);
           }
@@ -789,9 +801,10 @@ function ChatPageInner() {
   // corta, el chat sigue actualizándose como una app de mensajería normal.
   useEffect(() => {
     if (!token) return;
-    let cancelled = false;
+    let cancelled = false, busy = false;
     const sync = async () => {
-      if (document.visibilityState === "hidden") return;
+      if (cancelled || busy || document.visibilityState !== "visible") return;
+      busy = true;
       try {
         const convRes = await fetch(`${API}/chat/conversations`, {
           headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
@@ -805,8 +818,9 @@ function ChatPageInner() {
           const msgRes = await fetch(`${API}/chat/conversations/${current}/messages`, {
             headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
           });
-          if (msgRes.ok && !cancelled) {
+          if (msgRes.ok && !cancelled && activeIdRef.current === current && document.visibilityState === "visible") {
             const data = await msgRes.json();
+            if (cancelled || activeIdRef.current !== current || document.visibilityState !== "visible") return;
             const incoming: Message[] = Array.isArray(data) ? data : (data.messages ?? []);
             // Reemplazar, no fusionar: así desaparecen también los mensajes
             // temporales vencidos y los que el usuario vació para sí.
@@ -818,12 +832,13 @@ function ChatPageInner() {
             }).catch(()=>{})
           }
         }
-      } catch {}
+      } catch {} finally { busy = false; }
     };
     const timer=setInterval(sync,7000);
     const onVisible=()=>{ if(document.visibilityState==="visible") void sync(); };
     document.addEventListener("visibilitychange",onVisible);
-    return()=>{cancelled=true;clearInterval(timer);document.removeEventListener("visibilitychange",onVisible)};
+    window.addEventListener("online",onVisible);
+    return()=>{cancelled=true;clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);window.removeEventListener("online",onVisible)};
   }, [token]);
 
   useEffect(() => {
@@ -854,6 +869,11 @@ function ChatPageInner() {
   }, [params, token, convsLoading]);
 
   const openConversation = async (id: string) => {
+    if (sendingRef.current) return;
+    if (activeIdRef.current && activeIdRef.current !== id) {
+      setText("");setImgFile(null);setImgPreview(null);setReplyingTo(null);setEditingMessage(null);setSendError("");
+    }
+    activeIdRef.current = id;
     setActiveId(id);
     setMobileView("chat");
     setTyping(false);
@@ -867,12 +887,14 @@ function ChatPageInner() {
       const res = await fetch(`${API}/chat/conversations/${id}/messages`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (activeIdRef.current !== id) return;
       if (!res.ok) {
         if (res.status === 404) { setMessages([]); return; }
         throw new Error();
       }
       const data = await res.json();
 
+      if (activeIdRef.current !== id) return;
       const msgs: Message[] = Array.isArray(data) ? data : (data.messages ?? []);
       setMessages(msgs);
 
@@ -883,6 +905,7 @@ function ChatPageInner() {
         ));
       }
 
+      if (document.visibilityState !== "visible" || activeIdRef.current !== id) return;
       const readResponse = await fetch(`${API}/chat/conversations/${id}/read`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
@@ -893,7 +916,7 @@ function ChatPageInner() {
       socketRef.current?.emit("read_messages", { conversationId: id });
       socketRef.current?.emit("join_conv", { conversationId: id });
     } catch { /* silent */ }
-    finally { setMsgsLoading(false); }
+    finally { if (activeIdRef.current === id) setMsgsLoading(false); }
   };
 
   // ── FIX 4: scroll con setTimeout para esperar render del DOM ──
@@ -908,8 +931,10 @@ function ChatPageInner() {
 
   // ── FIX 3: handleSend agrega el mensaje desde la respuesta del backend ──
   const handleSend = async () => {
-    if ((!text.trim() && !imgFile) || !activeId || sending) return;
+    if ((!text.trim() && !imgFile) || !activeId || sendingRef.current || !token) return;
+    sendingRef.current = true;
     setSending(true);
+    setSendError("");
 
     // Guardar valores antes de limpiar
     const sentText = text.trim();
@@ -917,14 +942,13 @@ function ChatPageInner() {
     const replyMessage = replyingTo;
     const messageBeingEdited = editingMessage;
 
-    // Limpiar UI inmediatamente (optimista)
-    setText("");
-    setImgFile(null);
-    setImgPreview(null);
-    setReplyingTo(null);
-    setEditingMessage(null);
-    const ta = document.querySelector<HTMLTextAreaElement>(".input-ta");
-    if (ta) { ta.style.height = "auto"; ta.style.overflowY = "hidden"; }
+    // Conservar el borrador y el adjunto hasta confirmar la escritura en el servidor.
+    const clearDraft = () => {
+      setText("");setImgFile(null);setImgPreview(null);setReplyingTo(null);setEditingMessage(null);
+      pendingNonce.current = null;
+      const ta = document.querySelector<HTMLTextAreaElement>(".input-ta");
+      if (ta) { ta.style.height = "auto"; ta.style.overflowY = "hidden"; }
+    };
 
     socketRef.current?.emit("stop_typing", { conversationId: activeId });
 
@@ -935,14 +959,20 @@ function ChatPageInner() {
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
           body: JSON.stringify({ text: sentText }),
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) throw new Error((await res.json().catch(()=>({}))).error || "No se pudo editar el mensaje.");
         const updated: Message = await res.json();
         setMessages((prev) => prev.map((message) => message._id === updated._id ? updated : message));
         socketRef.current?.emit("sync_conversation", { conversationId: activeId, reason: "message_edited" });
+        clearDraft();
         return;
       }
       const fd = new FormData();
       fd.append("conversationId", activeId);
+      const prior = pendingNonce.current;
+      if (!prior || prior.conv!==activeId || prior.text!==sentText || prior.file!==sentFile || prior.reply!==replyMessage?._id) {
+        pendingNonce.current = {id:crypto.randomUUID(),conv:activeId,text:sentText,file:sentFile,reply:replyMessage?._id};
+      }
+      fd.append("clientNonce", pendingNonce.current!.id);
       if (sentText) fd.append("text", sentText);
       if (sentFile) fd.append("image", sentFile);
       if (replyMessage) fd.append("replyTo", replyMessage._id);
@@ -951,13 +981,15 @@ function ChatPageInner() {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
+        ...(typeof AbortSignal.timeout === "function" ? {signal:AbortSignal.timeout(45000)} : {}),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error((await res.json().catch(()=>({}))).error || "No se pudo enviar el mensaje.");
 
       // ── Parsear respuesta del backend y agregar si el socket no lo hizo aún ──
       const newMsg: Message = await res.json();
       if (newMsg?._id) {
-        setMessages((prev) =>
+        clearDraft();
+        if (activeIdRef.current === activeId) setMessages((prev) =>
           prev.some((m) => m._id === newMsg._id) ? prev : [...prev, newMsg]
         );
         // Actualizar último mensaje en sidebar
@@ -973,13 +1005,12 @@ function ChatPageInner() {
           )
         );
         socketRef.current?.emit("sync_conversation", { conversationId: activeId, reason: "message_created" });
-      }
-    } catch {
-      // Si falló, restaurar texto para que el usuario no pierda lo que escribió
-      setText(sentText);
-      setReplyingTo(replyMessage);
-      setEditingMessage(messageBeingEdited);
+      } else throw new Error("No se recibió confirmación del servidor.");
+    } catch (err) {
+      setSendError(err instanceof Error && err.name !== "TimeoutError" && err.name !== "TypeError"
+        ? err.message + " Volvé a intentar." : "No se confirmó el envío. Revisá tu conexión y volvé a intentar.");
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -1403,7 +1434,7 @@ function ChatPageInner() {
                 <button
                   className="icon-btn btn-back-mobile btn-attach"
                   style={{ width: 36, height: 36 }}
-                  onClick={() => { setMobileView("list"); setActiveId(null); }}
+                  onClick={() => { if(sendingRef.current)return; activeIdRef.current=null; setMobileView("list"); setActiveId(null); }}
                 >
                   <ArrowLeft size={18} />
                 </button>
@@ -1424,7 +1455,7 @@ function ChatPageInner() {
                   <span style={{
                     position: "absolute", bottom: 1, right: 1,
                     width: 12, height: 12, borderRadius: "50%",
-                    background: typing ? "#f97316" : "#22c55e",
+                    background: typing ? "#f97316" : online ? "#22c55e" : "#9ca3af",
                     border: "2px solid #fff", transition: "background .4s",
                     animation: typing ? "blink 1s ease-in-out infinite" : "none",
                   }} />
@@ -1444,8 +1475,8 @@ function ChatPageInner() {
                       </>
                     ) : (
                       <>
-                        <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#22c55e", display: "inline-block", boxShadow: "0 0 0 2px rgba(34,197,94,.25)" }} />
-                        <span>En línea</span>
+                        <span style={{ width: 7, height: 7, borderRadius: "50%", background: online ? "#22c55e" : "#9ca3af", display: "inline-block", boxShadow: online ? "0 0 0 2px rgba(34,197,94,.25)" : "none" }} />
+                        <span>{statusText}</span>
                       </>
                     )}
                   </div>
@@ -1734,13 +1765,16 @@ function ChatPageInner() {
                   </p>
                 </div>
               ) : (
+                <div style={{flexShrink:0}}>
+                  {sendError && <div role="alert" style={{padding:"9px 14px",background:"#fff3e6",color:"#853807",borderTop:"1px solid #f97316",fontSize:13,fontWeight:600}}>{sendError}</div>}
                 <div className="ca-input">
                   <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleFileChange} />
-                  {!editingMessage && <button className="icon-btn btn-attach" onClick={() => fileRef.current?.click()} title="Adjuntar imagen">
+                  {!editingMessage && <button className="icon-btn btn-attach" disabled={sending} onClick={() => fileRef.current?.click()} title="Adjuntar imagen">
                     <ImageIcon size={18} />
                   </button>}
                   <textarea
                     className="input-ta"
+                    disabled={sending}
                     placeholder="Escribí un mensaje…"
                     value={text}
                     onChange={handleTyping}
@@ -1766,6 +1800,7 @@ function ChatPageInner() {
                       : <Send size={17} />
                     }
                   </button>
+                </div>
                 </div>
               )}
             </>
