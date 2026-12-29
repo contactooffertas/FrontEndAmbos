@@ -5,18 +5,9 @@ import React, {
   createContext, useContext, useState, useEffect, useRef, ReactNode,
 } from "react";
 
-const API = "https://new-backend-lovat.vercel.app/api";
+import {browserChatPushStatus,syncBrowserChatPush,registerCommercialBrowserPush,type BrowserChatPushStatus} from "../lib/browserChatPush";
 
-// ── Helpers VAPID ─────────────────────────────────────────────────────────────
-function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64  = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  const buffer  = new ArrayBuffer(rawData.length);
-  const view    = new Uint8Array(buffer);
-  for (let i = 0; i < rawData.length; i++) view[i] = rawData.charCodeAt(i);
-  return buffer;
-}
+const API = "https://new-backend-lovat.vercel.app/api";
 
 function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -57,6 +48,8 @@ interface AuthContextType {
   logout:               () => void;
   updateUser:           (data: Partial<AuthUser>) => void;
   enableNotifications:  () => Promise<boolean>;
+  browserChatPush: BrowserChatPushStatus;
+  enableChatNotifications: () => Promise<boolean>;
   disableNotifications: () => Promise<void>;
   enableLocation:       () => Promise<{ lat: number; lng: number } | null>;
   disableLocation:      () => void;
@@ -69,6 +62,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user,    setUser]    = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const swRef = useRef<ServiceWorkerRegistration | null>(null);
+  const [browserChatPush,setBrowserChatPush] = useState<BrowserChatPushStatus>("checking");
+  const chatPushWork = useRef<{token:string;task:Promise<BrowserChatPushStatus>}|null>(null);
+  const lastChatPush = useRef<{token:string;at:number}|null>(null);
+  const reconcileChatPush = async (prompt=false): Promise<boolean> => {
+    const token=getToken();
+    if(!token)return false;
+    const state=browserChatPushStatus();
+    if(state!=="checking" && !(prompt&&state==="prompt")){
+      lastChatPush.current=null;
+      setBrowserChatPush(state);
+      return false;
+    }
+    const previous=chatPushWork.current;
+    if(previous?.token===token){return (await previous.task)==="active";}
+    if(!prompt && lastChatPush.current?.token===token && Date.now()-lastChatPush.current.at<60000)return false;
+    // Permission prompt runs synchronously from the user's click.
+    const task=syncBrowserChatPush(token,prompt);
+    chatPushWork.current={token,task};
+    setBrowserChatPush("checking");
+    const result=await task;
+    if(chatPushWork.current?.task===task)chatPushWork.current=null;
+    if(getToken()===token){
+      if(result==="active")lastChatPush.current={token,at:Date.now()};
+      else lastChatPush.current=null;
+      setBrowserChatPush(result);
+    }
+    return result==="active";
+  };
+  useEffect(()=>{
+    if(!user?.id){setBrowserChatPush("checking");lastChatPush.current=null;return;}
+    const refresh=()=>{if(document.visibilityState==="visible")void reconcileChatPush();};
+    refresh();
+    window.addEventListener("focus",refresh);
+    window.addEventListener("online",refresh);
+    document.addEventListener("visibilitychange",refresh);
+    const retry=window.setInterval(refresh,120000);
+    return()=>{window.removeEventListener("focus",refresh);window.removeEventListener("online",refresh);document.removeEventListener("visibilitychange",refresh);window.clearInterval(retry);};
+  // Synchronize this browser with the current signed-in account, not with offer settings.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[user?.id]);
+  const enableChatNotifications=()=>reconcileChatPush(true);
 
   // ── Cargar usuario persistido ──
   useEffect(() => {
@@ -107,17 +141,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // ── Registrar Service Worker ──
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker
-      .register("/sw.js")
-      .then(reg => {
-        swRef.current = reg;
-        navigator.serviceWorker.addEventListener("message", (event: MessageEvent) => {
-          if (event.data?.type === "NAVIGATE" && event.data?.url) {
-            window.location.href = event.data.url;
-          }
-        });
-      })
-      .catch(err => console.warn("[SW] Error registrando:", err));
+    const handleWorkerMessage = (event:MessageEvent) => {
+      if(event.data?.type==="NAVIGATE" && event.data?.url){
+        try { const target=new URL(event.data.url,window.location.origin);if(target.origin===window.location.origin)window.location.assign(target.href); }catch{}
+      }
+      if(event.data?.type==="PUSH_RECEIVED" && ["chat_message","group_message"].includes(event.data?.notificationType)){
+        window.dispatchEvent(new Event("rm-chat-push"));
+        // An open browser actually received this push. A server-side FCM/Web
+        // acceptance alone is not a delivery confirmation.
+        const token=getToken(), id=event.data?.messageId;
+        if(token && typeof id==="string" && /^[a-f0-9]{24}$/i.test(id)){
+          void fetch(API+"/chat/messages/"+id+"/delivered",{method:"POST",headers:{Authorization:"Bearer "+token}}).catch(()=>{});
+        }
+      }
+    };
+    navigator.serviceWorker.addEventListener("message",handleWorkerMessage);
+    navigator.serviceWorker.register("/sw.js").then(reg=>{swRef.current=reg;}).catch(err=>console.warn("[SW] Error registrando:",err));
+    return()=>navigator.serviceWorker.removeEventListener("message",handleWorkerMessage);
   }, []);
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -189,6 +229,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = getToken();
     localStorage.removeItem("marketplace_token");
     saveUser(null);
+    lastChatPush.current=null;
+    setBrowserChatPush("checking");
+    // Wait for an in-flight web registration to settle before removing it.
+    const work=chatPushWork.current;
+    if(work?.token===token)await work.task.catch(()=>{});
     // La limpieza de avisos no debe impedir el cierre local.
     try {
       const reg = swRef.current ?? await navigator.serviceWorker?.getRegistration();
@@ -198,11 +243,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const endpoint = sub.endpoint;
         await sub.unsubscribe();
         if (token) {
-          await fetch(`${API}/push/unsubscribe`, {
+          await Promise.allSettled(["/push/unsubscribe","/chat/browser-push"].map(path=>fetch(API+path, {
             method:  "DELETE",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
             body:    JSON.stringify({ endpoint }),
-          });
+          })));
         }
       }
     } catch {}
@@ -261,53 +306,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return true;
       }catch{return false}
     }
-    if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-      console.warn("[Push] Navegador no soporta notificaciones");
-      return false;
-    }
-
-    const VAPID_PUBLIC = "BLR8fiu0VNED_-qHI0rOQn_UPEtJptD4wiYJXuBQxgBhFFRf_SvU54F95IBaBG86V-cv3wwZ4l_NlLD236io1rw";
-    if (!VAPID_PUBLIC) {
-      console.warn("[Push] Falta NEXT_PUBLIC_VAPID_PUBLIC_KEY");
-      return false;
-    }
-
     try {
-      // 1. Pedir permiso
-      const permission = Notification.permission==="granted"?"granted":await Notification.requestPermission();
-      if (permission !== "granted") {
-        console.log("[Push] Permiso denegado");
-        return false;
-      }
-
-      // 2. Obtener SW registrado
-      const reg = swRef.current ?? (await navigator.serviceWorker.ready);
-
-      // 3. Suscribir al push
-      const subscription = await reg.pushManager.getSubscription() ?? await reg.pushManager.subscribe({
-        userVisibleOnly:      true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC),
-      });
-
-      // 4. Enviar suscripción al backend
-      const token = getToken();
-      if (!token) return false;
-
-      const res = await fetch(`${API}/push/subscribe`, {
-        method:  "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body:    JSON.stringify({ subscription: subscription.toJSON() }),
-      });
-
-      if (!res.ok) throw new Error("Error guardando suscripción");
-
+      if(!await enableChatNotifications())return false;
+      if(!await registerCommercialBrowserPush(accountToken))return false;
       await saveAlerts(true,accountToken);
-      console.log("[Push] Suscripción guardada ✅");
       return true;
-    } catch (err) {
-      console.error("[Push] Error al suscribirse:", err);
-      return false;
-    }
+    }catch{return false}
   };
 
   const disableNotifications = async (): Promise<void> => {
@@ -357,6 +361,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user, loading,
       login, register, logout, updateUser,
       enableNotifications, disableNotifications,
+      browserChatPush, enableChatNotifications,
       enableLocation, disableLocation,
     }}>
       {children}

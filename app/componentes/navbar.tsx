@@ -148,7 +148,8 @@ export default function Navbar(){
     window.addEventListener("focus",onFocus);
     document.addEventListener("visibilitychange",onFocus);
     window.addEventListener("rm-orders-read",onOrdersRead);
-    return()=>{cancelled=true;clearInterval(interval);window.removeEventListener("focus",onFocus);document.removeEventListener("visibilitychange",onFocus);window.removeEventListener("rm-orders-read",onOrdersRead)};
+    window.addEventListener("rm-chat-push",onFocus);
+    return()=>{cancelled=true;clearInterval(interval);window.removeEventListener("focus",onFocus);document.removeEventListener("visibilitychange",onFocus);window.removeEventListener("rm-orders-read",onOrdersRead);window.removeEventListener("rm-chat-push",onFocus)};
   },[user?.id,user?.role,user?.adminCommerce]);
 
   const openNotice=async(n:Notice)=>{

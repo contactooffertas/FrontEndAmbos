@@ -76,13 +76,11 @@ async function getIcon() {
 // En una pestaña normal del navegador la Badging API no hace nada, es
 // limitación del navegador, no del código.
 async function updateBadge(count) {
-  if (!("setAppBadge" in self.registration)) return;
+  const badgeApi = typeof self.navigator?.setAppBadge === "function" ? self.navigator : self.registration;
+  if (typeof badgeApi?.setAppBadge !== "function") return;
   try {
-    if (count > 0) {
-      await self.registration.setAppBadge(count);
-    } else {
-      await self.registration.clearAppBadge();
-    }
+    if (count > 0) await badgeApi.setAppBadge(count);
+    else if(typeof badgeApi.clearAppBadge === "function") await badgeApi.clearAppBadge();
   } catch (e) {
     console.warn("[SW] updateBadge error:", e);
   }
@@ -107,7 +105,7 @@ self.addEventListener("push", (event) => {
     };
   }
 
-  const icon  = "/assets/navbarbolsa.png";
+  const icon  = data.icon  || "/assets/offerton-192.png";
   const badge = data.badge || "/assets/offerton-512.png";
 
   const options = {
@@ -119,9 +117,12 @@ self.addEventListener("push", (event) => {
     data: {
       url:        data.url        || "/",
       badgeCount: data.badgeCount || 0,
+      notificationType: data.type || "",
+      conversationId: data.conversationId || "",
+      messageId: data.messageId || "",
     },
     actions: [
-      { action: "open",    title: data.type === "chat_message" || data.type === "group_message" ? "Abrir chat" : data.type === "order" ? "Ver pedido" : "Ver ahora" },
+      { action: "open",    title: "Ver ahora" },
       { action: "dismiss", title: "Cerrar"    },
     ],
     tag:                data.tag                || "offertas-notif",
@@ -132,7 +133,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     Promise.all([
       // 1️⃣ Notificación nativa del SO — visible aunque la app esté cerrada
-      self.registration.showNotification(data.title ? "Rosario Market · " + data.title : "Rosario Market", options),
+      self.registration.showNotification(data.title || "Rosario Market", options),
 
       // 2️⃣ Badge en el ícono de la app instalada (número, como WhatsApp)
       updateBadge(data.badgeCount || 1),
@@ -148,6 +149,10 @@ self.addEventListener("push", (event) => {
               body:  data.body  || "",
               url:   data.url   || "/",
               icon,
+              notificationType:data.type || "",
+              conversationId:data.conversationId || "",
+              messageId:data.messageId || "",
+              badgeCount:data.badgeCount || 0,
             });
           });
         }),
@@ -161,29 +166,29 @@ self.addEventListener("notificationclick", (event) => {
 
   if (event.action === "dismiss") return;
 
-  const targetUrl = event.notification.data?.url || "/";
+  const notice=event.notification.data || {};
+  const chat=["chat_message","group_message"].includes(notice.notificationType);
+  let target;
+  try {
+    target = new URL(notice.url || "/",self.location.origin);
+    if(!["https:","http:"].includes(target.protocol) || (chat && target.origin!==self.location.origin))throw new Error("Destino inválido");
+  }catch{target=new URL("/",self.location.origin);}
 
-  event.waitUntil(
-    Promise.all([
-      // Limpiar el badge al interactuar con la notificación
-      updateBadge(0),
-
-      clients
-        .matchAll({ type: "window", includeUncontrolled: true })
-        .then((clientList) => {
-          // Si la app ya está abierta, enfocarla y navegar
-          for (const client of clientList) {
-            if ("focus" in client) {
-              client.focus();
-              client.postMessage({ type: "NAVIGATE", url: targetUrl });
-              return;
-            }
-          }
-          // Si la app está cerrada, abrirla
-          return clients.openWindow(targetUrl);
-        }),
-    ])
-  );
+  event.waitUntil((async()=>{
+    // Opening one chat is not the same as reading every unread conversation.
+    if(!chat)await updateBadge(0);
+    if(target.origin!==self.location.origin)return clients.openWindow(target.href);
+    const all=await clients.matchAll({type:"window",includeUncontrolled:true});
+    const exact=all.find(client=>client.url===target.href);
+    if(exact) {await exact.focus();return;}
+    // Navigate an existing window directly, even if it is suspended and unable
+    // to consume a NAVIGATE postMessage. Otherwise create a new window.
+    const client=all.find(c=>c.focused)||all[0];
+    if(client && typeof client.navigate==="function"){
+      try {const navigated=await client.navigate(target.href);if(navigated){await navigated.focus();return;}}catch{}
+    }
+    return clients.openWindow(target.href);
+  })());
 });
 
 // ── Cierre de notificación ────────────────────────────────────────────────────

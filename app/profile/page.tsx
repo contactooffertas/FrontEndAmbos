@@ -20,6 +20,7 @@ import {
   Wrench,
 } from "lucide-react";
 import MainLayout from "../componentes/MainLayout";
+import ChatPushControl from "../componentes/ChatPushControl";
 import { useAuth } from "../context/authContext";
 import { io, Socket } from "socket.io-client";
 import ReportModal from "../componentes/reportModal";
@@ -938,14 +939,15 @@ export default function ProfilePage() {
               <NearbyAlerts />
 
               <ReturnInvite />
-              <p style={{fontSize:14,lineHeight:1.45,marginTop:16}}>Al activar notificaciones también personalizás tu inicio y recibís hasta un recordatorio semanal, después de 24 horas y una sola vez por producto. Al desactivar, borramos tu selección y cancelamos los recordatorios pendientes.</p>
+              <ChatPushControl showActive />
+              <p style={{fontSize:14,lineHeight:1.45,marginTop:16}}>Al activar avisos comerciales también personalizás tu inicio y recibís hasta un recordatorio semanal, después de 24 horas y una sola vez por producto. Al desactivar, borramos tu selección y cancelamos los recordatorios pendientes.</p>
               <div className="profile-setting">
                 <div className="profile-setting-info">
-                  <h4><Bell size={13} strokeWidth={1.75}/> Notificaciones</h4>
+                  <h4><Bell size={13} strokeWidth={1.75}/> Ofertas y personalización</h4>
                   {user.notificationsEnabled&&user.productAlerts===undefined&&<button type="button" onClick={()=>void handleNotifToggle(true)} style={{color:"#a94004",fontWeight:700,padding:"10px 0"}}>Incluir recordatorios e inicio personal</button>}
                   <p>{user.productAlerts?"Activas · Inicio personalizado":user.notificationsEnabled?"Avisos generales activos":"Inactivas"}</p>
                 </div>
-                <label className="toggle"><input type="checkbox" aria-label="Notificaciones y personalización" checked={!!user.notificationsEnabled} onChange={()=>void handleNotifToggle()}/><span className="toggle-slider"/></label>
+                <label className="toggle"><input type="checkbox" aria-label="Ofertas y personalización" checked={!!user.notificationsEnabled} onChange={()=>void handleNotifToggle()}/><span className="toggle-slider"/></label>
               </div>
 
               <div className="profile-setting">

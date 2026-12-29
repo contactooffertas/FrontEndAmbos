@@ -4,6 +4,7 @@ import MarketImage from "../componentes/MarketImage";
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import MainLayout from "../componentes/MainLayout";
+import ChatPushControl from "../componentes/ChatPushControl";
 import { useAuth } from "../context/authContext";
 import Link from "next/link";
 
@@ -838,7 +839,8 @@ function ChatPageInner() {
     const onVisible=()=>{ if(document.visibilityState==="visible") void sync(); };
     document.addEventListener("visibilitychange",onVisible);
     window.addEventListener("online",onVisible);
-    return()=>{cancelled=true;clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);window.removeEventListener("online",onVisible)};
+    window.addEventListener("rm-chat-push",onVisible);
+    return()=>{cancelled=true;clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);window.removeEventListener("online",onVisible);window.removeEventListener("rm-chat-push",onVisible)};
   }, [token]);
 
   useEffect(() => {
@@ -1327,6 +1329,7 @@ function ChatPageInner() {
               onClick={openBanner}
             />
 
+            <ChatPushControl />
             <div className="cs-search">
               <Search size={14} style={{ color: "#bbb", flexShrink: 0 }} />
               <input
@@ -1539,6 +1542,7 @@ function ChatPageInner() {
                 </div>
               </div>
 
+              <ChatPushControl thread />
               {/* Messages area */}
               <div className="ca-messages" ref={msgsAreaRef}>
                 {convBlocked?.isBlocked && (
