@@ -11,7 +11,7 @@ function publicListing(html: string) {
 export async function GET() {
   const channel = process.env.NEXT_PUBLIC_ANDROID_RELEASE_CHANNEL;
   let available = channel === "production";
-  if (!channel || channel === "auto") {
+  if (!available) {
     try {
       const res = await fetch("https://play.google.com/store/apps/details?id=com.rosariomarket.app&hl=es&gl=AR", {
         redirect: "error", signal: AbortSignal.timeout(4000), cache: "no-store"
@@ -20,6 +20,6 @@ export async function GET() {
     } catch { available = false; }
   }
   return Response.json({ available }, { headers: {
-    "Cache-Control": "public, max-age=60, s-maxage=900"
+    "Cache-Control": "public, max-age=60, s-maxage=300"
   } });
 }

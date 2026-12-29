@@ -49,16 +49,28 @@ export default function AndroidDownloadButton() {
   const { track } = useTracking();
   const [target, setTarget] = useState<Element | null>(null);
   const [latest, setLatest] = useState<AppVersion | null>(null);
+  const [playUpdate,setPlayUpdate] = useState(false);
   const [ua, setUa] = useState("");
 
   useEffect(() => {
     const ctrl = new AbortController();
-    if (initiallyTesting) {
-      fetch("/api/android-release", {signal: ctrl.signal, credentials: "omit"})
+    const onUpdate = () => setPlayUpdate(true);
+    window.addEventListener("rm-play-update",onUpdate);
+    const checkListing = () => {
+      if (document.hidden || !initiallyTesting) return;
+      fetch("/api/android-release", {signal:ctrl.signal,credentials:"omit",cache:"no-store"})
         .then(r => r.ok ? r.json() : null)
-        .then(data => { if (data?.available === true && !dialog.current?.open) setTesting(false); })
-        .catch(() => { /* Keep the invitation and direct link available offline. */ });
-    }
+        .then(data => {
+          if (data?.available !== true || ctrl.signal.aborted) return;
+          dialog.current?.close();
+          setTesting(false);
+          try { localStorage.setItem("rm-play-public","1"); } catch {}
+        }).catch(()=>{});
+    };
+    try { if (localStorage.getItem("rm-play-public")==="1") setTesting(false); } catch {}
+    checkListing();
+    const timer = window.setInterval(checkListing, 15*60*1000);
+    document.addEventListener("visibilitychange",checkListing);
     setUa(navigator.userAgent || "");
     const actions = document.querySelector(".navbar-actions");
     setTarget(actions);
@@ -72,7 +84,7 @@ export default function AndroidDownloadButton() {
       .then(setLatest)
       .catch(() => setLatest({ version: "4.0.0", versionCode: 52, apkUrl: STORE }));
 
-    return () => { ctrl.abort(); observer.disconnect(); };
+    return () => { ctrl.abort(); observer.disconnect(); window.clearInterval(timer); document.removeEventListener("visibilitychange",checkListing); window.removeEventListener("rm-play-update",onUpdate); };
   }, []);
 
   const nativeVersion = useMemo(
@@ -80,7 +92,7 @@ export default function AndroidDownloadButton() {
     [ua]
   );
   const insideAndroidApp = !!nativeVersion || /;\s*wv\)/i.test(ua) || /\bwv\b/i.test(ua);
-  const hasUpdate = !!(nativeVersion && latest && compareVersions(latest.version, nativeVersion) > 0);
+  const hasUpdate = playUpdate || !!(nativeVersion && latest && compareVersions(latest.version, nativeVersion) > 0);
 
   if (!target || (insideAndroidApp && !hasUpdate)) return null;
 
