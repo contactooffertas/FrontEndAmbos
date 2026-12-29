@@ -38,7 +38,7 @@ class PlayUpdateWorker(ctx: Context, params: WorkerParameters) : Worker(ctx,para
             val intent = Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id="+ctx.packageName))
                 .setPackage("com.android.vending")
             val link = PendingIntent.getActivity(ctx,41006,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val alert = NotificationCompat.Builder(ctx,"rm_notifications_v398")
+            val alert = MarketAlerts.notification(ctx,"update")
                 .setSmallIcon(R.drawable.ic_rm_notification)
                 .setContentTitle("Actualización disponible")
                 .setContentText("Tocá para actualizar Rosario Market desde Google Play.")

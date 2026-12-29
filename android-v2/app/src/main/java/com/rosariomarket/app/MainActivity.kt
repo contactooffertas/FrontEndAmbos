@@ -84,11 +84,11 @@ class MainActivity : AppCompatActivity() {
     private val saveReceipt = registerForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val bytes = pendingReceipt
         pendingReceipt = null
-        if (uri != null && bytes == null) android.widget.Toast.makeText(this, "Volvé a descargar el comprobante", android.widget.Toast.LENGTH_LONG).show()
+        if (uri != null && bytes == null) MarketAlerts.notice(rootView,"Volvé a descargar el comprobante")
         if (uri != null && bytes != null) Thread {
             runCatching { requireNotNull(contentResolver.openOutputStream(uri)).use { it.write(bytes) } }
-                .onSuccess { runOnUiThread { android.widget.Toast.makeText(this, "Comprobante PDF guardado", android.widget.Toast.LENGTH_SHORT).show() } }
-                .onFailure { runOnUiThread { android.widget.Toast.makeText(this, "No se pudo guardar el comprobante", android.widget.Toast.LENGTH_LONG).show() } }
+                .onSuccess { runOnUiThread { MarketAlerts.notice(rootView,"Comprobante PDF guardado") } }
+                .onFailure { runOnUiThread { MarketAlerts.notice(rootView,"No se pudo guardar el comprobante") } }
         }.start()
     }
 
@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity() {
                 if (page.scheme != "https" || page.host !in setOf("www.rosariomarket.com.ar","rosariomarket.com.ar") || page.path?.trimEnd('/') !in setOf("/ordenes","/panel")) return@runOnUiThread
                 runCatching {
                     if (!share && pendingReceipt != null) {
-                        android.widget.Toast.makeText(this@MainActivity,"Elegí dónde guardar el comprobante",android.widget.Toast.LENGTH_SHORT).show()
+                        MarketAlerts.notice(rootView,"Elegí dónde guardar el comprobante")
                     } else if (!share) {
                         pendingReceipt = bytes
                         saveReceipt.launch("Rosario-Market-${System.currentTimeMillis()}.pdf")
@@ -117,7 +117,7 @@ class MainActivity : AppCompatActivity() {
                         send.putExtra(Intent.EXTRA_SUBJECT, "Comprobante de Rosario Market")
                         startActivity(Intent.createChooser(send,"Compartir comprobante").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
                     }
-                }.onFailure { pendingReceipt=null; android.widget.Toast.makeText(this@MainActivity,"No se pudo abrir el comprobante",android.widget.Toast.LENGTH_SHORT).show() }
+                }.onFailure { pendingReceipt=null; MarketAlerts.notice(rootView,"No se pudo abrir el comprobante") }
             }
         }
 
@@ -207,15 +207,15 @@ class MainActivity : AppCompatActivity() {
                 val uri = Uri.parse(webView.url ?: return@runOnUiThread)
                 if (uri.scheme != "https" || uri.host !in setOf("www.rosariomarket.com.ar","rosariomarket.com.ar") || uri.path?.trimEnd('/') != "/profile") return@runOnUiThread
                 android.app.AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Avisos de tiendas que seguís")
+                    .setCustomTitle(MarketAlerts.title(this@MainActivity,"Avisos de tiendas que seguís"))
                     .setMessage("Rosario Market recopila y usa tu ubicación precisa incluso cuando la app está cerrada o no está en uso para avisarte cuando entrás en un radio aproximado de 300 metros de una tienda que seguís. Android detecta la entrada en el dispositivo. Consultamos tus suscripciones por Internet antes de avisarte.\n\nEs opcional. Podés seguir usando la app sin estos avisos y desactivarlos desde tu perfil. Para activarlos, permití las notificaciones y la ubicación precisa. Si Android abre Ajustes, elegí Ubicación y Permitir todo el tiempo.")
                     .setNegativeButton("Ahora no", null)
                     .setPositiveButton("Aceptar y continuar") { _, _ ->
                         if (GeofenceManager.enable(this@MainActivity)) {
                             updateNearby()
                             continuePermissionFlow()
-                        } else android.widget.Toast.makeText(this@MainActivity, "Esperá a que se sincronice tu sesión y volvé a intentar.", android.widget.Toast.LENGTH_LONG).show()
-                    }.show()
+                        } else MarketAlerts.notice(rootView,"Esperá a que se sincronice tu sesión y volvé a intentar.")
+                    }.show().also { MarketAlerts.style(it) }
             }
         }
 
@@ -457,7 +457,7 @@ class MainActivity : AppCompatActivity() {
         val now = android.os.SystemClock.elapsedRealtime()
         if (!target.isNullOrBlank()) {
             if (now < retryAfterTime) {
-                android.widget.Toast.makeText(this, "Esperá unos segundos antes de volver a intentar.", android.widget.Toast.LENGTH_SHORT).show()
+                MarketAlerts.notice(rootView,"Esperá unos segundos antes de volver a intentar.")
                 return
             }
             if (target == lastDestination && now - lastNavigationAt < 2000L) return
@@ -651,7 +651,7 @@ class MainActivity : AppCompatActivity() {
         val link = Uri.parse("https://play.google.com/store/apps/details?id=" + packageName)
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, link).setPackage("com.android.vending")) }
             .recoverCatching { startActivity(Intent(Intent.ACTION_VIEW, link)) }
-            .onFailure { android.widget.Toast.makeText(this, "Buscá Rosario Market en Google Play", android.widget.Toast.LENGTH_LONG).show() }
+            .onFailure { MarketAlerts.notice(rootView,"Buscá Rosario Market en Google Play") }
     }
 
     private fun checkPlayUpdate() {
@@ -683,12 +683,12 @@ class MainActivity : AppCompatActivity() {
                 if (prefs.getInt("version", -1) == info.availableVersionCode() &&
                     time - prefs.getLong("shown", 0) in 0L..86399999L) return@addOnCompleteListener
                 updateNotice = android.app.AlertDialog.Builder(this)
-                    .setTitle("Nueva versión de Rosario Market")
+                    .setCustomTitle(MarketAlerts.title(this@MainActivity,"Nueva versión de Rosario Market"))
                     .setMessage("Hay una actualización disponible en Google Play. ¿Querés actualizar ahora?")
                     .setNegativeButton("Más tarde", null)
                     .setPositiveButton("Actualizar") { _, _ -> launchUpdate() }
                     .setOnDismissListener { updateNotice = null }
-                    .show()
+                    .show().also { MarketAlerts.style(it) }
                 prefs.edit().putInt("version", info.availableVersionCode()).putLong("shown", time).apply()
             }
         }.onFailure { checkingUpdate = false }
@@ -700,12 +700,12 @@ class MainActivity : AppCompatActivity() {
             !getSharedPreferences("rm_push",MODE_PRIVATE).getBoolean("restrictedShown",false)) {
             getSharedPreferences("rm_push",MODE_PRIVATE).edit().putBoolean("restrictedShown",true).apply()
             android.app.AlertDialog.Builder(this)
-                .setTitle("Android limita los avisos")
+                .setCustomTitle(MarketAlerts.title(this@MainActivity,"Android limita los avisos"))
                 .setMessage("Para recibir mensajes al cerrar Rosario Market, revisá Batería y permití el uso en segundo plano. Si tu teléfono ofrece Inicio automático, habilitalo para esta app.")
                 .setNegativeButton("Después",null)
                 .setPositiveButton("Abrir ajustes") { _, _ ->
                     startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                }.show()
+                }.show().also { MarketAlerts.style(it) }
         }
         if (::webView.isInitialized) {
             webView.onResume()

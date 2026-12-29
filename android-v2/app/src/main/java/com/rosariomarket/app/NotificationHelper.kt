@@ -71,7 +71,7 @@ object NotificationHelper {
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(context, notificationId, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        val builder = NotificationCompat.Builder(context, CHANNEL)
+        val builder = MarketAlerts.notification(context,type)
             .setSmallIcon(R.drawable.ic_rm_notification)
             .setContentTitle(title)
             .setContentText(body)
@@ -106,7 +106,7 @@ object NotificationHelper {
 
         if (type == "chat_message" || type == "group_message") {
             val sender = Person.Builder().setName(title).build()
-            builder.setStyle(NotificationCompat.MessagingStyle(sender).addMessage(body, System.currentTimeMillis(), sender))
+            builder.setStyle(NotificationCompat.MessagingStyle(Person.Builder().setName("Vos").build()).addMessage(body, System.currentTimeMillis(), sender))
         }
 
         val manager = context.getSystemService(NotificationManager::class.java)
