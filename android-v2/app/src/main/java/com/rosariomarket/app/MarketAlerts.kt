@@ -49,7 +49,7 @@ object MarketAlerts {
             "reaction" -> "Reacciones"
             else -> "Avisos"
         }
-        return NotificationCompat.Builder(ctx,NotificationHelper.CHANNEL)
+        return NotificationCompat.Builder(ctx, if (type == "nearby_business") NotificationHelper.NEARBY else NotificationHelper.CHANNEL)
             .setSmallIcon(R.drawable.ic_rm_notification)
             .setColor(ORANGE).setLargeIcon(logo(ctx)).setSubText(section)
     }

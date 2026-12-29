@@ -235,7 +235,8 @@ class MainActivity : AppCompatActivity() {
             getSharedPreferences("rm_push", MODE_PRIVATE).edit().putString("auth",authToken).apply()
             FirebaseMessaging.getInstance().token
                 .addOnSuccessListener { token ->
-                    FcmRegistration.send(this@MainActivity, authToken, token)
+                    if (getSharedPreferences("rm_push", MODE_PRIVATE).getString("auth", null) == authToken)
+                        FcmRegistration.send(this@MainActivity, authToken, token)
                 }
                 .addOnFailureListener {
                     // The page retries registration periodically.
@@ -262,6 +263,7 @@ class MainActivity : AppCompatActivity() {
 
         NotificationHelper.createChannel(this)
         PlayUpdateWorker.schedule(this)
+        FcmRegistration.schedule(this)
         NotificationHelper.opened(this, intent)
 
         webView = WebView(this)

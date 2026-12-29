@@ -11,11 +11,18 @@ import androidx.work.*
 class GeofenceBroadcastReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val event = GeofencingEvent.fromIntent(intent) ?: return
-        if (event.hasError() || event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
+        if (event.hasError()) {
+            GeofenceManager.invalidateRegistration(context)
+            GeofenceManager.refresh(context)
+            return
+        }
+        if (event.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
         if (GeofenceManager.session(context) == null) return
         val ids = event.triggeringGeofences.orEmpty().map { it.requestId }.take(90)
         if (ids.isEmpty()) return
         val job = OneTimeWorkRequestBuilder<NearbyEntryWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 10, java.util.concurrent.TimeUnit.SECONDS)
             .setInputData(workDataOf("shops" to ids.toTypedArray(), "at" to System.currentTimeMillis()))
             .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
             .build()
@@ -39,6 +46,7 @@ class NearbyEntryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx,par
                         val now = System.currentTimeMillis()
                         val key = "business_" + shop.id
                         if (GeofenceManager.session(context) == token && now - prefs.getLong(key, 0L) >= 21600000L) {
+                            if (!NotificationHelper.nearbyEnabled(context)) return Result.success()
                             NotificationHelper.showNearby(context, shop.id, shop.name, "")
                             prefs.edit().putLong(key, now).apply()
                         }
@@ -46,7 +54,7 @@ class NearbyEntryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx,par
                 }
             Result.success()
         } catch (_: Exception) {
-            if (runAttemptCount < 2) Result.retry() else Result.failure()
+            if (runAttemptCount < 5) Result.retry() else Result.failure()
         }
     }
 }

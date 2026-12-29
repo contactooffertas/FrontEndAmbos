@@ -17,6 +17,15 @@ object NotificationHelper {
     private const val SUMMARY_ID = 396000
     const val EXTRA_NOTIFICATION_ID = "rm_notification_id"
 
+    const val NEARBY = "rm_nearby_300"
+    fun nearbyEnabled(context: Context): Boolean {
+        createChannel(context)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        return manager.areNotificationsEnabled() && listOf(CHANNEL, NEARBY).all {
+            (manager.getNotificationChannel(it)?.importance ?: 0) > 0
+        }
+    }
+
     fun createChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val prefs = context.getSharedPreferences("rm_notifications", Context.MODE_PRIVATE)
@@ -28,6 +37,10 @@ object NotificationHelper {
             manager.deleteNotificationChannel("rm_chat_messages_v2")
             prefs.edit().putBoolean("migrated_v398", true).apply()
         }
+        manager.createNotificationChannel(NotificationChannel(NEARBY, "Negocios que seguís a 300 m", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Avisos cuando entrás en la zona de una tienda que seguís"
+            setShowBadge(true)
+        })
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "Notificaciones de Rosario Market", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Mensajes, pedidos, ofertas y avisos de Rosario Market"

@@ -78,6 +78,13 @@ class RosarioMessagingService : FirebaseMessagingService() {
 }
 
 object FcmRegistration {
+    fun schedule(context: Context) {
+        val job = androidx.work.PeriodicWorkRequestBuilder<PushRenewWorker>(6, TimeUnit.HOURS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork("rm-push-renew", androidx.work.ExistingPeriodicWorkPolicy.KEEP, job)
+    }
+
     private val client = OkHttpClient()
     private const val RETRY_WINDOW_MS = 6 * 60 * 60 * 1000L
 
@@ -120,6 +127,22 @@ object FcmRegistration {
                     response.isSuccessful || response.code == 401
                 }
         }.getOrDefault(false)
+    }
+}
+
+class PushRenewWorker(ctx: Context, params: androidx.work.WorkerParameters) : androidx.work.Worker(ctx, params) {
+    override fun doWork(): Result {
+        val prefs = applicationContext.getSharedPreferences("rm_push", Context.MODE_PRIVATE)
+        val auth = prefs.getString("auth", "").orEmpty()
+        if (auth.isBlank()) return Result.success()
+        val ok = runCatching {
+            val token = com.google.android.gms.tasks.Tasks.await(
+                com.google.firebase.messaging.FirebaseMessaging.getInstance().token, 25, TimeUnit.SECONDS)
+            if (prefs.getString("auth", "") != auth) return Result.success()
+            prefs.edit().putString("fcm_token", token).apply()
+            FcmRegistration.sync(applicationContext)
+        }.getOrDefault(false)
+        return if (ok || runAttemptCount >= 4) Result.success() else Result.retry()
     }
 }
 
