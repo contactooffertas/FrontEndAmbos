@@ -2,6 +2,8 @@
 import {OfficialBadge,OfficialBusinessLink,OFFICIAL_LOGO} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, Suspense } from "react";
+import { createPortal } from "react-dom";
+import { afterClear,rememberClearCutoff,visibleChatMessages,withoutClearedPreview } from "../lib/chatClearState";
 import { useRouter, useSearchParams } from "next/navigation";
 import MainLayout from "../componentes/MainLayout";
 import ChatPushControl from "../componentes/ChatPushControl";
@@ -58,6 +60,7 @@ interface Conversation {
   _id: string;
   officialContact?: {id:string;name:string;logo?:string};
   lastSeenAt?: string | null;
+  clearedAt?: string | null;
   participants: Participant[];
   other: Participant;
   lastMessage?: ConvLastMsg | null;
@@ -453,6 +456,38 @@ function ChatPageInner() {
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [chatMenuOpen, setChatMenuOpen]     = useState(false);
   const [chatActionBusy, setChatActionBusy] = useState(false);
+  const menuWrapRef=useRef<HTMLDivElement|null>(null);
+  const [clearChatTarget,setClearChatTarget]=useState<{id:string;name:string}|null>(null);
+  const [clearingChat,setClearingChat]=useState(false);
+  const clearBusyRef=useRef(false);
+  const [clearChatError,setClearChatError]=useState("");
+  const clearCancelRef=useRef<HTMLButtonElement|null>(null);
+  const cutoffsRef=useRef(new Map<string,number>());
+  useEffect(()=>{cutoffsRef.current.clear();setClearChatTarget(null);setChatMenuOpen(false);},[userId]);
+  const filteredConversations=(items:Conversation[])=>items.map(c=>withoutClearedPreview(cutoffsRef.current,c));
+  const visibleMessages=(id:string,items:Message[],cutoff?:string|null)=>visibleChatMessages(cutoffsRef.current,id,items,cutoff);
+  useEffect(()=>{
+    if(!chatMenuOpen)return;
+    const outside=(event:PointerEvent)=>{
+      if(!menuWrapRef.current?.contains(event.target as Node))setChatMenuOpen(false);
+    };
+    const focusOutside=(event:FocusEvent)=>{if(!menuWrapRef.current?.contains(event.target as Node))setChatMenuOpen(false);};
+    const key=(event:KeyboardEvent)=>{
+      if(event.key==="Escape"){setChatMenuOpen(false);menuWrapRef.current?.querySelector("button")?.focus();}
+    };
+    document.addEventListener("pointerdown",outside,true);
+    document.addEventListener("keydown",key);
+    document.addEventListener("focusin",focusOutside);
+    return()=>{document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",key);document.removeEventListener("focusin",focusOutside);};
+  },[chatMenuOpen]);
+  useEffect(()=>{setChatMenuOpen(false);},[activeId,mobileView]);
+  useEffect(()=>{
+    if(!clearChatTarget)return;
+    clearCancelRef.current?.focus();
+    const key=(event:KeyboardEvent)=>{if(event.key==="Escape"&&!clearBusyRef.current)setClearChatTarget(null)};
+    document.addEventListener("keydown",key);
+    return()=>document.removeEventListener("keydown",key);
+  },[clearChatTarget]);
   const [deleteChatTarget, setDeleteChatTarget] = useState<Conversation | null>(null);
   const [deleteMessageTarget, setDeleteMessageTarget] = useState<Message | null>(null);
   const [deletingChat, setDeletingChat] = useState(false);
@@ -647,6 +682,7 @@ function ChatPageInner() {
     });
 
     socket.on("new_message", (msg: Message) => {
+      if(!afterClear(cutoffsRef.current,String(msg.conversation),msg.createdAt))return;
       const isActive = msg.conversation === activeIdRef.current && document.visibilityState === "visible";
       const isMe     = msg.sender._id === userId;
 
@@ -683,7 +719,7 @@ function ChatPageInner() {
           fetch(`${API}/chat/conversations`, { headers: { Authorization: `Bearer ${token}` } })
             .then((r) => r.json())
             .then((data: Conversation[]) => {
-              setConversations(data.sort((a, b) =>
+              setConversations(filteredConversations(data).sort((a, b) =>
                 new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
               ));
             })
@@ -733,7 +769,7 @@ function ChatPageInner() {
         });
         if (convRes.ok) {
           const convs: Conversation[] = await convRes.json();
-          setConversations(convs.sort((a,b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()));
+          setConversations(filteredConversations(convs).sort((a,b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()));
         }
         if (conversationId === activeIdRef.current) {
           const msgRes = await fetch(`${API}/chat/conversations/${conversationId}/messages`, {
@@ -742,7 +778,7 @@ function ChatPageInner() {
           if (msgRes.ok) {
             const data = await msgRes.json();
             if (activeIdRef.current !== conversationId) return;
-            setMessages(Array.isArray(data) ? data : (data.messages ?? []));
+            setMessages(visibleMessages(conversationId,Array.isArray(data) ? data : (data.messages ?? []),data.clearedAt));
             setConvBlocked(data.isBlocked ? { isBlocked: true, blockedBy: data.blockedBy } : null);
           }
         }
@@ -789,7 +825,7 @@ function ChatPageInner() {
       });
       if (!res.ok) throw new Error();
       const data: Conversation[] = await res.json();
-      setConversations(data.sort((a, b) =>
+      setConversations(filteredConversations(data).sort((a, b) =>
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
       ));
     } catch { /* silent */ }
@@ -812,7 +848,7 @@ function ChatPageInner() {
         });
         if (convRes.ok && !cancelled) {
           const data: Conversation[] = await convRes.json();
-          setConversations(data.sort((a,b)=>new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime()));
+          setConversations(filteredConversations(data).sort((a,b)=>new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime()));
         }
         const current = activeIdRef.current;
         if (current) {
@@ -825,7 +861,7 @@ function ChatPageInner() {
             const incoming: Message[] = Array.isArray(data) ? data : (data.messages ?? []);
             // Reemplazar, no fusionar: así desaparecen también los mensajes
             // temporales vencidos y los que el usuario vació para sí.
-            setMessages(incoming.sort((a,b)=>new Date(a.createdAt).getTime()-new Date(b.createdAt).getTime()));
+            setMessages(visibleMessages(current,incoming,data.clearedAt).sort((a,b)=>new Date(a.createdAt).getTime()-new Date(b.createdAt).getTime()));
             void fetch(`${API}/chat/conversations/${current}/read`, {
               method:"POST", headers:{Authorization:`Bearer ${token}`}
             }).then((response) => {
@@ -898,7 +934,7 @@ function ChatPageInner() {
 
       if (activeIdRef.current !== id) return;
       const msgs: Message[] = Array.isArray(data) ? data : (data.messages ?? []);
-      setMessages(msgs);
+      setMessages(visibleMessages(id,msgs,data.clearedAt));
 
       if (!Array.isArray(data) && data.isBlocked) {
         setConvBlocked({ isBlocked: true, blockedBy: data.blockedBy });
@@ -991,6 +1027,7 @@ function ChatPageInner() {
       const newMsg: Message = await res.json();
       if (newMsg?._id) {
         clearDraft();
+        if(!afterClear(cutoffsRef.current,activeId,newMsg.createdAt))return;
         if (activeIdRef.current === activeId) setMessages((prev) =>
           prev.some((m) => m._id === newMsg._id) ? prev : [...prev, newMsg]
         );
@@ -1115,7 +1152,8 @@ function ChatPageInner() {
     after: (data: any) => void,
     reason: string,
   ) => {
-    if (!activeId || chatActionBusy) return;
+    if (!activeId || chatActionBusy || clearBusyRef.current) return;
+    setChatMenuOpen(false);
     setChatActionBusy(true);
     try {
       const res = await fetch(`${API}/chat/conversations/${activeId}${path}`, {
@@ -1132,13 +1170,46 @@ function ChatPageInner() {
     } finally { setChatActionBusy(false); }
   };
 
-  const clearActiveConversation = async () => {
-    const result = await Swal.fire({ icon:"warning", title:"¿Vaciar el chat?", text:"La otra persona conservará sus mensajes.", showCancelButton:true, confirmButtonText:"Vaciar para mí", cancelButtonText:"Cancelar", confirmButtonColor:"#f97316", cancelButtonColor:"#123a5a" });
-    if (!result.isConfirmed) return;
-    void runConversationAction("/messages", { method: "DELETE" }, () => setMessages([]), "conversation_cleared");
+  const clearActiveConversation=()=>{
+    if(!activeId||chatActionBusy||clearBusyRef.current||sendingRef.current)return;
+    setChatMenuOpen(false);
+    setClearChatError("");
+    setClearChatTarget({id:activeId,name:activeConv?.officialContact?.name||activeConv?.other?.name||"este contacto"});
+  };
+  const confirmClearConversation=async()=>{
+    const target=clearChatTarget;
+    if(!target||clearBusyRef.current||!token)return;
+    clearBusyRef.current=true;
+    setClearingChat(true);
+    setClearChatError("");
+    try{
+      const response=await fetch(`${API}/chat/conversations/${target.id}/messages`,{
+        method:"DELETE",headers:{Authorization:`Bearer ${token}`},
+        ...(typeof AbortSignal.timeout==="function"?{signal:AbortSignal.timeout(20000)}:{}),
+      });
+      const data=await response.json().catch(()=>({}));
+      if(localStorage.getItem("marketplace_token")!==token)return;
+      if(!response.ok||!data.ok||!Number.isFinite(Date.parse(data.clearedAt)))throw new Error(data.error||"No se confirmó el vaciado. Volvé a intentar.");
+      rememberClearCutoff(cutoffsRef.current,target.id,data.clearedAt);
+      setConversations(prev=>prev.map(c=>c._id===target.id?withoutClearedPreview(cutoffsRef.current,c):c));
+      if(activeIdRef.current===target.id){
+        setMessages(prev=>visibleMessages(target.id,prev));
+        setSelectedMessageId(null);
+        setLightbox(null);
+        setReplyingTo(null);
+        if(editingMessage){setEditingMessage(null);setText("");}
+      }
+      setClearChatTarget(null);
+      // Private operation: refresh only this account; no room-wide clear event.
+      window.dispatchEvent(new Event("rm-chat-push"));
+    }catch(error){
+      if(localStorage.getItem("marketplace_token")!==token)return;
+      setClearChatError(error instanceof Error && !["TimeoutError","TypeError"].includes(error.name)?error.message:"No se confirmó el vaciado. Revisá la conexión y volvé a intentar.");
+    }finally{clearBusyRef.current=false;setClearingChat(false);}
   };
 
   const toggleBlockActiveUser = async () => {
+    setChatMenuOpen(false);
     const isMine = !!activeConv?.blockedUsers?.includes(userId);
     const result = await Swal.fire({ icon:"question", title:`¿${isMine ? "Desbloquear" : "Bloquear"} usuario?`, text:activeConv?.other?.name || "Este usuario", showCancelButton:true, confirmButtonText:isMine?"Desbloquear":"Bloquear", cancelButtonText:"Cancelar", confirmButtonColor:"#f97316", cancelButtonColor:"#123a5a" });
     if (!result.isConfirmed) return;
@@ -1228,6 +1299,21 @@ function ChatPageInner() {
       `}</style>
 
       {/* ── Lightbox ── */}
+      {clearChatTarget && createPortal(
+        <div className="chat-confirm-overlay rm-clear-chat-overlay" role="dialog" aria-modal="true" aria-labelledby="clear-chat-title" onClick={()=>{if(!clearingChat)setClearChatTarget(null)}}>
+          <div className="chat-confirm-modal rm-message-delete" onClick={event=>event.stopPropagation()}>
+            <div className="chat-confirm-brand"><img src="/assets/navbarbolsa.png" alt=""/><span>Rosario <strong>Market</strong></span></div>
+            <div className="chat-confirm-icon"><Eraser size={25}/></div>
+            <h3 id="clear-chat-title">¿Vaciar el chat?</h3>
+            <p>Se quitarán los mensajes del chat con <strong>{clearChatTarget.name}</strong> solo para vos. La otra persona los conservará y los mensajes nuevos seguirán llegando.</p>
+            {clearChatError&&<p className="rm-clear-chat-error" role="alert">{clearChatError}</p>}
+            <div className="chat-confirm-actions">
+              <button ref={clearCancelRef} type="button" className="chat-confirm-cancel" onClick={()=>setClearChatTarget(null)} disabled={clearingChat}>Cancelar</button>
+              <button type="button" className="chat-confirm-delete rm-orange-delete" onClick={()=>void confirmClearConversation()} disabled={clearingChat}>{clearingChat?<><Loader2 size={16} className="chat-confirm-spinner"/> Vaciando…</>:<><Eraser size={16}/> Vaciar para mí</>}</button>
+            </div>
+          </div>
+        </div>,document.body)}
+      
       {deleteChatTarget && (
         <div className="chat-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="delete-chat-title" onClick={() => !deletingChat && setDeleteChatTarget(null)}>
           <div className="chat-confirm-modal" onClick={(event) => event.stopPropagation()}>
@@ -1433,7 +1519,7 @@ function ChatPageInner() {
           ) : (
             <>
               {/* Header */}
-              <div className="ca-header">
+              <div className={`ca-header${chatMenuOpen?" chat-menu-active":""}`}>
                 <button
                   className="icon-btn btn-back-mobile btn-attach"
                   style={{ width: 36, height: 36 }}
@@ -1518,23 +1604,23 @@ function ChatPageInner() {
                     <span style={{ display: "none" }} className="report-label-desktop">Reportar</span>
                   </button>
                 )}
-                <div className="chat-header-menu-wrap">
-                  <button className="chat-header-menu-trigger" onClick={() => setChatMenuOpen(v => !v)} aria-label="Opciones del chat">
+                <div className="chat-header-menu-wrap" ref={menuWrapRef}>
+                  <button className="chat-header-menu-trigger" onClick={() => setChatMenuOpen(v => !v)} aria-label="Opciones del chat" aria-expanded={chatMenuOpen} aria-controls={chatMenuOpen?"chat-options-panel":undefined}>
                     <MoreVertical size={19} />
                   </button>
                   {chatMenuOpen && (
-                    <div className="chat-header-menu">
-                      <button onClick={clearActiveConversation} disabled={chatActionBusy}><Eraser size={15} /> Vaciar para mí</button>
+                    <div id="chat-options-panel" className="chat-header-menu">
+                      <button onClick={clearActiveConversation} disabled={chatActionBusy||clearingChat||sending}><Eraser size={15} /> Vaciar para mí</button>
                       <div className="chat-menu-section">
                         <span><Clock3 size={13} /> Modo Momento RM</span>
                         {[1, 24, 168].map(hours => (
-                          <button key={hours} className={activeConv?.temporaryMode?.enabled && activeConv.temporaryMode.ttlHours === hours ? "active" : ""} onClick={() => setTemporary(hours)}>
+                          <button key={hours} className={activeConv?.temporaryMode?.enabled && activeConv.temporaryMode.ttlHours === hours ? "active" : ""} disabled={chatActionBusy} onClick={() => setTemporary(hours)}>
                             {hours === 1 ? "1 hora" : hours === 24 ? "24 horas" : "7 días"}
                           </button>
                         ))}
-                        {activeConv?.temporaryMode?.enabled && <button onClick={() => setTemporary(null)}>Desactivar</button>}
+                        {activeConv?.temporaryMode?.enabled && <button disabled={chatActionBusy} onClick={() => setTemporary(null)}>Desactivar</button>}
                       </div>
-                      <button className={blockedByMe ? "unblock" : "danger"} onClick={toggleBlockActiveUser} disabled={chatActionBusy}>
+                      <button className={blockedByMe ? "unblock" : "danger"} onClick={toggleBlockActiveUser} disabled={chatActionBusy||clearingChat}>
                         <Ban size={15} /> {blockedByMe ? "Desbloquear usuario" : "Bloquear usuario"}
                       </button>
                     </div>
