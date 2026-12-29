@@ -1,6 +1,6 @@
 "use client";
 import StoreAction,{StoreLink} from "../../componentes/StoreAction";
-import {OFFICIAL_NAME,OfficialBadge,OfficialCategory,OfficialAdminLabel,useOfficialBusiness} from "../../componentes/OfficialIdentity";
+import {OFFICIAL_NAME,OFFICIAL_LOGO,OfficialBadge,OfficialCategory,OfficialAdminLabel,useOfficialBusiness} from "../../componentes/OfficialIdentity";
 import officialCss from "../../componentes/OfficialIdentity.module.css";
 import MarketImage from "../../componentes/MarketImage";
 import {storeCard} from "./storeCard";
@@ -292,11 +292,11 @@ export default function NegocioPublicoPage() {
   useEffect(()=>{
     let active=true;
     prepared.current=null;
-    if(business?.name)void storeCard(business.name,business.logo).then(data=>{
+    if(business?.name)void storeCard(official?OFFICIAL_NAME:business.name,official?OFFICIAL_LOGO:business.logo).then(data=>{
       if(active)prepared.current={id:business._id,...data};
     }).catch(()=>{});
     return ()=>{active=false};
-  },[business?._id,business?.name,business?.logo]);
+  },[business?._id,business?.name,business?.logo,official]);
   const [products,        setProducts]        = useState<Product[]>([]);
   const [loading,         setLoading]         = useState(true);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -584,7 +584,7 @@ export default function NegocioPublicoPage() {
     const cancelled=(e:unknown)=>e instanceof Error && e.name==="AbortError";
     try{
       if(native?.shareStore){
-        const image=card??await storeCard(business.name,business.logo).catch(()=>null);
+        const image=card??await storeCard(official?OFFICIAL_NAME:business.name,official?OFFICIAL_LOGO:business.logo).catch(()=>null);
         native.shareStore(business.name,url,image?.jpeg||"");
       }else if(navigator.share){
         const files=card?[card.file]:[];
@@ -738,8 +738,8 @@ export default function NegocioPublicoPage() {
         <div className="nid-hero-inner">
           <div className="nid-logo-wrap">
             <MarketImage
-              src={business.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(business.name)}&size=400&background=f97316&color=fff`}
-              alt={business.name}
+              src={official ? OFFICIAL_LOGO : business.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(business.name)}&size=400&background=f97316&color=fff`}
+              alt={official ? "Logo oficial de Rosario Market" : business.name}
               className="nid-logo"
             />
 

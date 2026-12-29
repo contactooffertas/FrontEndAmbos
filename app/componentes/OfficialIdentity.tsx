@@ -5,6 +5,7 @@ import {useAdminContact} from "../context/AdminContactContext";
 import css from "./OfficialIdentity.module.css";
 
 export const OFFICIAL_NAME="Rosario Market - Oficial";
+export const OFFICIAL_LOGO="/assets/navbarbolsa.png";
 export function useOfficialBusiness(businessId?:string|null){
   const officialId=useAdminContact();
   return Boolean(businessId&&officialId&&String(businessId)===officialId);
@@ -31,7 +32,7 @@ export function OfficialStoreSpotlight(){
   const id=useAdminContact();
   if(!id)return null;
   return <aside className={css.spotlight} aria-label="Tienda oficial de Rosario Market">
-    <div className={css.spotInfo}><img src="/assets/navbarbolsa.png" alt="" width={54} height={54}/>
+    <div className={css.spotInfo}><img src={OFFICIAL_LOGO} alt="" width={54} height={54}/>
       <div><OfficialCategory/><h3>{OFFICIAL_NAME}</h3><p>Contactá directamente con la administración.</p></div>
     </div>
     <div className={css.spotActions}>

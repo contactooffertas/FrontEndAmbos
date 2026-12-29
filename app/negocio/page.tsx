@@ -1,5 +1,5 @@
 "use client";
-import { OFFICIAL_NAME, OfficialBadge, OfficialCategory, OfficialAdminLabel, useOfficialBusiness } from "../componentes/OfficialIdentity";
+import { OFFICIAL_NAME, OFFICIAL_LOGO, OfficialBadge, OfficialCategory, OfficialAdminLabel, useOfficialBusiness } from "../componentes/OfficialIdentity";
 import officialCss from "../componentes/OfficialIdentity.module.css";
 import MarketImage from "../componentes/MarketImage";
 // app/negocio/[id]/page.tsx
@@ -515,7 +515,7 @@ export default function NegocioPage() {
       fd.append("lat", bizLocation.lat.toString());
       fd.append("lng", bizLocation.lng.toString());
       fd.append("address", bizLocation.address);
-      if (selectedFile) fd.append("logo", selectedFile);
+      if (selectedFile && !official) fd.append("logo", selectedFile);
       const res = await fetch(`${API}/business`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Error guardando");
@@ -637,7 +637,7 @@ export default function NegocioPage() {
 
   const getCategoryLabel = (value: string) => CATEGORIES.find(c => c.value === value)?.label ?? value;
 
-  const currentLogo    = logoPreview || business.logo || "/assets/offerton.png";
+  const currentLogo    = official ? OFFICIAL_LOGO : logoPreview || business.logo || "/assets/offerton.png";
   const followersCount = isOwner ? (business.followers?.length ?? 0) : social.followersCount;
   const displayRating  = isOwner ? (business.rating ?? 0) : social.rating;
   const displayTotal   = isOwner ? (business.totalRatings ?? 0) : social.totalRatings;
@@ -830,8 +830,8 @@ export default function NegocioPage() {
       <div className={"negocio-hero"+(official?" "+officialCss.officialHero:"")} style={isBusinessBlocked ? { opacity: 0.75, filter: "grayscale(25%)" } : undefined}>
         <div className="negocio-wrapper">
           <div className="negocio-avatar-container">
-            <MarketImage src={currentLogo} alt={business.name} className="negocio-avatar" />
-            {editing && isOwner && !isBusinessBlocked && (
+            <MarketImage src={currentLogo} alt={official ? "Logo oficial de Rosario Market" : business.name} className="negocio-avatar" />
+            {editing && isOwner && !isBusinessBlocked && !official && (
               <label className="avatar-upload" title="Cambiar foto">
                 <Camera size={15} />
                 <input type="file" accept="image/*" hidden onChange={handleLogoChange} />

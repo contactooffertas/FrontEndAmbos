@@ -40,3 +40,6 @@
 .spotStore{border:1px solid #e3aa74;background:#fff8ed;color:#10293f!important}
 .navOfficial{color:#ffbd80!important;gap:3px!important;flex-direction:column;justify-content:center;font-size:10px!important;font-weight:800!important;line-height:1!important;white-space:nowrap}
 .navOfficial:hover{color:#fff!important;background:#fa781a24!important}
+
+/* El logo institucional transparente se muestra completo sobre blanco. */
+.officialHero :global(.nid-logo),.officialHero :global(.negocio-avatar){background:#fff!important;object-fit:contain!important;padding:7px;box-sizing:border-box}

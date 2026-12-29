@@ -1,5 +1,5 @@
 "use client";
-import {OfficialBadge,OfficialBusinessLink} from "../componentes/OfficialIdentity";
+import {OfficialBadge,OfficialBusinessLink,OFFICIAL_LOGO} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1348,7 +1348,7 @@ function ChatPageInner() {
                       }} />
                     )}
                     <MarketImage
-                      src={avatarUrl(conv.other)}
+                      src={conv.officialContact ? OFFICIAL_LOGO : avatarUrl(conv.other)}
                       alt={conv.other?.name || "Usuario"}
                       className="ci-avatar"
                       onError={(e) => {
@@ -1410,7 +1410,7 @@ function ChatPageInner() {
 
                 <div style={{ position: "relative", flexShrink: 0 }}>
                   <MarketImage
-                    src={avatarUrl(effectiveConv!.other)}
+                    src={effectiveConv!.officialContact ? OFFICIAL_LOGO : avatarUrl(effectiveConv!.other)}
                     alt={effectiveConv!.other?.name}
                     style={{
                       width: 46, height: 46, borderRadius: "50%", objectFit: "cover",
