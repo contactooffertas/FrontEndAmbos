@@ -27,13 +27,20 @@ object GeofenceManager {
 
     private fun auth(context: Context) = context.getSharedPreferences("rm_push", Context.MODE_PRIVATE).getString("auth", "").orEmpty()
     private fun key(token: String) = android.util.Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(token.toByteArray()), android.util.Base64.NO_WRAP)
-    fun session(context: Context): String? = auth(context).takeIf {
-        it.isNotBlank() && context.getSharedPreferences("geofence_state", Context.MODE_PRIVATE).getString("optIn300", null) == key(it)
+    fun session(context: Context): String? {
+        val token=auth(context)
+        val account=ChatDelivery.accountId(token)
+        if(account.isBlank())return null
+        val state=context.getSharedPreferences("geofence_state",Context.MODE_PRIVATE)
+        val optIn=state.getString("optIn300",null)
+        if(optIn==key(token)) state.edit().putString("optIn300","account:$account").apply()
+        return token.takeIf { optIn==key(token) || optIn=="account:$account" }
     }
     fun enable(context: Context): Boolean {
         val token = auth(context)
-        if (token.isBlank()) return false
-        context.getSharedPreferences("geofence_state", Context.MODE_PRIVATE).edit().putString("optIn300", key(token)).apply()
+        val account=ChatDelivery.accountId(token)
+        if (account.isBlank()) return false
+        context.getSharedPreferences("geofence_state", Context.MODE_PRIVATE).edit().putString("optIn300", "account:$account").apply()
         return true
     }
     fun disable(context: Context) {
@@ -71,13 +78,18 @@ object GeofenceManager {
 
     internal fun sync(context: Context) {
         val token = session(context) ?: return
-        val places = followed(token).take(MAX_GEOFENCES)
+        val places = followed(context,token).take(MAX_GEOFENCES)
         if (session(context) != token) return
         if (places.isEmpty()) clearRegions(context) else register(context, places, token)
     }
 
-    internal fun followed(token: String): List<BusinessPlace> {
-        return client.newCall(Request.Builder().url(API).header("Authorization", "Bearer $token").build()).execute().use {
+    internal fun followed(context: Context,token: String): List<BusinessPlace> {
+        val account=ChatDelivery.accountId(token)
+        val deviceKey=NativeDeviceAccess.key(context,account)
+        val builder=Request.Builder()
+        val request=if(deviceKey.isNotBlank()) NativeDeviceAccess.authorize(builder.url(NativeDeviceAccess.API+"/user/native-geofences"),account,deviceKey).build()
+            else builder.url(API).header("Authorization","Bearer $token").build()
+        return client.newCall(request).execute().use {
             check(it.isSuccessful)
             parseBusinesses(it.body?.string().orEmpty())
         }

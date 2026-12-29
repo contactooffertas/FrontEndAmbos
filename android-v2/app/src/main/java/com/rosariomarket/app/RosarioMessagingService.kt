@@ -38,6 +38,9 @@ class RosarioMessagingService : FirebaseMessagingService() {
             ChatDelivery.receive(this, data)
             return
         }
+        val account = ChatDelivery.accountId(getSharedPreferences("rm_push",MODE_PRIVATE).getString("auth","").orEmpty())
+        val recipient = data["recipient"].orEmpty()
+        if (account.isBlank() || (recipient.isNotBlank() && recipient != account)) return
         val receipt = data["receipt"].orEmpty()
         val prefs = getSharedPreferences("rm_push", MODE_PRIVATE)
         if (receipt.isNotEmpty() && getSharedPreferences("rm_receipts", MODE_PRIVATE).contains(receipt)) return
@@ -53,7 +56,7 @@ class RosarioMessagingService : FirebaseMessagingService() {
 
         // Enqueue first: WorkManager retries the receipt when the network is
         // temporarily unavailable, even if Android stops this service.
-        if (messageId.isNotBlank()) FcmDelivery.enqueue(this, messageId)
+        // Non-chat events never mark chat messages as delivered.
 
         NotificationHelper.show(
             context = this,
@@ -97,7 +100,15 @@ object FcmRegistration {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork("rm-push-renew", androidx.work.ExistingPeriodicWorkPolicy.KEEP, job)
     }
 
-    private val client = OkHttpClient()
+    fun renewNow(context: Context): androidx.work.Operation {
+        val job=OneTimeWorkRequestBuilder<PushRenewWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
+            .build()
+        return WorkManager.getInstance(context).enqueueUniqueWork("rm-push-renew-now",ExistingWorkPolicy.KEEP,job)
+    }
+
+    private val client = OkHttpClient.Builder().callTimeout(15,TimeUnit.SECONDS).build()
     private const val RETRY_WINDOW_MS = 6 * 60 * 60 * 1000L
 
     fun send(context: Context, auth: String, token: String) {
@@ -111,18 +122,21 @@ object FcmRegistration {
         WorkManager.getInstance(context).enqueueUniqueWork("rm-push-"+auth.hashCode()+"-"+token.hashCode(), ExistingWorkPolicy.KEEP, request)
     }
 
-    fun sync(context: Context): Boolean {
+    @Synchronized fun sync(context: Context): Boolean {
         val prefs = context.getSharedPreferences("rm_push", Context.MODE_PRIVATE)
         val auth = prefs.getString("auth","").orEmpty()
         val token = prefs.getString("fcm_token","").orEmpty()
         if (auth.isBlank() || token.isBlank()) return true
+        val account=ChatDelivery.accountId(auth)
+        val key=NativeDeviceAccess.key(context,account,create=true)
+        if(key.isBlank()) return false
         val sameToken = prefs.getString("registered_fcm_token", "") == token
-        val sameAuth = prefs.getString("registered_auth", "") == auth
+        val sameAuth = prefs.getString("registered_auth", "") == auth && prefs.getString("registered_recovery_key","")==key
         val lastSuccess = prefs.getLong("registered_reply409_at", 0L)
         if (sameToken && sameAuth && System.currentTimeMillis() - lastSuccess < RETRY_WINDOW_MS) return true
 
         return runCatching {
-            val json = JSONObject().put("token", token).put("platform", "android").put("inlineReply", true).put("pushReceipt", true).toString()
+            val json = JSONObject().put("token", token).put("platform", "android").put("inlineReply", true).put("pushReceipt", true).put("recoveryKey",key).toString()
             val request = Request.Builder()
                 .url("https://new-backend-lovat.vercel.app/api/push/fcm/register")
                 .header("Authorization", "Bearer $auth")
@@ -130,16 +144,24 @@ object FcmRegistration {
                 .build()
 
                 if (prefs.getString("auth","") != auth) return false
-                client.newCall(request).execute().use { response ->
-                    if (response.isSuccessful) {
+                var status=client.newCall(request).execute().use { it.code }
+                if(status==401 && prefs.getString("auth","")==auth) {
+                    val renew=NativeDeviceAccess.authorize(Request.Builder().url(NativeDeviceAccess.API+"/push/fcm/native-renew"),account,key)
+                        .post(JSONObject().put("token",token).toString().toRequestBody("application/json".toMediaType())).build()
+                    status=client.newCall(renew).execute().use { it.code }
+                }
+                if (status in 200..299 && prefs.getString("auth","")==auth) {
                         prefs.edit()
                             .putString("registered_fcm_token", token)
                             .putString("registered_auth", auth)
+                            .putString("registered_recovery_key",key)
                             .putLong("registered_reply409_at", System.currentTimeMillis())
                             .apply()
+                        ChatRecoveryWorker.enqueue(context)
                     }
-                    response.isSuccessful || response.code == 401
-                }
+                    if (status in 200..299 && NativeDeviceAccess.key(context,account)!=key)
+                        NativeRevocationWorker.enqueue(context,account,key)
+                    status in 200..299
         }.getOrDefault(false)
     }
 }
@@ -166,22 +188,17 @@ class PushRegistrationWorker(ctx: Context, params: androidx.work.WorkerParameter
 }
 
 object FcmDelivery {
-    fun enqueue(context: Context, messageId: String, recipient: String = "") {
+    fun enqueue(context: Context, data: Map<String,String>) {
+        val messageId=data["messageId"].orEmpty()
+        if(messageId.isBlank())return
         val request = OneTimeWorkRequestBuilder<FcmDeliveryWorker>()
-            .setInputData(workDataOf("messageId" to messageId, "recipient" to recipient))
+            .setInputData(workDataOf(*data.map { it.key to it.value }.toTypedArray()))
             .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .build()
-            )
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .build()
-
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "rm-delivery-$messageId",
-            ExistingWorkPolicy.KEEP,
-            request,
-        )
+            "rm-delivery-${data["recipient"].orEmpty()}-$messageId",
+            ExistingWorkPolicy.KEEP,request)
     }
 }

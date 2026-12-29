@@ -15,30 +15,34 @@ object ChatDelivery {
         payload.optString("id", payload.optString("_id"))
     }.getOrDefault("")
 
-    @Synchronized
-    fun receive(ctx: Context, data: Map<String,String>) {
+    fun receive(ctx: Context, data: Map<String,String>, immediate: Boolean = true): Boolean {
         val auth = ctx.getSharedPreferences("rm_push", Context.MODE_PRIVATE).getString("auth","").orEmpty()
         val account = accountId(auth)
         val recipient = data["recipient"].orEmpty()
         val id = data["messageId"].orEmpty()
         val conversation = data["conversationId"].orEmpty()
-        if (account.isBlank() || account != recipient || !Regex("[a-f0-9]{24}").matches(id) || !Regex("[a-f0-9]{24}").matches(conversation)) return
+        if (!DeliveryProtocol.belongsTo(account,recipient,id,conversation)) return false
         val cache = ctx.getSharedPreferences("rm_chat_delivered", Context.MODE_PRIVATE)
         val key = "$account:$id"
         val now = System.currentTimeMillis()
         // Message identity survives process death; recovery and FCM cannot
         // display two alerts or replace the first with a generic fallback.
+        synchronized(this) {
+        if (ctx.getSharedPreferences("rm_push", Context.MODE_PRIVATE).getString("auth","") != auth) return false
         if (!cache.contains(key)) {
             NotificationHelper.show(ctx, data["title"] ?: "Mensaje de Rosario Market",
                 data["body"] ?: "Te enviaron un mensaje", data["url"] ?: "/chatpage?conversationId=$conversation",
                 conversation, id, data["badgeCount"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
                 data["type"] ?: "chat_message", id, "", data - "receipt")
             val edit = cache.edit().putLong(key, now)
-            cache.all.forEach { (k,v) -> if(v is Long && now-v > 172800000L) edit.remove(k) }
+            cache.all.forEach { (k,v) -> if(v is Long && now-v > 691200000L) edit.remove(k) }
             edit.commit()
         }
+        }
         // A real device receipt; no read confirmation until the chat is opened.
-        FcmDelivery.enqueue(ctx,id,account)
+        val receiptData = data.filterKeys { it in setOf("messageId","recipient","deviceId","deliveryExpiresAt","deliveryProof") }
+        FcmDelivery.enqueue(ctx,receiptData)
+        return !immediate || DeliveryProtocol.confirmed(DeliveryReceipt.confirm(ctx,receiptData))
     }
 }
 
@@ -54,9 +58,10 @@ class ChatRecoveryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx,pa
                 .setConstraints(constraints).build()
             WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(PERIODIC,ExistingPeriodicWorkPolicy.KEEP,request)
         }
-        fun enqueue(ctx: Context) {
-            val request = OneTimeWorkRequestBuilder<ChatRecoveryWorker>().setConstraints(constraints).build()
-            WorkManager.getInstance(ctx).enqueueUniqueWork(ONCE,ExistingWorkPolicy.KEEP,request)
+        fun enqueue(ctx: Context): Operation {
+            val request = OneTimeWorkRequestBuilder<ChatRecoveryWorker>().setConstraints(constraints)
+                .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }.build()
+            return WorkManager.getInstance(ctx).enqueueUniqueWork(ONCE,ExistingWorkPolicy.KEEP,request)
         }
         fun cancel(ctx: Context) {
             WorkManager.getInstance(ctx).cancelUniqueWork(PERIODIC)
@@ -68,21 +73,47 @@ class ChatRecoveryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx,pa
         val prefs=ctx.getSharedPreferences("rm_push",Context.MODE_PRIVATE)
         val auth=prefs.getString("auth","").orEmpty()
         if (auth.isBlank() || ChatDelivery.accountId(auth).isBlank()) return Result.success()
-        val request=Request.Builder().url("https://new-backend-lovat.vercel.app/api/chat/pending-delivery")
-            .header("Authorization","Bearer $auth").build()
+        val account=ChatDelivery.accountId(auth)
+        val key=NativeDeviceAccess.key(ctx,account)
+        val client=OkHttpClient.Builder().callTimeout(15,TimeUnit.SECONDS).build()
         return try {
-            OkHttpClient.Builder().callTimeout(20,TimeUnit.SECONDS).build().newCall(request).execute().use { response ->
-                if (response.code == 401 || response.code == 403) return Result.success()
-                if (!response.isSuccessful) return Result.retry()
-                val messages=JSONObject(response.body?.string().orEmpty()).optJSONArray("messages") ?: return Result.success()
+            // Immediate on boot/upgrade/reconnect, periodic otherwise. Never
+            // requires the activity or WebView to be running.
+            for (page in 0 until 4) {
+                if (prefs.getString("auth","") != auth) return Result.success()
+                val before=System.currentTimeMillis()
+                val builder=Request.Builder()
+                val request=if(key.isNotBlank()) NativeDeviceAccess.authorize(builder.url(NativeDeviceAccess.API+"/chat/native-pending-delivery"),account,key).build()
+                    else builder.url(NativeDeviceAccess.API+"/chat/pending-delivery").header("Authorization","Bearer $auth").build()
+                val packet=client.newCall(request).execute().use { response ->
+                    if(response.code == 401 || response.code == 403) {
+                        // Registration may not yet have completed after upgrade.
+                        if(key.isNotBlank()) FcmRegistration.renewNow(ctx)
+                        return if(runAttemptCount < 3) Result.retry() else Result.success()
+                    }
+                    if(!response.isSuccessful) return Result.retry()
+                    JSONObject(response.body?.string().orEmpty())
+                }
+                if(prefs.getString("auth","") != auth) return Result.success()
+                val messages=packet.optJSONArray("messages") ?: return Result.success()
+                val unread=packet.optJSONArray("unreadMessageIds")
+                val count=packet.optInt("badgeCount",-1)
+                if(unread!=null && count in 0..500) {
+                    val ids=(0 until unread.length()).map { unread.optString(it) }.toSet()
+                    NotificationHelper.reconcileChat(ctx,ids,before)
+                }
+                var confirmed=true
                 for (i in 0 until messages.length()) {
-                    if (prefs.getString("auth","") != auth) break
+                    if (prefs.getString("auth","") != auth) return Result.success()
                     val message=messages.getJSONObject(i)
                     val data=message.keys().asSequence().associateWith { message.optString(it) }
-                    ChatDelivery.receive(ctx,data)
+                    if(!ChatDelivery.receive(ctx,data)) confirmed=false
                 }
-                Result.success()
+                if(!confirmed) return Result.retry()
+                if(messages.length()<50) return Result.success()
             }
+            // More messages than one bounded worker run; keep processing later.
+            Result.retry()
         } catch (_: Exception) { Result.retry() }
     }
 }

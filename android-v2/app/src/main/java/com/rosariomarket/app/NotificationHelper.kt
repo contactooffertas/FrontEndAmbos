@@ -81,6 +81,7 @@ object NotificationHelper {
         val open = Intent(context, MainActivity::class.java)
             .putExtra("url", target)
             .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+            .putExtra("rm_notification_tag",receipt)
             .putExtra("rm_badge_count", badgeCount)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val pending = PendingIntent.getActivity(context, notificationId, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -97,6 +98,9 @@ object NotificationHelper {
             .setAutoCancel(true)
             .setContentIntent(pending)
             .setNumber(1)
+            .addExtras(android.os.Bundle().apply {
+                if(isChat) { putString("rm_message_id",messageId); putString("rm_conversation_id",conversationId) }
+            })
             .setOnlyAlertOnce(isChat)
 
         if (reply.containsKey("recipient") && (reply.containsKey("wantedId") || ((type == "chat_message" || type == "group_message") && conversationId.isNotBlank()))) {
@@ -131,6 +135,22 @@ object NotificationHelper {
 
     }
 
+    fun reconcileChat(context: Context, unread: Set<String>, snapshotAt: Long) {
+        val manager=context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.forEach { entry ->
+            val msg=entry.notification.extras.getString("rm_message_id").orEmpty()
+            if(DeliveryProtocol.shouldDismiss(msg,entry.postTime,snapshotAt,unread)) manager.cancel(entry.tag,entry.id)
+        }
+    }
+
+    fun clearMessages(context: Context, ids: Set<String>) {
+        if(ids.isEmpty())return
+        val manager=context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.forEach { entry ->
+            if(entry.notification.extras.getString("rm_message_id").orEmpty() in ids) manager.cancel(entry.tag,entry.id)
+        }
+    }
+
     fun clearAll(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.cancelAll()
@@ -140,7 +160,8 @@ object NotificationHelper {
         val id = intent?.getIntExtra(EXTRA_NOTIFICATION_ID, Int.MIN_VALUE) ?: Int.MIN_VALUE
         val manager = context.getSystemService(NotificationManager::class.java)
         if (id == Int.MIN_VALUE) return
-        manager.cancel(id)
+        val tag=intent?.getStringExtra("rm_notification_tag").orEmpty()
+        if(tag.isBlank()) manager.cancel(id) else manager.cancel(tag,0)
         intent?.removeExtra(EXTRA_NOTIFICATION_ID)
     }
 

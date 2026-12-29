@@ -235,9 +235,20 @@ class MainActivity : AppCompatActivity() {
         fun registerAuthToken(authToken: String) {
             if (authToken.isBlank()) return
             val prefs = getSharedPreferences("rm_push", MODE_PRIVATE)
-            val changed = prefs.getString("auth","") != authToken
-            prefs.edit().putString("auth",authToken).apply()
+            val previous = prefs.getString("auth","").orEmpty()
+            val oldAccount = ChatDelivery.accountId(previous)
+            val account = ChatDelivery.accountId(authToken)
+            if (account.isBlank()) return
+            val changed = previous != authToken
+            if (oldAccount.isNotBlank() && oldAccount != account) {
+                NativeRevocationWorker.enqueue(this@MainActivity,oldAccount,NativeDeviceAccess.key(this@MainActivity,oldAccount))
+                NotificationHelper.clearAll(this@MainActivity)
+                GeofenceManager.disable(this@MainActivity)
+                prefs.edit().remove("recovery_key").remove("recovery_account").remove("registered_recovery_key").commit()
+            }
+            prefs.edit().putString("auth",authToken).commit()
             if (changed) {
+                FcmRegistration.renewNow(this@MainActivity)
                 ChatRecoveryWorker.schedule(this@MainActivity)
                 ChatRecoveryWorker.enqueue(this@MainActivity)
             }
@@ -253,7 +264,16 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun clearNotifications() {
-            // Opening chat must not dismiss unrelated sales or announcements.
+            // Legacy bridge: schedule reconciliation, without dismissing general alerts.
+            ChatRecoveryWorker.enqueue(this@MainActivity)
+        }
+
+        @JavascriptInterface
+        fun clearChatMessages(rawIds: String) {
+            val ids=runCatching { org.json.JSONArray(rawIds) }.getOrNull() ?: return
+            if(ids.length()>100)return
+            NotificationHelper.clearMessages(this@MainActivity,(0 until ids.length()).map { ids.optString(it) }.toSet())
+            ChatRecoveryWorker.enqueue(this@MainActivity)
         }
 
         @JavascriptInterface
@@ -263,9 +283,12 @@ class MainActivity : AppCompatActivity() {
             val prefs = getSharedPreferences("rm_push", MODE_PRIVATE)
             val auth = prefs.getString("auth","").orEmpty()
             val token = prefs.getString("fcm_token","").orEmpty()
-            prefs.edit().remove("auth").remove("registered_auth").apply()
+            val account=ChatDelivery.accountId(auth)
+            val key=NativeDeviceAccess.key(this@MainActivity,account)
+            NativeRevocationWorker.enqueue(this@MainActivity,account,key)
+            prefs.edit().remove("auth").remove("registered_auth").remove("recovery_key").remove("recovery_account").remove("registered_recovery_key").commit()
             ChatRecoveryWorker.cancel(this@MainActivity)
-            if (auth.isNotBlank() && token.isNotBlank()) Thread {
+            if (key.isBlank() && auth.isNotBlank() && token.isNotBlank()) Thread {
                 runCatching {
                     val json=org.json.JSONObject().put("token",token).toString()
                     val body=json.toRequestBody("application/json".toMediaType())
@@ -286,6 +309,8 @@ class MainActivity : AppCompatActivity() {
         PlayUpdateWorker.schedule(this)
         if (intent.getBooleanExtra("rm_check_update", false)) getSharedPreferences("rm_updates", MODE_PRIVATE).edit().remove("shown").apply()
         FcmRegistration.schedule(this)
+        FcmRegistration.renewNow(this)
+        ChatRecoveryWorker.enqueue(this)
         NotificationHelper.opened(this, intent)
 
         webView = WebView(this)
@@ -738,6 +763,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        FcmRegistration.renewNow(this)
+        ChatRecoveryWorker.enqueue(this)
         lastCheck = -1L
         if (Build.VERSION.SDK_INT >= 28 && getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted &&
             !getSharedPreferences("rm_push",MODE_PRIVATE).getBoolean("restrictedShown",false)) {
