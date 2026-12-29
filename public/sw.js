@@ -133,7 +133,18 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     Promise.all([
       // 1️⃣ Notificación nativa del SO — visible aunque la app esté cerrada
-      self.registration.showNotification(data.title || "Rosario Market", options),
+      self.registration.showNotification(data.title || "Rosario Market", options)
+        .then(async () => {
+          if(!data.webDelivery)return;
+          try {
+            const subscription=await self.registration.pushManager.getSubscription();
+            if(subscription?.endpoint!==data.webDelivery.endpoint)return;
+            await fetch(BACKEND_ORIGIN+"/api/chat/web-delivery",{
+              method:"POST",headers:{"Content-Type":"application/json"},
+              body:JSON.stringify(data.webDelivery),cache:"no-store"
+            });
+          }catch{} // foreground receipt and history reconciliation remain fallbacks
+        }),
 
       // 2️⃣ Badge en el ícono de la app instalada (número, como WhatsApp)
       updateBadge(data.badgeCount || 1),
@@ -218,6 +229,19 @@ self.addEventListener("message", (event) => {
     return;
   }
 
+  if(event.data?.type==="CHAT_READ"){
+    const ids=new Set(Array.isArray(event.data.messageIds)?event.data.messageIds:[]);
+    event.waitUntil((async()=>{
+      const notices=await self.registration.getNotifications();
+      for(const notice of notices) {
+        if(notice.data?.conversationId===event.data.conversationId&&ids.has(notice.data?.messageId))notice.close();
+      }
+      // Do not clear the badge for unrelated conversations or sales.
+      const remaining=await self.registration.getNotifications();
+      await updateBadge(remaining.length);
+    })());
+    return;
+  }
   if (event.data?.type === "CLEAR_BADGE") {
     event.waitUntil(updateBadge(0));
     return;

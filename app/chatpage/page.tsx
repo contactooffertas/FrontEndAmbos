@@ -179,9 +179,12 @@ function playNotif() {
   }
 }
 
-function clearNativeNotifications() {
+function clearNativeNotifications(conversationId: string, messageIds: string[]) {
   try {
-    (window as any).RosarioMarketPush?.clearNotifications?.();
+    const bridge=(window as any).RosarioMarketPush;
+    if(bridge?.clearChatMessages) bridge.clearChatMessages(JSON.stringify(messageIds));
+    else bridge?.clearNotifications?.();
+    navigator.serviceWorker?.controller?.postMessage({type:"CHAT_READ",conversationId,messageIds});
   } catch {
     /* web/PWA: no native bridge */
   }
@@ -693,14 +696,12 @@ function ChatPageInner() {
         );
         fetch(`${API}/chat/conversations/${msg.conversation}/read`, {
           method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${token}`, "Content-Type":"application/json" },
+          body:JSON.stringify({messageIds:[msg._id]})
         }).then((response) => {
-          if (response.ok) clearNativeNotifications();
+          if (response.ok) clearNativeNotifications(msg.conversation,[msg._id]);
         }).catch(() => {})
-        // ── Aviso instantáneo por socket de que ya lo vi, además del fetch
-        //    REST de arriba — así el otro usuario ve la tilde azul en el
-        //    momento, sin depender de que el backend reemita el evento ──
-        socket.emit("read_messages", { conversationId: msg.conversation });
+
       }
 
       // ── Solo sonar si el mensaje es de otra persona ──
@@ -742,9 +743,9 @@ function ChatPageInner() {
 
     // Only a confirmed reader is allowed to advance the read ticks. The
     // legacy socket relay may omit readerId; REST polling then reconciles.
-    socket.on("messages_read", ({ conversationId, readerId }: { conversationId: string; readerId?:string }) => {
+    socket.on("messages_read", ({ conversationId, readerId, messageIds }: { conversationId: string; readerId?:string; messageIds?:string[] }) => {
       if (conversationId !== activeIdRef.current || !readerId || readerId === userId) return;
-      setMessages(prev=>prev.map(m => m.sender._id === userId && !m.readBy.includes(readerId)
+      setMessages(prev=>prev.map(m => m.sender._id === userId && !m.readBy.includes(readerId) && (!messageIds || messageIds.includes(m._id))
         ? {...m,readBy:[...m.readBy,readerId],deliveredBy:[...new Set([...(m.deliveredBy||[]),readerId])]} : m));
     });
 
@@ -864,9 +865,10 @@ function ChatPageInner() {
             // temporales vencidos y los que el usuario vació para sí.
             setMessages(visibleMessages(current,incoming,data.clearedAt).sort((a,b)=>new Date(a.createdAt).getTime()-new Date(b.createdAt).getTime()));
             void fetch(`${API}/chat/conversations/${current}/read`, {
-              method:"POST", headers:{Authorization:`Bearer ${token}`}
+              method:"POST", headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+              body:JSON.stringify({messageIds:incoming.map(m=>m._id).filter(id=>/^[a-f0-9]{24}$/i.test(id)).slice(-100)})
             }).then((response) => {
-              if (response.ok) clearNativeNotifications();
+              if (response.ok) clearNativeNotifications(current,incoming.map(m=>m._id));
             }).catch(()=>{})
           }
         }
@@ -947,12 +949,11 @@ function ChatPageInner() {
       if (document.visibilityState !== "visible" || activeIdRef.current !== id) return;
       const readResponse = await fetch(`${API}/chat/conversations/${id}/read`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type":"application/json" },
+        body:JSON.stringify({messageIds:msgs.map(m=>m._id).filter(id=>/^[a-f0-9]{24}$/i.test(id)).slice(-100)})
       });
-      if (readResponse.ok) clearNativeNotifications()
-      // ── Avisamos por socket que ya leímos, además del fetch REST de arriba,
-      //    para que el que envió vea la tilde azul al instante ──
-      socketRef.current?.emit("read_messages", { conversationId: id });
+      if (readResponse.ok) clearNativeNotifications(id,msgs.map(m=>m._id));
+
       socketRef.current?.emit("join_conv", { conversationId: id });
     } catch { /* silent */ }
     finally { if (activeIdRef.current === id) setMsgsLoading(false); }
