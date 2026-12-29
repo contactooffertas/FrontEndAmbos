@@ -1,7 +1,7 @@
 "use client";
 import {OfficialBadge,OfficialBusinessLink} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
-import { useEffect, useRef, useState, useCallback, Suspense } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import MainLayout from "../componentes/MainLayout";
 import { useAuth } from "../context/authContext";
@@ -466,51 +466,61 @@ function ChatPageInner() {
   useEffect(() => { activeIdRef.current = activeId; }, [activeId]);
   useEffect(() => { conversationsRef.current = conversations; }, [conversations]);
 
-  // El alto del chat debe descontar todo lo que realmente existe arriba
-  // (navbar, categorías y posibles banners), además de reaccionar al teclado
-  // móvil mediante VisualViewport.
-  useEffect(() => {
+  // Medir después de recuperar la sesión y reservar el espacio real del menú.
+  useLayoutEffect(() => {
     const root = chatRootRef.current;
     if (!root) return;
     let raf = 0;
-    const updateHeight = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-      const viewport = window.visualViewport;
-      // VisualViewport.height no incluye el teclado, pero su coordenada inferior
-      // sí necesita offsetTop (Chrome móvil desplaza el viewport por sus barras).
+    const dock = document.querySelector<HTMLElement>("nav.rmDock");
+    const viewport = window.visualViewport;
+    const measure = () => {
       const visibleBottom = viewport
         ? viewport.offsetTop + viewport.height
         : document.documentElement.clientHeight;
-      const rootTop = root.getBoundingClientRect().top;
-      const top = Math.max(rootTop, 0);
-      const inputFocused = document.activeElement?.classList.contains("input-ta") ?? false;
-      const keyboardOpen = inputFocused || (!!viewport && window.innerHeight - viewport.height > 120);
-      const height = Math.max(keyboardOpen ? 1 : 320, Math.floor(visibleBottom - top - 1));
+      const inputFocused = !!root.querySelector(".input-ta:focus");
+      const keyboardOpen = window.innerWidth <= 800 && mobileView === "chat" &&
+        (inputFocused || (!!viewport && window.innerHeight - viewport.height > 120));
+      // Ocultar la navegación general solamente mientras se escribe en móvil.
+      root.classList.toggle("keyboard-open", keyboardOpen);
+      const dockRect = dock?.getBoundingClientRect();
+      const bottom = dockRect && dockRect.height > 0
+        ? Math.min(visibleBottom, dockRect.top) : visibleBottom;
+      const height = Math.max(0, Math.floor(bottom - root.getBoundingClientRect().top));
       const next = `${height}px`;
       if (root.style.getPropertyValue("--chat-viewport-height") !== next) {
         root.style.setProperty("--chat-viewport-height", next);
       }
-      root.classList.toggle("keyboard-open", keyboardOpen);
-      });
     };
-    updateHeight();
+    const updateHeight = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
+    };
+    measure();
     const timer = window.setTimeout(updateHeight, 350);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateHeight) : null;
+    document.querySelectorAll(".navbar, .category-bar, .rmDock, main > :not(.chat-root)").forEach(el => {
+      // El chat cambia su propia altura; no observar su contenedor.
+      if (el instanceof HTMLElement && !el.contains(root)) observer?.observe(el);
+    });
     window.addEventListener("resize", updateHeight);
-    window.visualViewport?.addEventListener("resize", updateHeight);
-    window.visualViewport?.addEventListener("scroll", updateHeight);
+    window.addEventListener("scroll", updateHeight, { passive: true });
+    viewport?.addEventListener("resize", updateHeight);
+    viewport?.addEventListener("scroll", updateHeight);
     document.addEventListener("focusin", updateHeight);
     document.addEventListener("focusout", updateHeight);
     return () => {
+      observer?.disconnect();
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
       window.removeEventListener("resize", updateHeight);
-      window.visualViewport?.removeEventListener("resize", updateHeight);
-      window.visualViewport?.removeEventListener("scroll", updateHeight);
+      window.removeEventListener("scroll", updateHeight);
+      viewport?.removeEventListener("resize", updateHeight);
+      viewport?.removeEventListener("scroll", updateHeight);
       document.removeEventListener("focusin", updateHeight);
       document.removeEventListener("focusout", updateHeight);
+      root.classList.remove("keyboard-open");
     };
-  }, []);
+  }, [userId, mobileView]);
 
   const activeConv = conversations.find((c) => c._id === activeId) ?? null;
   const effectiveConv =
@@ -526,7 +536,8 @@ function ChatPageInner() {
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
     // ── FIX 4: setTimeout 0 para esperar que el DOM se actualice ──
     setTimeout(() => {
-      msgsEndRef.current?.scrollIntoView({ behavior, block: "end" });
+      const area = msgsAreaRef.current;
+      area?.scrollTo({ top: area.scrollHeight, behavior });
     }, 0);
   }, []);
 
@@ -1264,7 +1275,7 @@ function ChatPageInner() {
         />
       )}
 
-      <div className="chat-root" ref={chatRootRef}>
+      <div className={`chat-root${mobileView === "chat" ? " mobile-thread" : ""}`} ref={chatRootRef}>
         {/* ══ SIDEBAR ══ */}
         <div className={`cs${mobileView === "chat" ? " hide" : ""}`}>
           <div className="cs-header">

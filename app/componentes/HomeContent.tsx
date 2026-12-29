@@ -1,5 +1,5 @@
 "use client";
-import {OfficialBadge,OfficialBusinessLink} from "./OfficialIdentity";
+import {OfficialBadge,OfficialBusinessLink,OfficialStoreSpotlight,isOfficialSearch} from "./OfficialIdentity";
 import MarketImage from "./MarketImage";
 import StoreAction, {StoreLink} from "./StoreAction";
 import { WantedBanner } from "../busquedas/Entry";
@@ -561,6 +561,7 @@ function NearbyBusinessesSection({ geoStatus, businesses, loading, error, radius
           {radiusNotice}
         </div>
       )}
+      <OfficialStoreSpotlight/>
       {results}
     </section>
   );
@@ -1234,6 +1235,7 @@ function HomePageBody() {
 
   if (searchParam) return <MainLayout>
     <HomeHero showRegister={!user} searchValue={searchParam}/>
+    {isOfficialSearch(searchParam)&&<div className="section" style={{paddingBottom:0}}><OfficialStoreSpotlight/></div>}
     <CatalogResults key={searchParam} query={searchParam} products={gridProducts} directory={directory}
       card={p=><ProductCard key={p._id} product={p} currentUserId={currentUserId}/>}
       loading={loading} error={searchError} retry={()=>setRetry(v=>v+1)}

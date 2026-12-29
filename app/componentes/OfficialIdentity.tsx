@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {ShieldCheck,Store} from "lucide-react";
+import {ShieldCheck,Store,MessageCircle} from "lucide-react";
 import {useAdminContact} from "../context/AdminContactContext";
 import css from "./OfficialIdentity.module.css";
 
@@ -24,4 +24,28 @@ export function OfficialCategory(){
 }
 export function OfficialAdminLabel(){
   return <span className={css.admin}><ShieldCheck size={18} aria-hidden="true"/> Administración de Rosario Market</span>;
+}
+
+/** Only render discoverability once the server confirms the unique official ID. */
+export function OfficialStoreSpotlight(){
+  const id=useAdminContact();
+  if(!id)return null;
+  return <aside className={css.spotlight} aria-label="Tienda oficial de Rosario Market">
+    <div className={css.spotInfo}><img src="/assets/navbarbolsa.png" alt="" width={54} height={54}/>
+      <div><OfficialCategory/><h3>{OFFICIAL_NAME}</h3><p>Contactá directamente con la administración.</p></div>
+    </div>
+    <div className={css.spotActions}>
+      <Link href={"/contactar/"+id} className={css.spotContact}><MessageCircle size={19} aria-hidden="true"/>Contactar</Link>
+      <Link href={"/negocio/"+id} className={css.spotStore}><Store size={19} aria-hidden="true"/>Ver tienda oficial</Link>
+    </div>
+  </aside>;
+}
+export function OfficialNavLink(){
+  const id=useAdminContact();
+  if(!id)return null;
+  return <Link href={"/negocio/"+id} className={"category-item "+css.navOfficial} aria-label="Tienda oficial de Rosario Market" title="Rosario Market - Oficial"><ShieldCheck size={25} aria-hidden="true"/><span>Oficial</span></Link>;
+}
+export function isOfficialSearch(query:string){
+  const normal=query.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  return normal==="oficial"||normal==="tienda oficial"||normal.includes("rosario market")||normal.includes("rosariomarket");
 }
