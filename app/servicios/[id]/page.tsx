@@ -106,7 +106,7 @@ export default function ServiceDetail() {
               </span>
               {p.verificationStatus === "verified" && (
                 <span>
-                  <ShieldCheck /> Perfil verificado por Rosario Market
+                  <ShieldCheck /> Experiencia verificada por Rosario Market
                 </span>
               )}
             </div>
@@ -114,7 +114,7 @@ export default function ServiceDetail() {
           <aside className="contact-box">
             <LicenseLabel profile={p}/>
             <p style={{padding:12,background:"#fff4dc",color:"#583904",borderRadius:10}}>
-              <strong>{p.verificationStatus === "verified" ? "Perfil verificado" : p.verificationStatus === "pending" ? "Perfil en revisión" : "Perfil sin verificar"}</strong>
+              <strong>{p.verificationStatus === "verified" ? "Experiencia verificada" : p.verificationStatus === "pending" ? "Experiencia en revisión" : "Experiencia sin verificar"}</strong>
               {p.serviceArea === "care" ? ". Antes de contratar, pedí referencias y consultá la matrícula en el registro profesional cuando corresponda. La insignia no acredita habilitación sanitaria." : ". Confirmá referencias y habilitaciones antes de contratar."}
             </p>
             <div className="contact-box-title">

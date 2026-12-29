@@ -1,5 +1,6 @@
 "use client";
 import { OFFICIAL_NAME, OFFICIAL_LOGO, OfficialBadge, OfficialCategory, OfficialAdminLabel, useOfficialBusiness } from "../componentes/OfficialIdentity";
+import {useCertifiedIdentity} from "../context/AdminContactContext";
 import officialCss from "../componentes/OfficialIdentity.module.css";
 import MarketImage from "../componentes/MarketImage";
 // app/negocio/[id]/page.tsx
@@ -373,6 +374,7 @@ export default function NegocioPage() {
   const [logoPreview, setLogoPreview]         = useState<string | null>(null);
   const [isOwner, setIsOwner]                 = useState(false);
   const verifiedOfficial = useOfficialBusiness(business._id);
+  const certified = useCertifiedIdentity("business",business._id);
   const official = verifiedOfficial || Boolean(isOwner && user?.adminCommerce && (!business._id || user.businessId===business._id));
   const [products, setProducts]               = useState<ProductWithBlock[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -875,7 +877,7 @@ export default function NegocioPage() {
                   )}
                 </div>
                 {!official&&<OfficialBadge businessId={business._id}/>}
-                {official?<OfficialAdminLabel/>:business.verified ? <span className="negocio-badge"><CheckCircle size={13} /> Verificado</span> : <span className="negocio-badge unverified">Comercio no verificado</span>}
+                {official?<OfficialAdminLabel/>:business.verified ? <span className="negocio-badge"><CheckCircle size={13} /> Verificado</span>  : !certified ? <span className="negocio-badge unverified">Comercio no verificado</span> : null}
                 {official?<OfficialCategory/>:<CategoryBadges categories={business.categories} categoryDefs={businessCategoryDefs} />}
                 <p className="negocio-description">{business.description || "Agrega una descripcion de tu negocio."}</p>
                 <div className="negocio-meta">

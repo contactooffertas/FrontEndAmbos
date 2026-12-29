@@ -579,7 +579,7 @@ export default function ServiciosPage() {
                       <BadgeCheck aria-label="Verificado" />
                     )}
                   </div>
-                  <small>{p.verificationStatus === "verified" ? "Perfil verificado" : p.verificationStatus === "pending" ? "En revisión" : "Sin verificar"}{p.serviceArea === "care" && " · Confirmá las credenciales"}</small>
+                  <small>{p.verificationStatus === "verified" ? "Experiencia verificada" : p.verificationStatus === "pending" ? "Experiencia en revisión" : "Experiencia sin verificar"}{p.serviceArea === "care" && " · Confirmá las credenciales"}</small>
                   <LicenseLabel profile={p}/>
                   <p className="provider-headline">
                     {p.headline || p.trades.join(" · ")}

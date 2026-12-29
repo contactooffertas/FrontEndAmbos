@@ -1,6 +1,7 @@
 "use client";
 import StoreAction,{StoreLink} from "../../componentes/StoreAction";
 import {OFFICIAL_NAME,OFFICIAL_LOGO,OfficialBadge,OfficialCategory,OfficialAdminLabel,useOfficialBusiness} from "../../componentes/OfficialIdentity";
+import {useCertifiedIdentity} from "../../context/AdminContactContext";
 import officialCss from "../../componentes/OfficialIdentity.module.css";
 import MarketImage from "../../componentes/MarketImage";
 import {ProductView} from "../../componentes/ProductInterest";
@@ -255,6 +256,7 @@ export default function NegocioPublicoPage() {
   const id            = useParams<{ id: string }>()?.id;
   const { user }      = useAuth();
   const official=useOfficialBusiness(id);
+  const certified=useCertifiedIdentity("business",id);
   const { addToCart } = useCart();
   const router        = useRouter();
   const isMobile      = useIsMobile();
@@ -743,9 +745,9 @@ export default function NegocioPublicoPage() {
               {!official&&<OfficialBadge businessId={id}/>}
               {official?<OfficialBadge businessId={id} full/>:business.verified ? (
                 <span className="nid-badge nid-badge--verified"><CheckCircle size={11} /> Verificado</span>
-              ) : (
-                <span className="nid-badge nid-badge--unverified">No verificado</span>
-              )}
+              ) : !certified ? (
+                <span className="nid-badge nid-badge--unverified">Comercio no verificado</span>
+              ) : null}
             </div>
             {official&&<OfficialCategory/>}
             {business.description && <p className="nid-desc">{business.description.replace(/^[“”«»"]+|[“”«»"]+$/g,"")}</p>}
