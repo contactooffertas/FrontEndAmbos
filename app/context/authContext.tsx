@@ -227,6 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     const token = getToken();
+    try { (window as any).RosarioMarketPush?.logout?.(); } catch {}
     localStorage.removeItem("marketplace_token");
     saveUser(null);
     lastChatPush.current=null;

@@ -84,6 +84,7 @@ export default function Navbar(){
     let cancelled=false;
     let previous=new Set<string>();
     let sequence=0;
+    let loadedOnce=false;
 
     const loadCenter=async()=>{
       if(document.hidden)return;
@@ -134,8 +135,13 @@ export default function Navbar(){
           return {id:"order-"+o._id+"-"+title,title,body:(seller?o.buyer?.name||"Comprador":o.businessName||"Negocio")+" · #"+String(o._id).slice(-8).toUpperCase(),url:seller?"/ordenes":"/panel?tab=purchases",kind:seller?"seller-order":"buyer-order"};
         }
         const events:Notice[]=[...bought.map(o=>orderNotice(o,false)),...sales.map(o=>orderNotice(o,true)),...chatNotices];
-        const fresh=events.find(n=>!previous.has(n.id));
-        if(fresh&&!document.hidden)setHighlight(fresh);
+        // Native FCM and an opted-in web browser already display chat notifications.
+        // Keep the inbox and its badge, but do not issue a second popup.
+        const native=!!(window as any).RosarioMarketPush;
+        const webPush=typeof Notification!=="undefined"&&Notification.permission==="granted";
+        const fresh=events.find(n=>!previous.has(n.id)&&(n.kind!=="chat"||(!native&&!webPush)));
+        if(loadedOnce&&fresh&&!document.hidden)setHighlight(fresh);
+        loadedOnce=true;
         previous=new Set(events.map(n=>n.id));
         setNotices([...events,...annNotices]);
       }catch{}

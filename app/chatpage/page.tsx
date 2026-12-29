@@ -1679,7 +1679,8 @@ function ChatPageInner() {
                       const dateLabel = dateSep(msg.createdAt);
                       const showDate  = dateLabel !== lastDateLabel;
                       lastDateLabel   = dateLabel;
-                      const allRead   = msg.readBy.length >= 2;
+                      const allRead   = msg.readBy.some(id => id !== userId);
+                      const delivered = allRead || (msg.deliveredBy || []).some(id => id !== userId);
                       const imgOnly   = !!msg.image && !msg.text;
                       const canReport =
                         !mine &&
@@ -1769,9 +1770,9 @@ function ChatPageInner() {
                                   {msg.editedAt && <span className="edited-label">editado</span>}
                                   <span>{timeFull(msg.createdAt)}</span>
                                   {mine && (
-                                    allRead
-                                      ? <CheckCheck size={12} style={{ color: "#60a5fa" }} />
-                                      : <Check size={12} />
+                                    delivered
+                                      ? <CheckCheck size={12} aria-label={allRead ? "Leído" : "Entregado"} style={allRead ? { color: "#60a5fa" } : undefined} />
+                                      : <Check size={12} aria-label="Enviado" />
                                   )}
                                 </div>
                               </div>
