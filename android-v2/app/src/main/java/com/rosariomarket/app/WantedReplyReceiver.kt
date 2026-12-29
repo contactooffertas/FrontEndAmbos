@@ -21,7 +21,7 @@ class WantedReplyReceiver : BroadcastReceiver() {
         val answer = RemoteInput.getResultsFromIntent(intent)?.getCharSequence("answer")?.toString()?.trim().orEmpty()
         val id = intent.getIntExtra("id", 0)
         val job = OneTimeWorkRequestBuilder<NotificationReplyWorker>()
-            .setInputData(workDataOf("id" to id, "answer" to answer.take(601),
+            .setInputData(workDataOf("id" to id, "receipt" to intent.getStringExtra("receipt").orEmpty(), "answer" to answer.take(601),
                 "wanted" to intent.getStringExtra("wanted").orEmpty(),
                 "conversation" to intent.getStringExtra("conversation").orEmpty(),
                 "seller" to intent.getStringExtra("seller").orEmpty(),
@@ -38,6 +38,7 @@ class WantedReplyReceiver : BroadcastReceiver() {
 class NotificationReplyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         val ctx = applicationContext
+        val receipt = inputData.getString("receipt").orEmpty()
         val number = inputData.getInt("id", 0)
         val wanted = inputData.getString("wanted").orEmpty()
         val conversation = inputData.getString("conversation").orEmpty()
@@ -48,7 +49,7 @@ class NotificationReplyWorker(ctx: Context, params: WorkerParameters) : Worker(c
         val target = if (chat) "/chatpage?conversationId=$conversation" else "/busquedas?id=$wanted"
         val manager = ctx.getSystemService(NotificationManager::class.java)
         fun fail(reason: String): Result {
-            manager.cancel(number)
+            if (receipt.isEmpty()) manager.cancel(number) else manager.cancel(receipt,0)
             NotificationHelper.show(ctx, "Revisá la respuesta", reason, target, "", "", 1, "error", "error-$number", "")
             return Result.failure()
         }
@@ -71,7 +72,7 @@ class NotificationReplyWorker(ctx: Context, params: WorkerParameters) : Worker(c
                 .newCall(request).execute().use { it.code }
         } catch (_: java.io.IOException) { 0 }
         if (code in 200..299) {
-            manager.cancel(number)
+            if (receipt.isEmpty()) manager.cancel(number) else manager.cancel(receipt,0)
             return Result.success()
         }
         if ((code == 0 || code >= 500 || code == 429 || code == 408) && runAttemptCount < 3) return Result.retry()

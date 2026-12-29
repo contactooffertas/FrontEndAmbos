@@ -27,6 +27,9 @@ class RosarioMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
         val data = message.data
+        val receipt = data["receipt"].orEmpty()
+        val prefs = getSharedPreferences("rm_push", MODE_PRIVATE)
+        if (receipt.isNotEmpty() && getSharedPreferences("rm_receipts", MODE_PRIVATE).contains(receipt)) return
         val title = data["title"] ?: message.notification?.title ?: "Rosario Market"
         val body = data["body"] ?: message.notification?.body ?: "Tenés una notificación nueva"
         val url = data["url"] ?: "/"
@@ -54,6 +57,23 @@ class RosarioMessagingService : FirebaseMessagingService() {
             imageUrl = image,
             reply = data,
         )
+        if (receipt.isNotEmpty()) {
+            val cache = getSharedPreferences("rm_receipts", MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            val edit = cache.edit().putLong(receipt, now)
+            cache.all.forEach { (key, value) -> if (value is Long && now-value > 86400000L) edit.remove(key) }
+            edit.apply()
+            if (data["backup"] != "1") runCatching {
+                val token = prefs.getString("fcm_token", "").orEmpty()
+                val auth = prefs.getString("auth","").orEmpty()
+                val json = JSONObject().put("token",token).put("receipt",receipt)
+                val request = Request.Builder()
+                    .url("https://new-backend-lovat.vercel.app/api/push/fcm/receipt")
+                    .header("Authorization","Bearer $auth")
+                    .post(json.toString().toRequestBody("application/json".toMediaType())).build()
+                OkHttpClient.Builder().callTimeout(4,TimeUnit.SECONDS).build().newCall(request).execute().close()
+            }
+        }
     }
 }
 
@@ -78,11 +98,11 @@ object FcmRegistration {
         if (auth.isBlank() || token.isBlank()) return true
         val sameToken = prefs.getString("registered_fcm_token", "") == token
         val sameAuth = prefs.getString("registered_auth", "") == auth
-        val lastSuccess = prefs.getLong("registered_reply405_at", 0L)
+        val lastSuccess = prefs.getLong("registered_reply406_at", 0L)
         if (sameToken && sameAuth && System.currentTimeMillis() - lastSuccess < RETRY_WINDOW_MS) return true
 
         return runCatching {
-            val json = JSONObject().put("token", token).put("platform", "android").put("inlineReply", true).toString()
+            val json = JSONObject().put("token", token).put("platform", "android").put("inlineReply", true).put("pushReceipt", true).toString()
             val request = Request.Builder()
                 .url("https://new-backend-lovat.vercel.app/api/push/fcm/register")
                 .header("Authorization", "Bearer $auth")
@@ -94,7 +114,7 @@ object FcmRegistration {
                         prefs.edit()
                             .putString("registered_fcm_token", token)
                             .putString("registered_auth", auth)
-                            .putLong("registered_reply405_at", System.currentTimeMillis())
+                            .putLong("registered_reply406_at", System.currentTimeMillis())
                             .apply()
                     }
                     response.isSuccessful || response.code == 401

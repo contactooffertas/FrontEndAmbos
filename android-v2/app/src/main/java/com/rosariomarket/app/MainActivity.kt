@@ -261,6 +261,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         NotificationHelper.createChannel(this)
+        PlayUpdateWorker.schedule(this)
         NotificationHelper.opened(this, intent)
 
         webView = WebView(this)
@@ -608,7 +609,16 @@ class MainActivity : AppCompatActivity() {
 
 
 
+    private val updateCheck = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            if (hasWindowFocus()) checkPlayUpdate()
+            webView.postDelayed(this, 900000L)
+        }
+    }
+
     override fun onPause() {
+        if (::webView.isInitialized) webView.removeCallbacks(updateCheck)
         if (::webView.isInitialized) {
             webView.onPause()
         }
@@ -667,6 +677,7 @@ class MainActivity : AppCompatActivity() {
                     return@addOnCompleteListener
                 }
                 if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE || !hasWindowFocus()) return@addOnCompleteListener
+                webView.evaluateJavascript("window.dispatchEvent(new Event('rm-play-update'))",null)
                 val prefs = getSharedPreferences("rm_updates", MODE_PRIVATE)
                 val time = System.currentTimeMillis()
                 if (prefs.getInt("version", -1) == info.availableVersionCode() &&
@@ -698,9 +709,8 @@ class MainActivity : AppCompatActivity() {
         }
         if (::webView.isInitialized) {
             webView.onResume()
-            webView.postDelayed({
-                if (!isFinishing && !isDestroyed && hasWindowFocus()) checkPlayUpdate()
-            }, 1800L)
+            webView.removeCallbacks(updateCheck)
+            webView.postDelayed(updateCheck,1800L)
         }
         if (allRequiredPermissionsGranted()) {
             GeofenceManager.scheduleRefresh(this)

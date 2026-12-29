@@ -62,6 +62,7 @@ object NotificationHelper {
         createChannel(context)
         val target = normalizeTargetUrl(url, conversationId)
         val stableKey = messageId.ifBlank { tag.ifBlank { "$type-$target-" + System.currentTimeMillis() } }
+        val receipt = reply["receipt"].orEmpty()
         val notificationId = (stableKey + java.util.UUID.randomUUID()).hashCode()
         val open = Intent(context, MainActivity::class.java)
             .putExtra("url", target)
@@ -89,6 +90,7 @@ object NotificationHelper {
             val action = Intent(context, WantedReplyReceiver::class.java)
                 .setAction("com.rosariomarket.app.REPLY.$notificationId")
                 .putExtra("id", notificationId)
+                .putExtra("receipt", receipt)
                 .putExtra("conversation", conversationId)
                 .putExtra("wanted", reply["wantedId"].orEmpty())
                 .putExtra("seller", reply["seller"].orEmpty())
@@ -108,7 +110,8 @@ object NotificationHelper {
         }
 
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.notify(notificationId, builder.build())
+        if (receipt.isBlank()) manager.notify(notificationId, builder.build())
+        else manager.notify(receipt, 0, builder.setOnlyAlertOnce(true).build())
 
     }
 
