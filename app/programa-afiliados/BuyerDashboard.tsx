@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 // app/programa-afiliados/BuyerDashboard.tsx
 
 import StoreAction from "../componentes/StoreAction";
@@ -475,7 +476,7 @@ function BusinessLogo({
   if (logo) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <MarketImage
         src={logo}
         alt={name}
         className={className}
@@ -1285,7 +1286,7 @@ export default function BuyerDashboard({ buyerName }: BuyerDashboardProps): JSX.
                   <div className="affbuyer-offer-info">
                     {offer.product.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={offer.product.image} alt={offer.product.name} className="affbuyer-offer-thumb" />
+                      <MarketImage src={offer.product.image} alt={offer.product.name} className="affbuyer-offer-thumb" />
                     ) : (
                       <div className="affbuyer-offer-thumb affbuyer-offer-thumb-empty" />
                     )}

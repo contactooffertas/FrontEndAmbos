@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 
 import { useEffect, useState, useCallback } from "react";
 import DiscountSuggestion from "./DiscountSuggestion";
@@ -394,7 +395,7 @@ export default function MisProductosPage() {
                     {products.map((p) => (
                       <tr key={p._id}>
                         <td>
-                          <img
+                          <MarketImage
                             src={getProductImage(p) || "/assets/navbarbolsa.png"}
                             alt={p.name}
                             className="mp-table-img"
@@ -433,7 +434,7 @@ export default function MisProductosPage() {
               <div className="mp-mobile-list">
                 {products.map((p) => (
                   <div key={p._id} className="mp-card-item" data-paused={!!p.paused}>
-                    <img
+                    <MarketImage
                        src={getProductImage(p) || "/assets/navbarbolsa.png"}
                        alt={p.name}
                        className="mp-card-img"

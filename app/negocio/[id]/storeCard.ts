@@ -1,3 +1,5 @@
+import { imageContentRect } from "../../lib/imageFraming";
+
 export async function storeCard(name:string,logo?:string){
   const picture=async(src:string)=>{
     const img=new Image();
@@ -16,9 +18,10 @@ export async function storeCard(name:string,logo?:string){
   ctx.fillStyle="#fff";ctx.fillRect(0,0,960,800);
   ctx.fillStyle="#152e46";ctx.fillRect(0,0,960,16);
   ctx.fillStyle="#fa7317";ctx.fillRect(0,0,280,16);
-  const scale=446/Math.max(img.naturalWidth,img.naturalHeight);
-  const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
-  ctx.drawImage(img,(960-w)/2,270-h/2,w,h);
+  const rect=imageContentRect(img)||{x:0,y:0,width:img.naturalWidth,height:img.naturalHeight};
+  const scale=446/Math.max(rect.width,rect.height);
+  const w=rect.width*scale,h=rect.height*scale;
+  ctx.drawImage(img,rect.x,rect.y,rect.width,rect.height,(960-w)/2,270-h/2,w,h);
   ctx.textAlign="center";ctx.fillStyle="#152e46";
   ctx.font="bold 56px sans-serif";ctx.fillText(name,480,587,880);
   ctx.fillStyle="#152e46";ctx.fillRect(0,642,960,158);

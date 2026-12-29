@@ -74,7 +74,7 @@
 
 .grid .card{padding:0;gap:0;overflow:hidden;border-radius:21px;box-shadow:0 6px 22px #122b4610}
 .grid .info{grid-template-columns:33% minmax(0,1fr);gap:14px;align-items:stretch}
-.grid .card .logo{height:100%;min-height:135px;aspect-ratio:auto;border:0;border-radius:0;object-fit:contain;background:#f4f7fa}
+.grid .card .logo{display:block;width:calc(100% - 10px);height:auto;min-height:0;aspect-ratio:1;align-self:center;margin:10px 0 10px 10px;border:0;border-radius:14px;object-fit:contain;background:#f4f7fa}
 .grid .copy{padding:14px 12px 12px 0}
 .grid .card .name{font-size:clamp(21px,6cqi,28px);font-weight:850}
 .grid .actions{display:flex;flex-wrap:wrap;padding:10px;gap:8px;background:#fffcfa;border-top:1px solid #f5e8dd;margin-top:auto}
@@ -85,7 +85,6 @@
 .grid .card .actions{background:transparent;border:0;padding:10px 12px 8px}
 .grid .card .actions a{background:white;color:#122e49;border:1px solid #ffc799}
 .grid .card .actions a.route{background:#ff7919;color:#102941;border-color:#ff7919;font-weight:800}
-.grid .card .logo{border-radius:0 0 18px 0}
 
 .grid .card .actions a.route{background:#ff7814;color:#112538;border-color:#ff7410;box-shadow:0 4px 12px #ff72172e}
 .grid .card .actions a{font-weight:800;min-height:46px}

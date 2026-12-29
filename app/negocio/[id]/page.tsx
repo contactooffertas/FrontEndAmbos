@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../../componentes/MarketImage";
 import {storeCard} from "./storeCard";
 import {ProductView} from "../../componentes/ProductInterest";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -659,7 +660,7 @@ export default function NegocioPublicoPage() {
               <X size={18} />
             </button>
             <div className="nid-spotlight-img-wrap">
-              <img
+              <MarketImage
                 src={getProductImage(spotlightProduct) || `https://ui-avatars.com/api/?name=${encodeURIComponent(spotlightProduct.name)}&size=400&background=f97316&color=fff`}
                 alt={spotlightProduct.name}
                 className="nid-spotlight-img"
@@ -732,7 +733,7 @@ export default function NegocioPublicoPage() {
       <div className="nid-hero rm-storefront">
         <div className="nid-hero-inner">
           <div className="nid-logo-wrap">
-            <img
+            <MarketImage
               src={business.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(business.name)}&size=400&background=f97316&color=fff`}
               alt={business.name}
               className="nid-logo"
@@ -874,7 +875,7 @@ export default function NegocioPublicoPage() {
                 >
                   {!isOwner && !spotlightVisible && <ProductView business={id} product={p._id}/>}
                   <div className="nid-product-img-wrap">
-                    <img
+                    <MarketImage
                       src={getProductImage(p) || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&size=400&background=f97316&color=fff`}
                       alt={p.name}
                       className="nid-product-img"

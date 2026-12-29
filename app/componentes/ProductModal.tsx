@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "./MarketImage";
 // app/componentes/ProductModal.tsx
 
 import { useEffect, useRef, useState } from "react";
@@ -170,7 +171,7 @@ export default function ProductModal({
             onClick={() => fileInputRef.current?.click()}
           >
             {imagePreview ? (
-              <img
+              <MarketImage framing="contain"
                 src={imagePreview}
                 alt="preview"
                 className="mp-image-preview"

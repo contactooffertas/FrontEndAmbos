@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 import StoreAction from "../componentes/StoreAction";
 import {VideoManager} from "../videos/Manager";
 import OrderTicket from "../componentes/OrderTicket";
@@ -836,7 +837,7 @@ function PanelContent() {
                     const originalPrice = item.originalPrice || (item.discount? item.price : 0);
                     return (
                       <div key={item._id} className="cart-item">
-                        <img
+                        <MarketImage
                           src={
                             item.image ||
                             `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name)}&size=80&background=f97316&color=fff`
@@ -1183,7 +1184,7 @@ function PanelContent() {
               <div className="panel-favorites-grid">
                 {favoriteBusinesses.map(business => (
                   <article key={business._id} className="panel-favorite-card">
-                    <img src={business.logo || "/assets/navbarbolsa.png"} alt="" loading="lazy"
+                    <MarketImage src={business.logo || "/assets/navbarbolsa.png"} alt="" loading="lazy"
                       onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = "/assets/navbarbolsa.png"; }} />
                     <div className="panel-favorite-info">
                       <strong>{business.name}</strong>

@@ -21,5 +21,8 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Probar encuadre automático de imágenes
+        run: node --experimental-strip-types --test tests/imageFraming.test.mjs
+
       - name: Build
         run: npm run build

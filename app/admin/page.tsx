@@ -1,4 +1,5 @@
 'use client';
+import MarketImage from "../componentes/MarketImage";
 import { LicenseAdmin } from "../servicios/License";
 
 import { useEffect, useState, useCallback } from 'react';
@@ -914,7 +915,7 @@ export default function AdminPage() {
                       <tbody>
                         {businesses.map(b => (
                           <tr key={b._id} className={b.blocked ? 'adm-row-blocked' : ''}>
-                            <td><div className="adm-biz-cell"><img src={b.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.name)}&size=36&background=f97316&color=fff`} alt="" className="adm-biz-logo" /><div><div className="adm-biz-name">{b.name}</div>{b.verified && <span className="adm-verified-chip"><CheckCircle size={10} /> Verificado</span>}</div></div></td>
+                            <td><div className="adm-biz-cell"><MarketImage src={b.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.name)}&size=36&background=f97316&color=fff`} alt="" className="adm-biz-logo" /><div><div className="adm-biz-name">{b.name}</div>{b.verified && <span className="adm-verified-chip"><CheckCircle size={10} /> Verificado</span>}</div></div></td>
                             <td><div className="adm-muted">{b.owner?.name}</div><div className="adm-muted" style={{fontSize:'0.75rem'}}>{b.owner?.email}</div></td>
                             <td className="adm-muted">{b.city || '—'}</td>
                             <td>{b.blocked ? <span className="adm-status blocked"><Ban size={12} /> Bloqueado</span> : <span className="adm-status active"><CheckCircle size={12} /> Activo</span>}</td>
@@ -945,7 +946,7 @@ export default function AdminPage() {
                     {businesses.map(b => (
                       <div key={b._id} style={{ padding: '1rem', borderBottom: '1px solid var(--adm-border)', opacity: b.blocked ? 0.7 : 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                          <img
+                          <MarketImage
                             src={b.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.name)}&size=44&background=f97316&color=fff`}
                             alt={b.name}
                             style={{ width: 44, height: 44, borderRadius: 9, objectFit: 'cover', border: '1px solid var(--adm-border2)', flexShrink: 0 }}
@@ -1037,7 +1038,7 @@ export default function AdminPage() {
                       gap: '1rem',
                       flexWrap: 'wrap',
                     }}>
-                      <img src={b.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.name)}&size=52&background=f97316&color=fff`} alt={b.name} style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--adm-border2)', flexShrink: 0 }} />
+                      <MarketImage src={b.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.name)}&size=52&background=f97316&color=fff`} alt={b.name} style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--adm-border2)', flexShrink: 0 }} />
                       <div style={{ flex: 1, minWidth: 180 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.2rem' }}>
                           <span style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--adm-text)' }}>{b.name}</span>
@@ -1116,7 +1117,7 @@ export default function AdminPage() {
                   return (
                     <div key={b._id} style={{ background: 'var(--adm-surface)', border: '1px solid rgba(239,68,68,0.3)', borderLeft: '3px solid #ef4444', borderRadius: 14, overflow: 'hidden' }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', padding: '1rem 1.25rem' }}>
-                        <img src={b.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.name)}&size=60&background=f97316&color=fff`} alt={b.name} style={{ width: 60, height: 60, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--adm-border2)', flexShrink: 0 }} />
+                        <MarketImage src={b.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(b.name)}&size=60&background=f97316&color=fff`} alt={b.name} style={{ width: 60, height: 60, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--adm-border2)', flexShrink: 0 }} />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
                             <span style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--adm-text)' }}>{b.name}</span>
@@ -1281,7 +1282,7 @@ export default function AdminPage() {
                 {featuredBiz.map(f => (
                   <div key={f._id} className="adm-featured-card" style={!f.paid ? { borderColor: 'rgba(245,158,11,0.4)', opacity: 0.85 } : undefined}>
                     <div className="adm-featured-card-top">
-                      <img src={f.business.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(f.business.name)}&size=56&background=f97316&color=fff`} alt={f.business.name} className="adm-featured-logo" />
+                      <MarketImage src={f.business.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(f.business.name)}&size=56&background=f97316&color=fff`} alt={f.business.name} className="adm-featured-logo" />
                       <div className="adm-featured-info">
                         <div className="adm-featured-name">{f.business.name}</div>
                         {f.paid ? <span style={{display:'inline-flex',alignItems:'center',gap:3,background:'rgba(34,197,94,0.12)',color:'#4ade80',border:'1px solid rgba(34,197,94,0.25)',borderRadius:20,padding:'0.12rem 0.5rem',fontSize:'0.68rem',fontWeight:700,marginTop:4}}><CheckCircle size={9} /> Pagado</span>
@@ -1316,7 +1317,7 @@ export default function AdminPage() {
                 {featuredProds.map(p => (
                   <div key={p._id} className="adm-featured-card" style={!p.featuredPaid ? { borderColor: 'rgba(245,158,11,0.4)', opacity: 0.85 } : undefined}>
                     <div className="adm-featured-card-top">
-                      <img src={p.image || `https://via.placeholder.com/56x56?text=${encodeURIComponent(p.name[0])}`} alt={p.name} style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--adm-border2)', flexShrink: 0 }} />
+                      <MarketImage src={p.image || `https://via.placeholder.com/56x56?text=${encodeURIComponent(p.name[0])}`} alt={p.name} style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--adm-border2)', flexShrink: 0 }} />
                       <div className="adm-featured-info">
                         <div className="adm-featured-name">{p.name}</div>
                         <div className="adm-muted" style={{fontSize:'0.78rem'}}>{p.businessId?.name}{p.businessId?.city ? ` - ${p.businessId.city}` : ''}</div>
@@ -1355,7 +1356,7 @@ export default function AdminPage() {
                   return (
                     <div key={p._id} style={{ background: 'var(--adm-surface)', border: '1px solid var(--adm-border)', borderRadius: 14, overflow: 'hidden', borderLeft: '3px solid #f59e0b' }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', padding: '1rem 1.25rem' }}>
-                        {p.image && <img src={p.image} alt={p.name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--adm-border2)', flexShrink: 0 }} />}
+                        {p.image && <MarketImage src={p.image} alt={p.name} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--adm-border2)', flexShrink: 0 }} />}
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
                             <span style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--adm-text)' }}>{p.name}</span>
@@ -1627,7 +1628,7 @@ export default function AdminPage() {
                         <div style={{width:18,height:18,borderRadius:5,flexShrink:0,border:`2px solid ${isSelected?'#f97316':'var(--adm-border2)'}`,background:isSelected?'#f97316':'transparent',display:'flex',alignItems:'center',justifyContent:'center',opacity:isActive?0.4:1}}>
                           {isSelected && <CheckCircle size={12} color="#fff" strokeWidth={3} />}
                         </div>
-                        <img src={p.image || `https://via.placeholder.com/36?text=${p.name[0]}`} alt="" style={{width:36,height:36,objectFit:'cover',borderRadius:7,border:'1px solid var(--adm-border2)',flexShrink:0}} />
+                        <MarketImage src={p.image || `https://via.placeholder.com/36?text=${p.name[0]}`} alt="" style={{width:36,height:36,objectFit:'cover',borderRadius:7,border:'1px solid var(--adm-border2)',flexShrink:0}} />
                         <div style={{flex:1,minWidth:0}}>
                           <div style={{fontWeight:700,fontSize:'0.85rem',color:'var(--adm-text)',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.name}</div>
                           <div style={{fontSize:'0.73rem',color:'var(--adm-muted2)'}}>${p.price?.toLocaleString()} - {p.category}</div>
@@ -1693,7 +1694,7 @@ export default function AdminPage() {
                     <div style={{maxHeight:260,overflowY:'auto',border:'1px solid var(--adm-border2)',borderRadius:10}}>
                       {prodResults.map(p => (
                         <button key={p._id} onClick={() => setSelectedProd(p)} style={{display:'flex',alignItems:'center',gap:'0.65rem',padding:'0.7rem 1rem',width:'100%',background:'transparent',border:'none',borderBottom:'1px solid var(--adm-border)',cursor:'pointer',textAlign:'left'}}>
-                          <img src={p.image||`https://via.placeholder.com/40?text=${p.name[0]}`} alt="" style={{width:40,height:40,objectFit:'cover',borderRadius:8,border:'1px solid var(--adm-border2)',flexShrink:0}} />
+                          <MarketImage src={p.image||`https://via.placeholder.com/40?text=${p.name[0]}`} alt="" style={{width:40,height:40,objectFit:'cover',borderRadius:8,border:'1px solid var(--adm-border2)',flexShrink:0}} />
                           <div style={{flex:1,minWidth:0}}><div style={{fontWeight:700,fontSize:'0.88rem',color:'var(--adm-text)'}}>{p.name}</div><div style={{fontSize:'0.75rem',color:'var(--adm-muted2)'}}>{p.businessId?.name} - ${p.price?.toLocaleString()}</div></div>
                         </button>
                       ))}
@@ -1703,7 +1704,7 @@ export default function AdminPage() {
               ) : (
                 <>
                   <div style={{display:'flex',alignItems:'center',gap:'0.75rem',padding:'0.75rem',background:'var(--adm-surface2)',borderRadius:10,border:'1px solid var(--adm-border2)',marginBottom:'0.75rem'}}>
-                    <img src={selectedProd.image||`https://via.placeholder.com/48?text=${selectedProd.name[0]}`} alt="" style={{width:48,height:48,objectFit:'cover',borderRadius:8,border:'1px solid var(--adm-border2)',flexShrink:0}} />
+                    <MarketImage src={selectedProd.image||`https://via.placeholder.com/48?text=${selectedProd.name[0]}`} alt="" style={{width:48,height:48,objectFit:'cover',borderRadius:8,border:'1px solid var(--adm-border2)',flexShrink:0}} />
                     <div style={{flex:1,minWidth:0}}><div style={{fontWeight:700,color:'var(--adm-text)',fontSize:'0.9rem'}}>{selectedProd.name}</div><div style={{fontSize:'0.78rem',color:'var(--adm-muted2)'}}>{selectedProd.businessId?.name} - ${selectedProd.price?.toLocaleString()}</div></div>
                     <button onClick={()=>setSelectedProd(null)} style={{background:'transparent',border:'none',color:'var(--adm-muted2)',cursor:'pointer',padding:4}}><X size={15} /></button>
                   </div>

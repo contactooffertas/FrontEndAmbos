@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 // app/negocio/[id]/page.tsx
 
 import { useAuth } from "../context/authContext";
@@ -319,7 +320,7 @@ function ReviewSubmitModal({
         </div>
         <div style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 10, padding: "0.75rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {product.image && <img src={product.image} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", flexShrink: 0, border: "1px solid rgba(239,68,68,0.3)" }} />}
+            {product.image && <MarketImage src={product.image} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", flexShrink: 0, border: "1px solid rgba(239,68,68,0.3)" }} />}
             <div>
               <p style={{ margin: 0, fontWeight: 700, color: "#fca5a5", fontSize: "0.88rem" }}>{product.name}</p>
               <p style={{ margin: 0, fontSize: "0.73rem", color: "rgba(252,165,165,0.6)" }}>Motivo: {product.blockedReason || "Sin especificar"}</p>
@@ -824,7 +825,7 @@ export default function NegocioPage() {
       <div className="negocio-hero" style={isBusinessBlocked ? { opacity: 0.75, filter: "grayscale(25%)" } : undefined}>
         <div className="negocio-wrapper">
           <div className="negocio-avatar-container">
-            <img src={currentLogo} alt={business.name} className="negocio-avatar" />
+            <MarketImage src={currentLogo} alt={business.name} className="negocio-avatar" />
             {editing && isOwner && !isBusinessBlocked && (
               <label className="avatar-upload" title="Cambiar foto">
                 <Camera size={15} />
@@ -957,7 +958,7 @@ export default function NegocioPage() {
                   style={isBlocked ? { opacity: 0.8, border: isPermanent ? "1.5px solid rgba(127,29,29,0.6)" : "1.5px solid rgba(239,68,68,0.4)", boxShadow: "0 0 0 1px rgba(239,68,68,0.1)" } : undefined}>
 
                   <div className="negocio-product-img-wrap" style={{ position: "relative" }}>
-                    <img src={p.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&size=400&background=f97316&color=fff`} alt={p.name} className="negocio-product-img" style={isBlocked ? { filter: "grayscale(65%) brightness(0.55)" } : undefined} />
+                    <MarketImage src={p.image || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name)}&size=400&background=f97316&color=fff`} alt={p.name} className="negocio-product-img" style={isBlocked ? { filter: "grayscale(65%) brightness(0.55)" } : undefined} />
                     <span className="negocio-product-category">{getCategoryLabel(p.category)}</span>
                     {p.discount && p.discount > 0 && !isBlocked && <span className="ng-ribbon">-{p.discount}%</span>}
                     {isBlocked && isOwner && <BlockedProductBanner reason={blockedReason} blockType={blockType} />}

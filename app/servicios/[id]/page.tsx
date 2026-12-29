@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../../componentes/MarketImage";
 import StoreAction from "../../componentes/StoreAction";
 import { publicRead } from "../publicRead";
 import { LicenseLabel } from "../License";
@@ -73,7 +74,7 @@ export default function ServiceDetail() {
       <div className="service-detail">
         <section className="profile-panel">
           <div className="profile-photo-wrap">
-            <img
+            <MarketImage
               className="profile-avatar"
               src={p.avatar || p.owner?.avatar || "/assets/offerton.jpg"}
               alt={p.displayName}
@@ -169,7 +170,7 @@ export default function ServiceDetail() {
             <div className="nearby-business-list">
               {data.recommendedBusinesses.map((b: any) => (
                 <Link href={`/negocio/${b._id}`} key={b._id} className="nearby-business-row">
-                  <img src={b.logo || "/assets/navbarbolsa.png"} alt="" />
+                  <MarketImage src={b.logo || "/assets/navbarbolsa.png"} alt="" />
                   <div className="nearby-business-copy">
                     <b>{b.name}</b>
                     <span>{b.categories?.join(" · ") || "Negocio relacionado"}</span>

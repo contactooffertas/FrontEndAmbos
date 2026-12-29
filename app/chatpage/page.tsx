@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 import { useEffect, useRef, useState, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import MainLayout from "../componentes/MainLayout";
@@ -1325,7 +1326,7 @@ function ChatPageInner() {
                         background: "linear-gradient(180deg,#f97316,#ea580c)",
                       }} />
                     )}
-                    <img
+                    <MarketImage
                       src={avatarUrl(conv.other)}
                       alt={conv.other?.name || "Usuario"}
                       className="ci-avatar"
@@ -1387,7 +1388,7 @@ function ChatPageInner() {
                 </button>
 
                 <div style={{ position: "relative", flexShrink: 0 }}>
-                  <img
+                  <MarketImage
                     src={avatarUrl(effectiveConv!.other)}
                     alt={effectiveConv!.other?.name}
                     style={{
@@ -1550,7 +1551,7 @@ function ChatPageInner() {
                           )}
                           <div className={`brow ${mine ? "mine" : "theirs"}`}>
                             {!mine && (
-                              <img
+                              <MarketImage
                                 src={avatarUrl(effectiveConv?.other)}
                                 alt=""
                                 className="b-avatar"
@@ -1643,7 +1644,7 @@ function ChatPageInner() {
 
                 {typing && (
                   <div className="brow theirs" style={{ alignItems: "flex-end", gap: 8 }}>
-                    <img
+                    <MarketImage
                       src={avatarUrl(effectiveConv?.other)}
                       alt=""
                       className="b-avatar"

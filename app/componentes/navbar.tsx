@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "./MarketImage";
 import { WantedLink, useWantedCount } from "../busquedas/Entry";
 
 import { useEffect, useRef, useState } from "react";
@@ -180,7 +181,7 @@ export default function Navbar(){
         </div>}
         {user&&<Link href="/panel?tab=cart" className="cart-button" aria-label="Carrito"><ShoppingCart size={23}/>{cartCount>0&&<span className="cart-badge">{cartCount}</span>}</Link>}
         {user?<div className="user-menu" ref={dropdownRef}>
-          <button className="user-button" aria-label="Menú de cuenta" aria-expanded={dropdownOpen} onClick={()=>setDropdownOpen(v=>!v)}>{user.avatar?<img src={user.avatar} alt=""/>:<User size={18}/>}<span>{user.name||"Mi cuenta"}</span><ChevronDown size={15}/></button>
+          <button className="user-button" aria-label="Menú de cuenta" aria-expanded={dropdownOpen} onClick={()=>setDropdownOpen(v=>!v)}>{user.avatar?<MarketImage src={user.avatar} alt=""/>:<User size={18}/>}<span>{user.name||"Mi cuenta"}</span><ChevronDown size={15}/></button>
           {dropdownOpen&&<div className="user-dropdown rmAccount" onKeyDown={e=>{if(e.key==="Escape"){setDropdownOpen(false);dropdownRef.current?.querySelector("button")?.focus()}}}>
             <div className="rmAccountHead"><strong>{user.name||"Mi cuenta"}</strong><button type="button" aria-label="Cerrar menú" onClick={()=>setDropdownOpen(false)}><X size={21}/></button></div>
             <div className="rmAccountLinks" onClick={e=>{if((e.target as Element).closest("a"))setDropdownOpen(false)}}>

@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 import {useVideoView} from "./useVideoView";
 import StoreAction from "../componentes/StoreAction";
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
@@ -90,7 +91,7 @@ function Player({c,active,warm,muted,silence,toggle,act}:{c:Clip;warm:boolean;si
       <button onClick={()=>act("hide")}><EyeOff/>Ocultar</button></>}
     </div>
     <div className={css.caption}>
-      <Link href={"/negocio/"+c.shop.id}>{c.shop.logo?<img src={c.shop.logo} alt=""/>:<Store/>}{c.shop.name}</Link>
+      <Link href={"/negocio/"+c.shop.id}>{c.shop.logo?<MarketImage src={c.shop.logo} alt=""/>:<Store/>}{c.shop.name}</Link>
       <p>{c.title}</p>
       <Link href={"/negocio/"+c.shop.id} className={css.visit}><StoreAction/></Link>
     </div>

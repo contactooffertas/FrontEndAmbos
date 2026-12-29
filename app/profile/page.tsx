@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 
 import StoreAction from "../componentes/StoreAction";
 import ReturnInvite from "../componentes/ReturnInvite";
@@ -817,7 +818,7 @@ export default function ProfilePage() {
               aria-label="Cambiar foto de perfil"
               title="Cambiar foto de perfil"
             >
-              <img src={currentAvatar} alt={user.name} className="profile-avatar"/>
+              <MarketImage src={currentAvatar} alt={user.name} className="profile-avatar"/>
             </button>
             <button
               type="button"
@@ -1062,7 +1063,7 @@ export default function ProfilePage() {
                   {liveNearbyBiz.map(biz=>(
                     <div key={biz._id} className="profile-followed-biz-item">
                       <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-info">
-                        <img src={bizLogoUrl(biz.name,biz.logo)} alt={biz.name} className="profile-followed-biz-logo" onError={e=>{(e.target as HTMLImageElement).src=`https://ui-avatars.com/api/?name=${encodeURIComponent(biz.name)}&background=f97316&color=fff&size=80`;}}/>
+                        <MarketImage src={bizLogoUrl(biz.name,biz.logo)} alt={biz.name} className="profile-followed-biz-logo" onError={e=>{(e.target as HTMLImageElement).src=`https://ui-avatars.com/api/?name=${encodeURIComponent(biz.name)}&background=f97316&color=fff&size=80`;}}/>
                         <div className="profile-followed-biz-meta">
                           <div className="profile-followed-biz-name">{biz.name}{biz.verified&&<span style={{ color:"#f97316", fontSize:"0.75rem" }}>✓</span>}</div>
                           <div className="profile-followed-biz-sub">
@@ -1163,7 +1164,7 @@ export default function ProfilePage() {
                     return (
                       <Link key={conv._id} href={`/chatpage?conversationId=${conv._id}`} className={`profile-conv-item${conv.unreadCount>0?" has-unread":""}`}>
                         <div className="profile-conv-avatar-wrap">
-                          <img src={avatarUrl(conv.other)} alt={conv.other?.name||"Usuario"} className="profile-conv-avatar" onError={e=>{(e.target as HTMLImageElement).src=`https://ui-avatars.com/api/?name=${encodeURIComponent(conv.other?.name||"?")}&background=f97316&color=fff&size=80`;}}/>
+                          <MarketImage src={avatarUrl(conv.other)} alt={conv.other?.name||"Usuario"} className="profile-conv-avatar" onError={e=>{(e.target as HTMLImageElement).src=`https://ui-avatars.com/api/?name=${encodeURIComponent(conv.other?.name||"?")}&background=f97316&color=fff&size=80`;}}/>
                           {conv.unreadCount>0&&<span className="profile-conv-dot"/>}
                         </div>
                         <div className="profile-conv-info">
@@ -1195,7 +1196,7 @@ export default function ProfilePage() {
                   {followedBiz.map(biz=>(
                     <div key={biz._id} className="profile-followed-biz-item">
                       <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-info">
-                        <img src={bizLogoUrl(biz.name,biz.logo)} alt={biz.name} className="profile-followed-biz-logo" onError={e=>{(e.target as HTMLImageElement).src=`https://ui-avatars.com/api/?name=${encodeURIComponent(biz.name)}&background=f97316&color=fff&size=80`;}}/>
+                        <MarketImage src={bizLogoUrl(biz.name,biz.logo)} alt={biz.name} className="profile-followed-biz-logo" onError={e=>{(e.target as HTMLImageElement).src=`https://ui-avatars.com/api/?name=${encodeURIComponent(biz.name)}&background=f97316&color=fff&size=80`;}}/>
                         <div className="profile-followed-biz-meta">
                           <div className="profile-followed-biz-name">{biz.name}{biz.verified&&<span style={{ color:"#f97316", fontSize:"0.75rem" }}>✓</span>}</div>
                           <div className="profile-followed-biz-sub">

@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "./MarketImage";
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import {useTracking} from "../context/TrackingContext";
@@ -109,7 +110,7 @@ export function PopularProducts({admin=false}:{admin?:boolean}){
     {failed?<p>No se pudo actualizar el ranking.</p>:!items?<p>Cargando…</p>:!items.length?<p>Todavía no hay visitas medidas para productos disponibles.</p>:null}
     <div style={{display:"grid",gridTemplateColumns:admin?"1fr":"repeat(auto-fit,minmax(min(290px,100%),1fr))",gap:10,marginTop:10}}>
       {items?.slice(0,admin?5:3).map((item,i)=><Link key={item._id} onClick={()=>{if(!admin)markProductOpen(item._id)}} href={`/negocio/${item.business._id}?p=${item._id}`} style={{display:"flex",alignItems:"center",gap:12,padding:10,background:"#f3f7fa",borderRadius:14,color:"#14293e",textDecoration:"none"}}>
-        <img src={item.image||"/assets/navbarbolsa.png"} alt="" onError={e=>{if(!e.currentTarget.src.endsWith("navbarbolsa.png"))e.currentTarget.src="/assets/navbarbolsa.png"}} style={{width:76,height:82,objectFit:"contain",borderRadius:10,background:"white"}}/>
+        <MarketImage src={item.image||"/assets/navbarbolsa.png"} alt="" onError={e=>{if(!e.currentTarget.src.endsWith("navbarbolsa.png"))e.currentTarget.src="/assets/navbarbolsa.png"}} style={{width:76,height:82,objectFit:"contain",borderRadius:10,background:"white"}}/>
         <div style={{minWidth:0,overflowWrap:"anywhere",lineHeight:1.4}}><small style={{color:"#43586b"}}>{admin?"#"+(i+1)+" · ":""}{item.business.name}</small><strong style={{display:"block",fontSize:17}}>{item.name}</strong><b style={{color:"#ab4306"}}>{admin?item.views+" navegadores":"$"+item.price.toLocaleString("es-AR")+" · Ver producto →"}</b></div>
       </Link>)}
     </div>

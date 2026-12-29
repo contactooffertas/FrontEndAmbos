@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "./MarketImage";
 // app/componentes/categoria.tsx
 // ✅ Categorías siempre visibles — datos estáticos de lib/db, productos desde API
 
@@ -122,7 +123,7 @@ function ProductCard({
     <div className="cat-product-card" style={{ animationDelay: `${index * 0.045}s` }}>
       {/* Imagen */}
       <div className="cat-product-img-wrap">
-        <img
+        <MarketImage
           src={
             product.image ||
             `https://ui-avatars.com/api/?name=${encodeURIComponent(product.name)}&size=400&background=f97316&color=fff`

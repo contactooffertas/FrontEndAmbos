@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "./MarketImage";
 import {LayoutGrid,Search,ShoppingBag,Store,BriefcaseBusiness,MapPin,SlidersHorizontal,X} from "lucide-react";
 import StoreAction from "./StoreAction";
 import Link from "next/link";
@@ -77,7 +78,7 @@ export default function CatalogResults<T extends Item>({directory,products,card,
         {show("Negocios")&&businesses.length>0&&<><h3 className={s.heading}>Negocios <span>{businesses.length}</span></h3>
           <div className={s.grid}>{businesses.map(b=><article key={b._id}>
             <div className={s.identity}>
-              {b.logo?<img src={b.logo} loading="lazy" alt=""/>:<Store size={24} aria-hidden/>}
+              {b.logo?<MarketImage src={b.logo} loading="lazy" alt=""/>:<Store size={24} aria-hidden/>}
               <div><strong>{b.name}</strong><small>{[b.city,b.distanceLabel].filter(Boolean).join(" · ")}</small></div>
             </div>
             <Link aria-label={"Entrar a la tienda de "+b.name} href={"/negocio/"+b._id}><StoreAction/></Link>

@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 // app/programa-afiliados/SellerDashboard.tsx
 
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";
@@ -912,7 +913,7 @@ export default function SellerDashboard({ businessName }: SellerDashboardProps):
                   <div className="affseller-product-info">
                     {product.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={product.image} alt={product.name} className="affseller-product-thumb" />
+                      <MarketImage src={product.image} alt={product.name} className="affseller-product-thumb" />
                     ) : (
                       <div className="affseller-product-thumb affseller-product-thumb-empty" />
                     )}

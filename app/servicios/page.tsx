@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 import StoreAction from "../componentes/StoreAction";
 import { publicRead } from "./publicRead";
 import { LicenseLabel, LicenseAdmin, compressProof, type License } from "./License";
@@ -561,7 +562,7 @@ export default function ServiciosPage() {
                 key={p._id}
               >
                 <div className="provider-cover">
-                  <img
+                  <MarketImage
                     src={p.avatar || p.owner?.avatar || "/assets/offerton.jpg"}
                     alt={p.displayName}
                   />
@@ -627,7 +628,7 @@ export default function ServiciosPage() {
               <div className="nearby-business-list">
                 {relatedBusinesses.map((business) => (
                   <Link href={`/negocio/${business._id}`} className="nearby-business-row" key={business._id}>
-                    <img src={business.logo || "/assets/offerton.jpg"} alt={business.name} />
+                    <MarketImage src={business.logo || "/assets/offerton.jpg"} alt={business.name} />
                     <div className="nearby-business-copy">
                       <b>{business.name}</b>
                       <span>{business.categories?.slice(0, 2).join(" · ") || "Negocio relacionado"}</span>
@@ -670,7 +671,7 @@ export default function ServiciosPage() {
               </div>
               {mine?._id && (
                 <div className="profile-manager">
-                  <img
+                  <MarketImage
                     src={mine.avatar || "/assets/offerton.jpg"}
                     alt="Avatar actual"
                   />
@@ -697,7 +698,7 @@ export default function ServiciosPage() {
               )}
               <section className="form-section avatar-section">
                 <div className="avatar-picker">
-                  <img
+                  <MarketImage
                     src={
                       avatarPreview || mine?.avatar || "/assets/offerton.jpg"
                     }

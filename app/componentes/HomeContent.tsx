@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "./MarketImage";
 import StoreAction from "./StoreAction";
 import { WantedBanner } from "../busquedas/Entry";
 import {ProductView,PersonalProducts,markProductOpen} from "./ProductInterest";
@@ -322,7 +323,7 @@ function HeroSlider({ products }: { products: Product[] }) {
         const bizId=p.business?._id;
         return <article key={`${idx}-${p._id}`} className="rmSpot">
           <div className="rmSpotPhoto">
-            <img decoding="async" alt={p.name} src={getProductDisplayImage(p)} onError={event=>{
+            <MarketImage decoding="async" alt={p.name} src={getProductDisplayImage(p)} onError={event=>{
               if(!event.currentTarget.src.endsWith("/assets/navbarbolsa.png")){
                 event.currentTarget.src="/assets/navbarbolsa.png";return;
               }
@@ -355,7 +356,7 @@ function BusinessCard({ featured }: { featured: FeaturedBusiness }) {
   return (
     <div className="biz-card" style={{ border: "1.5px solid rgba(249,115,22,0.4)" }}>
       <Link href={`/negocio/${b._id}`} className="biz-card-banner">
-        <img decoding="async" src={logoUrl(b.name, b.logo)} alt={b.name} loading="lazy" className="biz-card-banner-img" />
+        <MarketImage decoding="async" src={logoUrl(b.name, b.logo)} alt={b.name} loading="lazy" className="biz-card-banner-img" />
         <div className="biz-card-banner-overlay" />
         <span className="biz-card-featured-badge"><Crown size={10} style={{ marginRight: 3 }} /> Destacado</span>
         {b.verified && <span className="biz-card-verified-dot"><CheckCircle size={13} /></span>}
@@ -430,12 +431,12 @@ function FlashCard({ product }: { product: Product }) {
   const [secondsLeft, setSecondsLeft] = useState(product.flashOfferSecondsLeft ?? 0);
   useEffect(() => { const t = setInterval(() => setSecondsLeft((s) => Math.max(0, s - 1)), 1000); return () => clearInterval(t); }, []);
   const finalPrice = computeFlashFinalPrice(product);
-  return <div className="flash-card"><Link href={product.business?._id ? `/negocio/${product.business._id}` : "#"} className="flash-card-content"><div className="flash-card-img-wrap"><img decoding="async" src={imgUrl(product.image)} alt={product.name} loading="lazy" className="flash-card-img" onError={(e) => { e.currentTarget.src = "/assets/offerton.png"; }} /><span className="flash-card-badge"><Zap size={10} fill="#fff" />-{product.flashOffer?.discount ?? 0}%</span><span className={`flash-card-timer ${secondsLeft <= 300 ? "urgent" : ""}`}><Clock size={10} />{formatClockCountdown(secondsLeft)}</span></div><div className="flash-card-body"><span className="flash-card-biz">{product.business?.name}</span><span className="flash-card-name">{product.name}</span><div className="flash-card-prices"><span className="flash-card-price-final">${finalPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span><span className="flash-card-price-orig">${flashBasePrice(product).toLocaleString()}</span></div></div></Link><div className="flash-card-footer"><button className="flash-card-cart-btn" onClick={() => addToCart({ _id: product._id, productId: product._id, name: product.name, price: finalPrice, image: product.image, businessId: product.business?._id, businessName: product.business?.name, stock: product.stock || 99 } as any)}><ShoppingCart size={14} />Agregar</button></div></div>;
+  return <div className="flash-card"><Link href={product.business?._id ? `/negocio/${product.business._id}` : "#"} className="flash-card-content"><div className="flash-card-img-wrap"><MarketImage decoding="async" src={imgUrl(product.image)} alt={product.name} loading="lazy" className="flash-card-img" onError={(e) => { e.currentTarget.src = "/assets/offerton.png"; }} /><span className="flash-card-badge"><Zap size={10} fill="#fff" />-{product.flashOffer?.discount ?? 0}%</span><span className={`flash-card-timer ${secondsLeft <= 300 ? "urgent" : ""}`}><Clock size={10} />{formatClockCountdown(secondsLeft)}</span></div><div className="flash-card-body"><span className="flash-card-biz">{product.business?.name}</span><span className="flash-card-name">{product.name}</span><div className="flash-card-prices"><span className="flash-card-price-final">${finalPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span><span className="flash-card-price-orig">${flashBasePrice(product).toLocaleString()}</span></div></div></Link><div className="flash-card-footer"><button className="flash-card-cart-btn" onClick={() => addToCart({ _id: product._id, productId: product._id, name: product.name, price: finalPrice, image: product.image, businessId: product.business?._id, businessName: product.business?.name, stock: product.stock || 99 } as any)}><ShoppingCart size={14} />Agregar</button></div></div>;
 }
 
 function FlashOverlayCard({ product, secondsLeft, onAdd, justAdded }: { product: Product; secondsLeft: number; onAdd: (p: Product) => void; justAdded: boolean }) {
   const finalPrice = computeFlashFinalPrice(product);
-  return <div className="flash-overlay-card"><div className="flash-overlay-card-media"><img decoding="async" src={imgUrl(product.image)} alt={product.name} className="flash-overlay-card-img" onError={(e) => { e.currentTarget.src = "/assets/offerton.png"; }} /><span className="flash-overlay-card-badge">-{product.flashOffer?.discount ?? 0}%</span>{justAdded && <span className="flash-overlay-added-toast">✓</span>}</div><div className="flash-overlay-card-body"><span className="flash-overlay-card-biz">{product.business?.name}</span><span className="flash-overlay-card-name">{product.name}</span><span className="flash-overlay-card-timer"><Clock size={10} />{formatClockCountdown(secondsLeft)}</span><div className="flash-overlay-card-prices"><span className="flash-overlay-card-final">${finalPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span><span className="flash-overlay-card-orig">${flashBasePrice(product).toLocaleString()}</span></div></div><button className="flash-overlay-card-btn" onClick={() => onAdd(product)}><ShoppingCart size={13} />Agregar</button></div>;
+  return <div className="flash-overlay-card"><div className="flash-overlay-card-media"><MarketImage decoding="async" src={imgUrl(product.image)} alt={product.name} className="flash-overlay-card-img" onError={(e) => { e.currentTarget.src = "/assets/offerton.png"; }} /><span className="flash-overlay-card-badge">-{product.flashOffer?.discount ?? 0}%</span>{justAdded && <span className="flash-overlay-added-toast">✓</span>}</div><div className="flash-overlay-card-body"><span className="flash-overlay-card-biz">{product.business?.name}</span><span className="flash-overlay-card-name">{product.name}</span><span className="flash-overlay-card-timer"><Clock size={10} />{formatClockCountdown(secondsLeft)}</span><div className="flash-overlay-card-prices"><span className="flash-overlay-card-final">${finalPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span><span className="flash-overlay-card-orig">${flashBasePrice(product).toLocaleString()}</span></div></div><button className="flash-overlay-card-btn" onClick={() => onAdd(product)}><ShoppingCart size={13} />Agregar</button></div>;
 }
 
 function FlashOfferOverlay({ products }: { products: Product[] }) {
@@ -463,7 +464,7 @@ function NearbyBusinessCard({ biz }: { biz: NearbyHomeBusiness }) {
   const href = `/negocio/${biz._id}`;
   return <article className={near.card}>
     <Link href={href} className={near.info}>
-      <img className={near.logo} src={logoUrl(biz.name, biz.logo)} alt="" decoding="async" loading="lazy" />
+      <MarketImage framing="adaptive" className={near.logo} src={logoUrl(biz.name, biz.logo)} alt="" decoding="async" loading="lazy" />
       <div className={near.copy}>
         <span className={near.distance}><Navigation size={15} aria-hidden /> A {biz.distanceLabel}</span>
         <h3 className={near.name}>{biz.name}{biz.verified && <CheckCircle size={18} aria-label="Negocio verificado" />}</h3>
@@ -1268,7 +1269,7 @@ function ProductCard({ product, currentUserId }: { product: Product; currentUser
     <article className={`product-card ${isFeatured ? "product-card--featured" : ""} ${isFlash ? "product-card--flash" : ""}`}>
       <ProductView business={bizId} product={product._id} />
       <div className="product-image-wrap">
-        <img decoding="async" src={imgUrl(product.image)} alt={product.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(e) => { e.currentTarget.src = "/assets/offerton.png"; e.currentTarget.classList.add("is-fallback"); e.currentTarget.style.objectFit = "contain"; e.currentTarget.style.padding = "12px"; e.currentTarget.style.background = "#f8fafc"; }} />
+        <MarketImage decoding="async" src={imgUrl(product.image)} alt={product.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(e) => { e.currentTarget.src = "/assets/offerton.png"; e.currentTarget.classList.add("is-fallback"); e.currentTarget.style.objectFit = "contain"; e.currentTarget.style.padding = "12px"; e.currentTarget.style.background = "#f8fafc"; }} />
         {!isFlash && product.discount ? <span className="product-discount-badge">-{product.discount}%</span> : null}
         {isFlash && <span className="product-flash-badge"><Zap size={10} fill="#111" strokeWidth={0} /> FLASH -{flashDiscount}%</span>}
         {!isFlash && isFeatured && <span className="product-featured-badge"><Crown size={10} /> Destacado</span>}

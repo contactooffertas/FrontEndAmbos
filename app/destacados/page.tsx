@@ -1,4 +1,5 @@
 "use client";
+import MarketImage from "../componentes/MarketImage";
 // app/destacados/page.tsx
 
 import StoreAction from "../componentes/StoreAction";
@@ -138,7 +139,7 @@ function DestacadoCard({ featured }: { featured: FeaturedBusiness }) {
     <div className="dest-card">
       {/* Header con imagen/logo */}
       <Link href={`/negocio/${b._id}`} className="dest-card__banner">
-        <img
+        <MarketImage
           src={logoUrl(b.name, b.logo)}
           alt={b.name}
           className="dest-card__banner-img"
