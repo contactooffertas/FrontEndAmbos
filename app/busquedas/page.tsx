@@ -1,4 +1,5 @@
 "use client";
+import { marketConfirm } from "../lib/marketConfirm";
 import { Trash2 } from "lucide-react";
 import { Related } from "./Related";
 import { Suspense,useEffect,useState,type FormEvent } from "react";
@@ -138,8 +139,8 @@ function Inbox(){
   function deleteButton(item:Summary){
     if(!item.mine || !item.closed)return null;
     return <button type="button" className={s.remove} disabled={busy} aria-label={"Borrar aviso cerrado "+item.title}
-      onClick={()=>{
-        if(!window.confirm("¿Borrar «"+item.title+"» definitivamente? El aviso, la foto y todas las conversaciones se eliminarán para vos y los negocios. No se puede deshacer."))return;
+      onClick={async()=>{
+        if(!await marketConfirm("¿Borrar el aviso?", "«"+item.title+"». El aviso, la foto y todas las conversaciones se eliminarán para vos y los negocios. No se puede deshacer.","Borrar aviso",true))return;
         void run(async()=>{
           await wanted("/"+item._id+"/delete",{confirm:true});
           window.dispatchEvent(new Event("wanted-read"));
@@ -248,8 +249,8 @@ function Inbox(){
             {current.shareKey?"Desactivar enlace":"Crear enlace para WhatsApp"}
           </button>
         </div>}
-        {current.mine&&!current.closed&&<button className={s.secondary} disabled={busy} onClick={()=>{
-          if(confirm("¿Cerrar el aviso? Ya no podrán intercambiar mensajes."))void run(async()=>{await wanted("/"+id+"/close",{})});
+        {current.mine&&!current.closed&&<button className={s.secondary} disabled={busy} onClick={async()=>{
+          if(await marketConfirm("¿Cerrar el aviso?", "Ya no podrán intercambiar mensajes.","Cerrar aviso",true))void run(async()=>{await wanted("/"+id+"/close",{})});
         }}>Cerrar aviso</button>}
         {deleteButton(current)}
       </article>

@@ -107,7 +107,7 @@ self.addEventListener("push", (event) => {
     };
   }
 
-  const icon  = data.icon  || "/assets/offerton-192.png";
+  const icon  = "/assets/navbarbolsa.png";
   const badge = data.badge || "/assets/offerton-512.png";
 
   const options = {
@@ -121,7 +121,7 @@ self.addEventListener("push", (event) => {
       badgeCount: data.badgeCount || 0,
     },
     actions: [
-      { action: "open",    title: "Ver ahora" },
+      { action: "open",    title: data.type === "chat_message" || data.type === "group_message" ? "Abrir chat" : data.type === "order" ? "Ver pedido" : "Ver ahora" },
       { action: "dismiss", title: "Cerrar"    },
     ],
     tag:                data.tag                || "offertas-notif",
@@ -132,7 +132,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     Promise.all([
       // 1️⃣ Notificación nativa del SO — visible aunque la app esté cerrada
-      self.registration.showNotification(data.title || "Rosario Market", options),
+      self.registration.showNotification(data.title ? "Rosario Market · " + data.title : "Rosario Market", options),
 
       // 2️⃣ Badge en el ícono de la app instalada (número, como WhatsApp)
       updateBadge(data.badgeCount || 1),

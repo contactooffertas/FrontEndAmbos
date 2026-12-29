@@ -1,4 +1,5 @@
 "use client";
+import { marketConfirm } from "../lib/marketConfirm";
 import {useEffect,useState} from "react";
 const endpoint="https://new-backend-lovat.vercel.app/api/tracking/interest/discount";
 type Offer={key:string;name:string;price:string;final:string};
@@ -32,7 +33,7 @@ export default function DiscountSuggestion({owner,refresh}:{owner:string;refresh
   const [message,setMessage]=useState("");
   async function decide(decision:"accept"|"reject"){
     if(!offer||busy)return;
-    if(decision==="accept"&&!window.confirm("¿Activar el descuento de "+offer.name+" a "+offer.final+" durante 24 horas desde ahora?"))return;
+    if(decision==="accept"&&!await marketConfirm("¿Activar el descuento?", "Publicar "+offer.name+" a "+offer.final+" durante 24 horas desde ahora.","Activar descuento"))return;
     setBusy(true);
     try{
       const result=await fetch(endpoint,{method:"POST",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify({decision,key:offer.key})});

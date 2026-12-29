@@ -1,4 +1,5 @@
 "use client";
+import { marketConfirm } from "../lib/marketConfirm";
 import { useState, useEffect } from "react";
 
 export type License = {
@@ -104,7 +105,7 @@ export function LicenseAdmin({api,token,panel=false}:{api:string;token:string;pa
 
   async function request(id="",status="") {
     if (busy) return;
-    if(status && !window.confirm((status==="checked"?"¿Confirmar la matrícula de ":"¿Rechazar la matrícula de ")+selected?.displayName+"? Se eliminará la foto.")) return;
+    if(status && !await marketConfirm(status==="checked"?"¿Confirmar la matrícula?":"¿Rechazar la matrícula?",selected?.displayName+". Se eliminará la foto.",status==="checked"?"Confirmar":"Rechazar",true)) return;
     setBusy(true);msg("");
     try {
       const r=await fetch(api+"/services/admin/licenses"+(id?"/"+id:""),{

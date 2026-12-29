@@ -1,0 +1,50 @@
+/* Rosario Market · avisos compartidos */
+body .swal2-container{--rm-ink:#102c46;--rm-orange:#ff8527;--rm-paper:#fff;z-index:2147483000}
+body .swal2-container.swal2-backdrop-show:not(.swal2-no-backdrop){background:rgba(6,25,43,.58)}
+body .swal2-container .swal2-popup{
+  border:0!important;border-radius:22px!important;color:var(--rm-ink)!important;
+  box-shadow:0 18px 54px #061f3940!important;background:var(--rm-paper)!important;
+  max-width:calc(100vw - 24px);font-family:var(--font-body,system-ui)!important
+}
+body .swal2-popup:not(.swal2-toast)::before{
+  content:"Rosario Market";display:flex;align-items:center;min-height:66px;
+  background:url(/assets/navbarbolsa.png) 21px center / 30px 30px no-repeat,
+    radial-gradient(circle at 36px 50%,white 19px,#ff8527 20px 21px,transparent 22px),
+    linear-gradient(110deg,#0d243a,#154364);
+  color:white;font:700 21px Georgia,serif;letter-spacing:-.4px;
+  padding:0 48px 0 68px;border-radius:21px 21px 0 0;border-bottom:3px solid #ff8527
+}
+body .swal2-container .swal2-popup:not(.swal2-toast) .swal2-close{color:white;top:10px;right:6px;position:absolute}
+body .swal2-popup:not(.swal2-toast) .swal2-title{font-size:clamp(20px,5vw,26px);line-height:1.22;letter-spacing:-.5px;color:#102c46}
+body .swal2-popup:not(.swal2-toast) .swal2-html-container{font-size:16px;color:#385067;line-height:1.5;overflow-wrap:anywhere}
+body .swal2-popup:not(.swal2-toast) .swal2-icon{margin:1.25rem auto .25rem;font-size:.76rem}
+body .swal2-container .swal2-popup .swal2-actions{gap:8px;max-width:100%;padding:0 12px}
+body .swal2-container .swal2-popup .swal2-styled{border-radius:13px!important;font:700 15px/1.25 var(--font-body,system-ui)!important;margin:0;min-height:46px;padding:12px 17px}
+body .swal2-container .swal2-popup .swal2-confirm{background:#ff8527!important;color:#102c46!important}
+body .swal2-container .swal2-popup .swal2-cancel{background:#edf3f8!important;color:#16334e!important}
+body .swal2-container .swal2-popup :is(.swal2-deny,.swal2-confirm.rmDanger){background:#b52c20!important;color:white!important}
+body .swal2-container .swal2-styled:hover{filter:brightness(.94)}
+body .swal2-container .swal2-styled:focus-visible{outline:3px solid #2374ad;outline-offset:2px}
+body .swal2-container .swal2-popup.swal2-toast{
+  padding:12px 14px 14px 64px;border-bottom:3px solid #ff8527!important;
+  background:url(/assets/navbarbolsa.png) 16px center / 32px 32px no-repeat,
+    radial-gradient(circle at 32px 50%,white 20px,#ff8527 21px 22px,transparent 23px),#102c46!important;
+  color:white!important
+}
+body .swal2-toast .swal2-title{color:white}
+body .swal2-toast .swal2-title::before{content:"Rosario Market";display:block;color:#ffa356;font-size:12px;line-height:1.6}
+body .swal2-toast .swal2-html-container{color:#eef5fd}
+body .swal2-container .swal2-timer-progress-bar{background:#ff8527}
+body .rmAlertMark{width:43px;height:43px;padding:4px;object-fit:contain;border:2px solid #ff8527;background:white;border-radius:50%;flex:none}
+body .rmAlertKind{display:block;font:750 11px/1.45 system-ui;letter-spacing:.55px;text-transform:uppercase;color:#ffa45d;margin-bottom:3px}
+body .rmNoticeToast{background:linear-gradient(115deg,#0e263e,#174260);border-bottom:3px solid #ff8527}
+body .rmNoticeToast button:first-child>span{min-width:0}
+body .rmNoticeToast :is(strong,small){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+body .notif-panel{border:1px solid #d5e2ed!important;background:white!important;color:#102c46!important;box-shadow:0 16px 48px #06223b36;border-radius:18px!important}
+body .notif-panel .notif-head{display:flex;align-items:center;justify-content:flex-start;gap:11px;position:sticky;top:0;background:linear-gradient(110deg,#102c46,#174260);color:white;border-bottom:3px solid #ff8527;padding:14px 16px}
+body .notif-panel .notif-head b{color:white;font-size:18px}
+body .notif-panel .notif-row{color:#102c46;background:white;border-top:1px solid #e1ebf2;padding:14px 16px;cursor:pointer;overflow-wrap:anywhere;gap:3px}
+body .notif-panel .notif-row:hover,body .notif-panel .notif-row:focus-visible{background:#fff5ea}
+body .notif-panel .notif-row .rmAlertKind{color:#a44806}
+body .notif-panel .notif-row span,body .notif-panel .notif-empty{color:#496073}
+body :is(p,div)[role="alert"]:not(.swal2-popup,.swal2-validation-message,[hidden],:empty){border:1px solid #f6c9a6;border-left:4px solid #f97316;border-radius:12px;padding:12px 14px 12px 50px;background:#fff6ec url(/assets/navbarbolsa.png) 12px 12px / 27px 27px no-repeat;color:#762e10;overflow-wrap:anywhere;line-height:1.45}

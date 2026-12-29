@@ -16,6 +16,7 @@ import { X, Heart, Clapperboard, Home, Search, User, Package, Store, LogOut, Che
 
 // Navbar validado para Turbopack.
 const API="https://new-backend-lovat.vercel.app/api";
+const noticeKind=(kind?:string)=>kind==="seller-order"?"Ventas":kind==="buyer-order"?"Compras":kind==="chat"?"Mensajes":kind==="announcement"?"Novedades":"Avisos";
 type Notice={id:string;title:string;body:string;url?:string;kind?:"announcement"|"chat"|"seller-order"|"buyer-order"};
 
 export default function Navbar(){
@@ -165,7 +166,7 @@ export default function Navbar(){
   const currentSlug=pathname.startsWith("/categoria/")?(pathname.split("/categoria/")[1]?.split("?")[0]??""):"";
 
   return <>
-    {user&&highlight&&!notifOpen&&!dropdownOpen&&<div role="status" className="rmNoticeToast"><button onClick={()=>void openNotice(highlight)}><Bell size={23}/><span><strong>{highlight.title}</strong><small>{highlight.kind==="chat"?"Abrir conversación":highlight.body}</small></span></button><button aria-label="Descartar aviso" onClick={()=>setHighlight(null)}><X size={19}/></button></div>}
+    {user&&highlight&&!notifOpen&&!dropdownOpen&&<div role="status" className="rmNoticeToast"><button onClick={()=>void openNotice(highlight)}><img className="rmAlertMark" src="/assets/navbarbolsa.png" alt=""/><span><em className="rmAlertKind">Rosario Market · {noticeKind(highlight.kind)}</em><strong>{highlight.title}</strong><small>{highlight.kind==="chat"?"Abrir conversación":highlight.body}</small></span></button><button aria-label="Descartar aviso" onClick={()=>setHighlight(null)}><X size={19}/></button></div>}
     <header className="navbar"><div className="navbar-inner">
       <Link href="/" className="navbar-logo" aria-label="Rosario Market — Ir al inicio">
         <span className="navbar-logo-badge"><img src="/assets/navbarbolsa.png" alt="" className="navbar-logo-badge-img"/></span>
@@ -175,7 +176,7 @@ export default function Navbar(){
       <div className="navbar-actions">
         {user&&<div ref={notifRef} style={{position:"relative"}}>
           <button className="bell-btn" aria-expanded={notifOpen} onClick={()=>setNotifOpen(v=>!v)} title="Notificaciones" aria-label="Notificaciones"><Bell size={22}/>{notices.length>0&&<span className="badge">{notices.length>9?"9+":notices.length}</span>}</button>
-          {notifOpen&&<div className="notif-panel"><div className="notif-head"><b>Notificaciones</b></div>{notices.length===0?<div className="notif-empty">No tenés notificaciones</div>:notices.map(n=><button key={n.id} className="notif-row" onClick={()=>void openNotice(n)}><b>{n.title}</b><span>{n.body}</span></button>)}</div>}
+          {notifOpen&&<div className="notif-panel"><div className="notif-head"><img className="rmAlertMark" src="/assets/navbarbolsa.png" alt=""/><div><em className="rmAlertKind">Rosario Market</em><b>Notificaciones</b></div></div>{notices.length===0?<div className="notif-empty">No tenés notificaciones</div>:notices.map(n=><button key={n.id} className="notif-row" onClick={()=>void openNotice(n)}><em className="rmAlertKind">{noticeKind(n.kind)}</em><b>{n.title}</b><span>{n.body}</span></button>)}</div>}
         </div>}
         {user&&<Link href="/panel?tab=cart" className="cart-button" aria-label="Carrito"><ShoppingCart size={23}/>{cartCount>0&&<span className="cart-badge">{cartCount}</span>}</Link>}
         {user?<div className="user-menu" ref={dropdownRef}>
