@@ -20,7 +20,9 @@ class FcmDeliveryWorker(
             .getSharedPreferences("rm_push", Context.MODE_PRIVATE)
             .getString("auth", "")
             .orEmpty()
-        if (auth.isBlank()) return Result.retry()
+        if (auth.isBlank()) return Result.failure()
+        val recipient = inputData.getString("recipient").orEmpty()
+        if (recipient.isNotBlank() && ChatDelivery.accountId(auth) != recipient) return Result.failure()
 
         val request = Request.Builder()
             .url("https://new-backend-lovat.vercel.app/api/chat/messages/$messageId/delivered")
@@ -29,7 +31,7 @@ class FcmDeliveryWorker(
             .build()
 
         return try {
-            OkHttpClient().newCall(request).execute().use { response ->
+            OkHttpClient.Builder().callTimeout(15, java.util.concurrent.TimeUnit.SECONDS).build().newCall(request).execute().use { response ->
                 when {
                     response.isSuccessful -> Result.success()
                     response.code == 401 || response.code == 403 || response.code == 404 -> Result.failure()

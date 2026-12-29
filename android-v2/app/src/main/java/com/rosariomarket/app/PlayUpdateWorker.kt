@@ -16,9 +16,9 @@ import java.util.concurrent.TimeUnit
 class PlayUpdateWorker(ctx: Context, params: WorkerParameters) : Worker(ctx,params) {
     companion object {
         fun schedule(ctx: Context) {
-            val request = PeriodicWorkRequestBuilder<PlayUpdateWorker>(6,TimeUnit.HOURS)
+            val request = PeriodicWorkRequestBuilder<PlayUpdateWorker>(1,TimeUnit.HOURS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
-            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("rm-play-update",ExistingPeriodicWorkPolicy.KEEP,request)
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("rm-play-update",ExistingPeriodicWorkPolicy.UPDATE,request)
         }
     }
 
@@ -35,8 +35,8 @@ class PlayUpdateWorker(ctx: Context, params: WorkerParameters) : Worker(ctx,para
             val version = info.availableVersionCode()
             if (prefs.getInt("alerted",0) == version || !NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return Result.success()
             NotificationHelper.createChannel(ctx)
-            val intent = Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/apps/details?id="+ctx.packageName))
-                .setPackage("com.android.vending")
+            val intent = Intent(ctx,MainActivity::class.java).putExtra("rm_check_update",true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val link = PendingIntent.getActivity(ctx,41006,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val alert = MarketAlerts.notification(ctx,"update")
                 .setSmallIcon(R.drawable.ic_rm_notification)

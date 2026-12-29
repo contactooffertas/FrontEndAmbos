@@ -76,7 +76,8 @@ object NotificationHelper {
         val target = normalizeTargetUrl(url, conversationId)
         val stableKey = messageId.ifBlank { tag.ifBlank { "$type-$target-" + System.currentTimeMillis() } }
         val receipt = reply["receipt"].orEmpty()
-        val notificationId = (stableKey + java.util.UUID.randomUUID()).hashCode()
+        val isChat = type == "chat_message" || type == "group_message"
+        val notificationId = if (isChat && messageId.isNotBlank()) stableKey.hashCode() else (stableKey + java.util.UUID.randomUUID()).hashCode()
         val open = Intent(context, MainActivity::class.java)
             .putExtra("url", target)
             .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
@@ -96,6 +97,7 @@ object NotificationHelper {
             .setAutoCancel(true)
             .setContentIntent(pending)
             .setNumber(1)
+            .setOnlyAlertOnce(isChat)
 
         if (reply.containsKey("recipient") && (reply.containsKey("wantedId") || ((type == "chat_message" || type == "group_message") && conversationId.isNotBlank()))) {
             val input = androidx.core.app.RemoteInput.Builder("answer")
@@ -119,6 +121,7 @@ object NotificationHelper {
 
         if (type == "chat_message" || type == "group_message") {
             val sender = Person.Builder().setName(title).build()
+            builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             builder.setStyle(NotificationCompat.MessagingStyle(Person.Builder().setName("Vos").build()).addMessage(body, System.currentTimeMillis(), sender))
         }
 

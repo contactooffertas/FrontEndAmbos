@@ -26,7 +26,7 @@ class WantedReplyReceiver : BroadcastReceiver() {
                 "conversation" to intent.getStringExtra("conversation").orEmpty(),
                 "seller" to intent.getStringExtra("seller").orEmpty(),
                 "recipient" to intent.getStringExtra("recipient").orEmpty(),
-                "created" to System.currentTimeMillis()))
+                "nonce" to UUID.randomUUID().toString(), "created" to System.currentTimeMillis()))
             .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
             .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS).build()
         val pending = goAsync()
@@ -60,7 +60,7 @@ class NotificationReplyWorker(ctx: Context, params: WorkerParameters) : Worker(c
         if (!ids.all { Regex("[a-f0-9]{24}").matches(it) }) return fail("Abrí el chat para responder.")
         if (System.currentTimeMillis()-inputData.getLong("created",0L)>300000L) return fail("Verificá la conexión y el chat antes de volver a enviar.")
         val json = JSONObject().put("replyAs", recipient).put("text", text)
-        if (chat) json.put("conversationId",conversation).put("inlineNonce",id.toString())
+        if (chat) json.put("conversationId",conversation).put("inlineNonce",inputData.getString("nonce").orEmpty())
         else json.put("seller",seller).put("nonce",id.toString())
         val path = if (chat) "chat/messages" else "wanted/$wanted/messages"
         val request = Request.Builder()

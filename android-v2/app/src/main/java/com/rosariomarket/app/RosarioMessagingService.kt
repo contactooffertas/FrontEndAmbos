@@ -5,6 +5,7 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
@@ -24,9 +25,19 @@ class RosarioMessagingService : FirebaseMessagingService() {
         if (auth.isNotBlank()) FcmRegistration.send(this, auth, token)
     }
 
+    override fun onDeletedMessages() {
+        super.onDeletedMessages()
+        ChatRecoveryWorker.enqueue(this)
+    }
+
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
         val data = message.data
+        // Chat messages use a single native presentation and a durable receipt.
+        if (data["type"].orEmpty() in setOf("chat_message","group_message") && data["messageId"].orEmpty().isNotBlank()) {
+            ChatDelivery.receive(this, data)
+            return
+        }
         val receipt = data["receipt"].orEmpty()
         val prefs = getSharedPreferences("rm_push", MODE_PRIVATE)
         if (receipt.isNotEmpty() && getSharedPreferences("rm_receipts", MODE_PRIVATE).contains(receipt)) return
@@ -79,6 +90,7 @@ class RosarioMessagingService : FirebaseMessagingService() {
 
 object FcmRegistration {
     fun schedule(context: Context) {
+        ChatRecoveryWorker.schedule(context)
         val job = androidx.work.PeriodicWorkRequestBuilder<PushRenewWorker>(6, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
@@ -90,7 +102,8 @@ object FcmRegistration {
 
     fun send(context: Context, auth: String, token: String) {
         val prefs = context.getSharedPreferences("rm_push", Context.MODE_PRIVATE)
-        prefs.edit().putString("auth", auth).putString("fcm_token", token).apply()
+        if (prefs.getString("auth", "") != auth) return
+        prefs.edit().putString("fcm_token", token).apply()
 
         val request = OneTimeWorkRequestBuilder<PushRegistrationWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -105,7 +118,7 @@ object FcmRegistration {
         if (auth.isBlank() || token.isBlank()) return true
         val sameToken = prefs.getString("registered_fcm_token", "") == token
         val sameAuth = prefs.getString("registered_auth", "") == auth
-        val lastSuccess = prefs.getLong("registered_reply406_at", 0L)
+        val lastSuccess = prefs.getLong("registered_reply409_at", 0L)
         if (sameToken && sameAuth && System.currentTimeMillis() - lastSuccess < RETRY_WINDOW_MS) return true
 
         return runCatching {
@@ -116,12 +129,13 @@ object FcmRegistration {
                 .post(json.toRequestBody("application/json".toMediaType()))
                 .build()
 
+                if (prefs.getString("auth","") != auth) return false
                 client.newCall(request).execute().use { response ->
                     if (response.isSuccessful) {
                         prefs.edit()
                             .putString("registered_fcm_token", token)
                             .putString("registered_auth", auth)
-                            .putLong("registered_reply406_at", System.currentTimeMillis())
+                            .putLong("registered_reply409_at", System.currentTimeMillis())
                             .apply()
                     }
                     response.isSuccessful || response.code == 401
@@ -152,9 +166,10 @@ class PushRegistrationWorker(ctx: Context, params: androidx.work.WorkerParameter
 }
 
 object FcmDelivery {
-    fun enqueue(context: Context, messageId: String) {
+    fun enqueue(context: Context, messageId: String, recipient: String = "") {
         val request = OneTimeWorkRequestBuilder<FcmDeliveryWorker>()
-            .setInputData(workDataOf("messageId" to messageId))
+            .setInputData(workDataOf("messageId" to messageId, "recipient" to recipient))
+            .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
             .setConstraints(
                 Constraints.Builder()
                     .setRequiredNetworkType(NetworkType.CONNECTED)

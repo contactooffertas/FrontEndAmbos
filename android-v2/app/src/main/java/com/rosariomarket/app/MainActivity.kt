@@ -29,6 +29,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.google.firebase.messaging.FirebaseMessaging
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
@@ -232,7 +234,13 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun registerAuthToken(authToken: String) {
             if (authToken.isBlank()) return
-            getSharedPreferences("rm_push", MODE_PRIVATE).edit().putString("auth",authToken).apply()
+            val prefs = getSharedPreferences("rm_push", MODE_PRIVATE)
+            val changed = prefs.getString("auth","") != authToken
+            prefs.edit().putString("auth",authToken).apply()
+            if (changed) {
+                ChatRecoveryWorker.schedule(this@MainActivity)
+                ChatRecoveryWorker.enqueue(this@MainActivity)
+            }
             FirebaseMessaging.getInstance().token
                 .addOnSuccessListener { token ->
                     if (getSharedPreferences("rm_push", MODE_PRIVATE).getString("auth", null) == authToken)
@@ -252,7 +260,20 @@ class MainActivity : AppCompatActivity() {
         fun logout() {
             NotificationHelper.clearAll(this@MainActivity)
             GeofenceManager.disable(this@MainActivity)
-            getSharedPreferences("rm_push", MODE_PRIVATE).edit().remove("auth").apply()
+            val prefs = getSharedPreferences("rm_push", MODE_PRIVATE)
+            val auth = prefs.getString("auth","").orEmpty()
+            val token = prefs.getString("fcm_token","").orEmpty()
+            prefs.edit().remove("auth").remove("registered_auth").apply()
+            ChatRecoveryWorker.cancel(this@MainActivity)
+            if (auth.isNotBlank() && token.isNotBlank()) Thread {
+                runCatching {
+                    val json=org.json.JSONObject().put("token",token).toString()
+                    val body=json.toRequestBody("application/json".toMediaType())
+                    val request=okhttp3.Request.Builder().url("https://new-backend-lovat.vercel.app/api/push/fcm/unregister")
+                        .header("Authorization","Bearer $auth").delete(body).build()
+                    if(prefs.getString("auth","").isNullOrBlank()) okhttp3.OkHttpClient().newCall(request).execute().close()
+                }
+            }.start()
         }
     }
 
@@ -263,6 +284,7 @@ class MainActivity : AppCompatActivity() {
 
         NotificationHelper.createChannel(this)
         PlayUpdateWorker.schedule(this)
+        if (intent.getBooleanExtra("rm_check_update", false)) getSharedPreferences("rm_updates", MODE_PRIVATE).edit().remove("shown").apply()
         FcmRegistration.schedule(this)
         NotificationHelper.opened(this, intent)
 
@@ -456,6 +478,11 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val target = appLink(intent) ?: intent.getStringExtra("url")?.let { NotificationHelper.normalizeTargetUrl(it) }
+        if (intent.getBooleanExtra("rm_check_update",false)) {
+            lastCheck = -1L
+            getSharedPreferences("rm_updates", MODE_PRIVATE).edit().remove("shown").apply()
+            if (::webView.isInitialized) { webView.removeCallbacks(updateCheck); webView.post(updateCheck) }
+        }
         val now = android.os.SystemClock.elapsedRealtime()
         if (!target.isNullOrBlank()) {
             if (now < retryAfterTime) {
@@ -614,8 +641,12 @@ class MainActivity : AppCompatActivity() {
     private val updateCheck = object : Runnable {
         override fun run() {
             if (isFinishing || isDestroyed) return
-            if (hasWindowFocus()) checkPlayUpdate()
-            webView.postDelayed(this, 900000L)
+            if (hasWindowFocus()) {
+                checkPlayUpdate()
+                webView.postDelayed(this, 900000L)
+            } else {
+                webView.postDelayed(this, 1500L)
+            }
         }
     }
 
@@ -658,7 +689,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkPlayUpdate() {
         val now = android.os.SystemClock.elapsedRealtime()
-        if (checkingUpdate || updateNotice?.isShowing == true || (lastCheck >= 0 && now-lastCheck < 60000L)) return
+        if (!hasWindowFocus() || checkingUpdate || updateNotice?.isShowing == true || (lastCheck >= 0 && now-lastCheck < 30000L)) return
         checkingUpdate = true
         lastCheck = now
         runCatching {
@@ -678,7 +709,8 @@ class MainActivity : AppCompatActivity() {
                     launchUpdate()
                     return@addOnCompleteListener
                 }
-                if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE || !hasWindowFocus()) return@addOnCompleteListener
+                if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) return@addOnCompleteListener
+                if (!hasWindowFocus()) { lastCheck = -1L; return@addOnCompleteListener }
                 webView.evaluateJavascript("window.dispatchEvent(new Event('rm-play-update'))",null)
                 val prefs = getSharedPreferences("rm_updates", MODE_PRIVATE)
                 val time = System.currentTimeMillis()
@@ -696,8 +728,17 @@ class MainActivity : AppCompatActivity() {
         }.onFailure { checkingUpdate = false }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::webView.isInitialized) {
+            webView.removeCallbacks(updateCheck)
+            webView.postDelayed(updateCheck, 500L)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        lastCheck = -1L
         if (Build.VERSION.SDK_INT >= 28 && getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted &&
             !getSharedPreferences("rm_push",MODE_PRIVATE).getBoolean("restrictedShown",false)) {
             getSharedPreferences("rm_push",MODE_PRIVATE).edit().putBoolean("restrictedShown",true).apply()
