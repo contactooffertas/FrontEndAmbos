@@ -107,7 +107,11 @@ const defaultSecciones: Seccion[] = [
 ];
 
 // ── Componente ─────────────────────────────────────────────────────────────────
-export default function Terminos({ onAccept }: Props) {
+export default function TerminosPage() {
+  return <Terminos />;
+}
+
+function Terminos({ onAccept }: Props) {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
 

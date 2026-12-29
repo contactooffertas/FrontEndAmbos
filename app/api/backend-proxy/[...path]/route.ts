@@ -4,7 +4,7 @@ const BACKEND = "https://new-backend-lovat.vercel.app/api";
 const ALLOWED_ROOTS = new Set(["affiliates", "terminos"]);
 
 type RouteContext = {
-  params: Promise<{ path: string[] }> | { path: string[] };
+  params: Promise<{ path: string[] }>;
 };
 
 async function proxy(request: Request, context: RouteContext) {
