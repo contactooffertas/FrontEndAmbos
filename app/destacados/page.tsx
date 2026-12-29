@@ -2,7 +2,7 @@
 import MarketImage from "../componentes/MarketImage";
 // app/destacados/page.tsx
 
-import StoreAction from "../componentes/StoreAction";
+import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import { useEffect, useState, Suspense } from "react";
 import MainLayout from "../../app/componentes/MainLayout";
 import { categories } from "../../app/lib/db";
@@ -212,9 +212,9 @@ function DestacadoCard({ featured }: { featured: FeaturedBusiness }) {
         )}
 
         {/* CTA */}
-        <Link href={`/negocio/${b._id}`} className="dest-card__cta">
+        <StoreLink href={`/negocio/${b._id}`} className="dest-card__cta">
           <StoreAction/>
-        </Link>
+        </StoreLink>
       </div>
     </div>
   );

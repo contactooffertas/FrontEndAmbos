@@ -91,8 +91,8 @@ export default function Navbar(){
         const [annRes,chatRes,ordersRes,purchaseRes]=await Promise.all([
           fetch(`${API}/announcements/active`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"}),
           fetch(`${API}/chat/conversations`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"}),
-          fetch(`${API}/orders/${user.role==="seller"?"seller":"my"}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"})
-          ,user.role==="seller"?fetch(API+"/orders/my",{headers:{Authorization:"Bearer "+token},cache:"no-store"}):null
+          fetch(`${API}/orders/${(user.role==="seller"||user.adminCommerce)?"seller":"my"}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"})
+          ,(user.role==="seller"||user.adminCommerce)?fetch(API+"/orders/my",{headers:{Authorization:"Bearer "+token},cache:"no-store"}):null
         ].map(async request=>{try{return await request}catch{return null}}));
 
         if(cancelled||run!==sequence)return;
@@ -107,8 +107,8 @@ export default function Navbar(){
         const chatItems=Array.isArray(chats)?chats.filter((c:any)=>Number(c.unreadCount||0)>0):[];
         const unreadTotal=chatItems.reduce((sum:number,c:any)=>sum+Number(c.unreadCount||0),0);
         setChatUnread(unreadTotal);
-        const sales=user.role==="seller"&&Array.isArray(sellerOrders)?sellerOrders.filter(o=>!o.sellerSeenAt&&(["pending","delivered","returned"].includes(o.status)||o.payment?.status==="verifying"||o.payment?.refundStatus==="requested"||o.deliveryReviewRequestedAt)):[];
-        const mine=user.role==="seller"?purchases:sellerOrders;
+        const sales=(user.role==="seller"||user.adminCommerce)&&Array.isArray(sellerOrders)?sellerOrders.filter(o=>!o.sellerSeenAt&&(["pending","delivered","returned"].includes(o.status)||o.payment?.status==="verifying"||o.payment?.refundStatus==="requested"||o.deliveryReviewRequestedAt)):[];
+        const mine=(user.role==="seller"||user.adminCommerce)?purchases:sellerOrders;
         const bought=Array.isArray(mine)?mine.filter(o=>!o.buyerStatusSeenAt&&(["confirmed","shipped","delivered","returned"].includes(o.status)||o.payment?.status==="rejected")):[];
         setPendingOrders(sales.length);
 
@@ -148,7 +148,7 @@ export default function Navbar(){
     document.addEventListener("visibilitychange",onFocus);
     window.addEventListener("rm-orders-read",onOrdersRead);
     return()=>{cancelled=true;clearInterval(interval);window.removeEventListener("focus",onFocus);document.removeEventListener("visibilitychange",onFocus);window.removeEventListener("rm-orders-read",onOrdersRead)};
-  },[user?.id,user?.role]);
+  },[user?.id,user?.role,user?.adminCommerce]);
 
   const openNotice=async(n:Notice)=>{
     setHighlight(null);
@@ -191,7 +191,7 @@ export default function Navbar(){
             <Link href="/chatpage"><MessageCircle size={15}/>Mensajes</Link>
             <Link href="/servicios"><Wrench size={15}/>Profesionales</Link>
             <Link href="/programa-afiliados"><Handshake size={15}/>Afiliados</Link>
-            {user.role==="seller"&&<><Link href="/negocio"><Store size={15}/>Mi negocio</Link><Link href="/videos/gestion"><Clapperboard size={18}/>Mis videos · Plus</Link><Link href="/mis-productos"><Package size={15}/>Mis productos</Link><Link href="/ordenes"><Package size={15}/>Panel comercial{pendingOrders>0&&<span className="badge" style={{position:"static",marginLeft:"auto"}}>{pendingOrders>9?"9+":pendingOrders}</span>}</Link></>}
+            {(user.role==="seller"||user.adminCommerce)&&<><Link href="/negocio"><Store size={15}/>Mi negocio</Link><Link href="/videos/gestion"><Clapperboard size={18}/>Mis videos{!user.adminCommerce?" · Plus":""}</Link><Link href="/mis-productos"><Package size={15}/>Mis productos</Link><Link href="/ordenes"><Package size={15}/>Panel comercial{pendingOrders>0&&<span className="badge" style={{position:"static",marginLeft:"auto"}}>{pendingOrders>9?"9+":pendingOrders}</span>}</Link></>}
             <Link href="/panel?tab=favorites"><Heart size={17}/>Favoritos</Link><Link href="/panel?tab=purchases"><Package size={15}/>Mis compras</Link>
             <Link href="/eliminaUsuario"><Shield size={15}/>Eliminar cuenta</Link>
             </div><button type="button" className="rmExit" onClick={()=>{setDropdownOpen(false);void logout();router.replace("/")}}><LogOut size={20}/>Cerrar sesión</button>

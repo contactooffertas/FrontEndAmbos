@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import MainLayout from "../../componentes/MainLayout";
 import { CheckCircle, Clock, ShieldCheck } from "lucide-react";
@@ -10,10 +10,10 @@ const API = "https://new-backend-lovat.vercel.app/api";
 function ReturnContent() {
   const params = useSearchParams();
   const router = useRouter();
-  const [state, setState] = useState<"loading" | "ok" | "error">("loading");
-  const [message, setMessage] = useState("Registrando tu regreso del proveedor de pago...");
+  const [state, setState] = useState<"ready" | "loading" | "ok" | "error">("ready");
+  const [message, setMessage] = useState("Volviste del proveedor externo. Si ya completaste el pago, avisale al comercio para que verifique la acreditación.");
 
-  useEffect(() => {
+  const confirmPaid = () => {
     const orderId = params?.get("orderId");
     const token = localStorage.getItem("marketplace_token");
 
@@ -23,6 +23,7 @@ function ReturnContent() {
       return;
     }
 
+    setState("loading");
     fetch(`${API}/orders/${orderId}/payment/returned`, {
       method: "PATCH",
       headers: { Authorization: `Bearer ${token}` },
@@ -37,7 +38,7 @@ function ReturnContent() {
         setState("error");
         setMessage(error.message || "No se pudo registrar el regreso.");
       });
-  }, [params]);
+  };
 
   return (
     <MainLayout>
@@ -56,7 +57,7 @@ function ReturnContent() {
             {state === "ok" ? <CheckCircle size={27} /> : state === "error" ? <ShieldCheck size={27} /> : <Clock size={27} />}
           </div>
           <h1 style={{ margin: 0, color: "#142033", fontSize: "1.35rem" }}>
-            {state === "ok" ? "Pago informado" : state === "error" ? "Revisá tu pedido" : "Verificando regreso"}
+            {state === "ok" ? "Pago informado" : state === "error" ? "Revisá tu pedido" : state === "ready" ? "¿Completaste el pago externo?" : "Verificando regreso"}
           </h1>
           <p style={{ color: "#64748b", lineHeight: 1.55, fontSize: 13 }}>{message}</p>
 
@@ -66,6 +67,7 @@ function ReturnContent() {
             </div>
           )}
 
+          {state === "ready" && <button onClick={confirmPaid} style={{border:0,borderRadius:10,padding:"10px 15px",background:"#14334b",color:"#fff",fontWeight:800,margin:"0 8px 8px 0"}}>Ya pagué · avisar al comercio</button>}
           <button
             onClick={() => router.push("/panel?tab=purchases")}
             style={{

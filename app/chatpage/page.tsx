@@ -412,6 +412,14 @@ function ChatPageInner() {
   const [activeId, setActiveId]             = useState<string | null>(null);
   const [messages, setMessages]             = useState<Message[]>([]);
   const [text, setText]                     = useState("");
+  const contactDraft=useRef("");
+  useEffect(()=>{
+    const conversation=params?.get("conversationId"),product=params?.get("producto"),video=params?.get("video"),business=params?.get("negocio");
+    if(!conversation||contactDraft.current===conversation)return;
+    const valid=(s:string|null)=>!!s&&/^[a-f0-9]{24}$/i.test(s);
+    const link=valid(video)?`https://www.rosariomarket.com.ar/videos?v=${video}`:valid(product)&&valid(business)?`https://www.rosariomarket.com.ar/negocio/${business}?p=${product}`:"";
+    if(link){contactDraft.current=conversation;setText(prev=>prev||"Hola, me interesa esta publicación: "+link);}
+  },[params]);
   const [imgFile, setImgFile]               = useState<File | null>(null);
   const [imgPreview, setImgPreview]         = useState<string | null>(null);
   const [convsLoading, setConvsLoading]     = useState(true);

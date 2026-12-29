@@ -516,6 +516,7 @@ export default function NegocioPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Error guardando");
       setBusiness(data); setSelectedCategories(normalizeBusinessCategories(data.categories, businessCategoryDefs));
+      window.dispatchEvent(new Event("rm-business-updated"));
       setEditing(false); setSelectedFile(null); setLogoPreview(null);
       showToast("success", esNuevo ? "Negocio creado!" : "Negocio actualizado!");
     } catch (error: any) { showToast("error", error.message || "Error al guardar"); }

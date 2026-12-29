@@ -1,6 +1,6 @@
 "use client";
 
-import StoreAction from "../../componentes/StoreAction";
+import StoreAction, {StoreLink} from "../../componentes/StoreAction";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin, Navigation, Store } from "lucide-react";
@@ -109,7 +109,7 @@ export default function RecorridoPage(){
     <section className="route-sheet">
       <div className="route-title"><div className="route-store-icon"><Store/></div><div><h1>{name}</h1><p><MapPin size={14}/> destino seleccionado</p></div></div>
       {user&&destination&&<><div className="route-stats"><div><b>{distanceLabel}</b><span>distancia restante</span></div><div><b>~{minutes} min</b><span>caminando</span></div></div><div className={near?"route-near active":"route-near"}>{near?<><b>¡Estás cerca!</b><span>{name} está a {distanceLabel}.</span></>:<><b>Seguí acercándote</b><span>La ruta se actualiza con tu ubicación. Te avisamos al entrar en 300 m.</span></>}</div></>}
-      <button className="route-store-btn" onClick={()=>router.push(`/negocio/${params.id}`)}><StoreAction/></button>
+      <StoreLink className="route-store-btn" href={`/negocio/${params.id}`}><StoreAction/></StoreLink>
     </section>
   </main>
 }

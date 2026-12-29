@@ -1,7 +1,7 @@
 "use client";
 import MarketImage from "../componentes/MarketImage";
 import {useVideoView} from "./useVideoView";
-import StoreAction from "../componentes/StoreAction";
+import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {useSearchParams,useRouter} from "next/navigation";
@@ -93,7 +93,7 @@ function Player({c,active,warm,muted,silence,toggle,act}:{c:Clip;warm:boolean;si
     <div className={css.caption}>
       <Link href={"/negocio/"+c.shop.id}>{c.shop.logo?<MarketImage src={c.shop.logo} alt=""/>:<Store/>}{c.shop.name}</Link>
       <p>{c.title}</p>
-      <Link href={"/negocio/"+c.shop.id} className={css.visit}><StoreAction/></Link>
+      <StoreLink href={"/negocio/"+c.shop.id} videoId={c.id} className={css.visit}><StoreAction/></StoreLink>
     </div>
   </article>
 }
@@ -204,7 +204,7 @@ export function Feed(){
       <div className={css.tabs}>
         <button aria-pressed={!saved&&!id} onClick={reset} title="Mezclar videos">Explorar</button>
         <button aria-pressed={saved} onClick={()=>{if(!token()){login();return}reset();setSaved(true)}}><Bookmark size={16}/> Favoritos</button>
-        {user?.role==="seller"&&<Link href="/videos/gestion">Mis videos</Link>}
+        {(user?.role==="seller"||user?.adminCommerce)&&<Link href="/videos/gestion">Mis videos</Link>}
       </div>
       {hidden.length>0&&<details><summary>Tiendas ocultas ({hidden.length})</summary>{hidden.map(h=><button key={h._id} onClick={async()=>{try{await call("/hidden/"+h._id,"PUT",{hide:false});setReload(n=>n+1)}catch(e){setNotice(message(e))}}}>Mostrar {h.name}</button>)}</details>}
       {term&&<button onClick={reset}>Quitar filtro · {term} ×</button>}
@@ -221,7 +221,7 @@ export function Feed(){
       {retry&&nearEnd&&<button onClick={()=>setRetry(false)} style={{position:"absolute",top:"20%",left:"12%",zIndex:7,padding:"10px 16px",background:"#ff7814",borderRadius:24,color:"#102941"}}>Reintentar carga</button>}
       {items.length>1&&<div className={css.arrows}><button aria-label="Anterior" disabled={!index} onClick={()=>go(index-1)}><ChevronUp/></button><button aria-label="Siguiente" disabled={index===items.length-1} onClick={()=>go(index+1)}><ChevronDown/></button></div>}
     </div>:<div className={css.empty}><LoadingBag/><h2>{busy?"Cargando videos…":error|| (id?"Este video no está disponible":term?"Sin resultados":saved?"Todavía no guardaste videos":"Próximamente, videos de las tiendas")}</h2>
-      {!busy&&(error?<button onClick={()=>setReload(n=>n+1)}>Reintentar</button>:id||term||saved?<button onClick={reset}>Explorar videos</button>:<><p>Descubrí productos de Rosario en videos de hasta 90 segundos.</p><Link href={user?.role==="seller"?"/videos/gestion":"/"}>{user?.role==="seller"?"Publicar con Plus":"Explorar el catálogo"}</Link></>)}</div>}
+      {!busy&&(error?<button onClick={()=>setReload(n=>n+1)}>Reintentar</button>:id||term||saved?<button onClick={reset}>Explorar videos</button>:<><p>Descubrí productos de Rosario en videos de hasta 90 segundos.</p><Link href={(user?.role==="seller"||user?.adminCommerce)?"/videos/gestion":"/"}>{(user?.role==="seller"||user?.adminCommerce)?(user?.adminCommerce?"Publicar video":"Publicar con Plus"):"Explorar el catálogo"}</Link></>)}</div>}
   </div>
 }
 

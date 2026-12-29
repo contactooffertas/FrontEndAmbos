@@ -1,5 +1,5 @@
 "use client";
-import StoreAction from "../componentes/StoreAction";
+import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import Link from "next/link";
 import { ArrowUpRight, Store, BriefcaseBusiness } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -34,9 +34,9 @@ export function Related({id}:{id:string}){
           {item.product?<small>Producto relacionado · <Link href={href+"?p="+item.product.id}>{item.product.name}</Link></small>
             :<small>{item.service?"Coincide con el oficio":"Coincide con el rubro"}</small>}
         </div>
-        <Link href={href} aria-label={(item.service?"Ver perfil de ":"Entrar a la tienda de ")+item.name}>
+        <StoreLink href={href} productId={item.product?.id} aria-label={(item.service?"Ver perfil de ":"Entrar a la tienda de ")+item.name}>
           {item.service?<>Ver perfil <ArrowUpRight size={16} aria-hidden/></>:<StoreAction/>}
-        </Link>
+        </StoreLink>
       </div>;
     })}
     {items.length>3&&<button type="button" className={s.secondary} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>

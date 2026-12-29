@@ -1,6 +1,6 @@
 "use client";
 import MarketImage from "../componentes/MarketImage";
-import StoreAction from "../componentes/StoreAction";
+import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import { publicRead } from "./publicRead";
 import { LicenseLabel, LicenseAdmin, compressProof, type License } from "./License";
 import { useEffect, useRef, useState } from "react";
@@ -627,7 +627,7 @@ export default function ServiciosPage() {
             ) : (
               <div className="nearby-business-list">
                 {relatedBusinesses.map((business) => (
-                  <Link href={`/negocio/${business._id}`} className="nearby-business-row" key={business._id}>
+                  <StoreLink href={`/negocio/${business._id}`} className="nearby-business-row" key={business._id}>
                     <MarketImage src={business.logo || "/assets/offerton.jpg"} alt={business.name} />
                     <div className="nearby-business-copy">
                       <b>{business.name}</b>
@@ -638,7 +638,7 @@ export default function ServiciosPage() {
                       </small>
                     </div>
                     <StoreAction/>
-                  </Link>
+                  </StoreLink>
                 ))}
               </div>
             )}

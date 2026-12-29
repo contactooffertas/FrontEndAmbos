@@ -127,6 +127,7 @@ export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favor
     <div className={css.head}><h2><Clapperboard/>{admin?"Videos denunciados":favorites?"Videos favoritos":"Mis videos"}</h2>
       <Link href="/videos">Ver videos →</Link><button onClick={refresh}>Actualizar</button></div>
     {admin&&<p>Los videos en revisión están ocultos. Mirá el contenido antes de aprobarlo. Para desbloquear una tienda, usá Negocios.</p>}
+    {mine&&data?.adminCommerce&&<p style={{color:"#133952",fontWeight:700}}>Cuenta administradora · Publicación de videos habilitada</p>}
     {!admin&&!favorites&&data&&(data.plus?<UploadForm done={()=>{setNote("Video publicado en Videos");refresh()}}/>:<div className={css.plan}><strong>Rosario Market Plus</strong><p>{data.shop?"Para publicar o editar videos necesitás una suscripción vigente y tu tienda activa.":"Creá tu tienda para publicar con una suscripción Plus."} Ver videos es gratis.</p><Link href="/negocio">Ir a mi negocio →</Link></div>)}
     {mine&&data&&data.items.length>0&&<div className={css.audience}>
       <div className={css.total}><Eye size={27} aria-hidden="true"/><div><span>Reproducciones totales</span>

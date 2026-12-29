@@ -1,6 +1,6 @@
 "use client";
 import MarketImage from "../componentes/MarketImage";
-import StoreAction from "../componentes/StoreAction";
+import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import {VideoManager} from "../videos/Manager";
 import OrderTicket from "../componentes/OrderTicket";
 import { removeHistory } from "../componentes/removeHistory";
@@ -353,15 +353,26 @@ function OrderPaymentBox({ order, onChanged }: { order: Purchase; onChanged: () 
         await Swal.fire({ icon: "error", title: data.message || "No se pudo iniciar el pago" });
         return;
       }
-      window.open(data.redirectUrl, "_blank", "noopener,noreferrer");
-      await Swal.fire({
+      const destination = new URL(data.redirectUrl);
+      if(destination.protocol !== "https:" || destination.username || destination.password) throw new Error("El enlace de pago no es válido.");
+      const total = Number(order.total).toLocaleString("es-AR",{style:"currency",currency:"ARS"});
+      const providerName = provider === "bna" ? "BNA · +Pagos Nación" : provider === "santafe" ? "Banco Santa Fe · PlusPagos" : "Mercado Pago";
+      const confirmation = await Swal.fire({
         icon: "info",
-        title: "Pago abierto en el proveedor",
-        html: "Completá el pago en la página oficial. <b>No cierres Rosario Market</b>. Cuando termines, volvé acá y tocá “Ya pagué”.",
-        confirmButtonText: "Entendido",
+        title: "Vas a pagar fuera de Rosario Market",
+        text: `Comercio: ${order.businessName || "Vendedor del pedido"}. Total: ${total}. Medio: ${providerName}. Destino: ${destination.hostname}. El enlace pertenece al comercio. Verificá el destinatario y el importe antes de pagar. Rosario Market no recibe el dinero ni tus datos de tarjeta. Al finalizar, volvé a Mis compras y tocá “Ya pagué”.`,
+        showCancelButton:true,
+        confirmButtonText: "Continuar al pago externo",
+        cancelButtonText: "Volver",
         confirmButtonColor: "#f97316",
+        cancelButtonColor:"#14334b",
+        reverseButtons:true
       });
       onChanged();
+      if(confirmation.isConfirmed) window.location.assign(destination.href);
+    } catch(error) {
+      const Swal=(await import("sweetalert2")).default;
+      await Swal.fire({icon:"error",title:"No se pudo abrir el pago",text:error instanceof Error?error.message:"Volvé a intentar.",confirmButtonColor:"#f97316"});
     } finally {
       setStarting(null);
     }
@@ -428,11 +439,15 @@ function OrderPaymentBox({ order, onChanged }: { order: Purchase; onChanged: () 
             {payment?.method === "bna" ? "BNA · +Pagos Nación" : payment?.method === "santafe" ? "Banco Santa Fe · PlusPagos" : "Mercado Pago"}
           </div>
           <div style={{ fontSize: "0.76rem", color: "#64748b", marginTop: 3 }}>{statusText[payment?.status || "unpaid"]}</div>
+          <p style={{margin:"6px 0",fontSize:"0.76rem",lineHeight:1.45,color:"#475569"}}>El dinero se paga directamente al comercio, fuera de Rosario Market. Verificá el importe y destinatario en el proveedor.</p>
           {payment?.status === "pending" && (
+            <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
+            <button disabled={starting!==null} onClick={()=>startPayment(payment.method as "bna"|"santafe"|"mercadopago")} style={{marginTop:9,border:0,borderRadius:9,padding:"8px 12px",background:"#14334b",color:"#fff",fontWeight:800,cursor:"pointer"}}>Abrir enlace de pago</button>
             <button onClick={markReturned} style={{ marginTop: 9, border: 0, borderRadius: 9, padding: "8px 12px", background: "#f97316", color: "#fff", fontWeight: 800, cursor: "pointer" }}>
               Ya pagué · verificar
-            </button>
+            </button></div>
           )}
+          {payment?.status === "rejected" && ["pending","confirmed"].includes(order.status) && <button disabled={starting!==null} onClick={()=>startPayment(payment.method as "bna"|"santafe"|"mercadopago")} style={{marginTop:9,border:0,borderRadius:9,padding:"8px 12px",background:"#14334b",color:"#fff",fontWeight:800}}>Volver a intentar el pago externo</button>}
           {payment?.status === "verifying" && (
             <p style={{ margin: "8px 0 0", fontSize: "0.75rem", color: "#1d4ed8", lineHeight: 1.45 }}>
               Esperando confirmación de acreditación. El envío permanece bloqueado hasta entonces.
@@ -452,11 +467,11 @@ function OrderPaymentBox({ order, onChanged }: { order: Purchase; onChanged: () 
         </>
       ) : (
         <>
-          <p style={{ margin: "0 0 8px", fontSize: "0.76rem", color: "#64748b" }}>Los datos de tarjeta se cargan únicamente en el proveedor de pago.</p>
+          <p style={{ margin: "0 0 8px", fontSize: "0.76rem", color: "#64748b" }}>Pagás directamente al comercio en su enlace externo. Rosario Market no recibe el dinero ni solicita datos de tarjeta. Verificá el destinatario y el total antes de confirmar.</p>
           <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>
-            {methods?.bna?.enabled && <button onClick={() => startPayment("bna")} disabled={starting !== null} style={{ border: 0, borderRadius: 9, padding: "8px 11px", background: "#142337", color: "#fff", fontWeight: 800, cursor: "pointer", fontSize: "0.75rem" }}>{starting === "bna" ? "Abriendo..." : "Pagar con BNA"}</button>}
-            {methods?.santafe?.enabled && <button onClick={() => startPayment("santafe")} disabled={starting !== null} style={{ border: 0, borderRadius: 9, padding: "8px 11px", background: "#f97316", color: "#fff", fontWeight: 800, cursor: "pointer", fontSize: "0.75rem" }}>{starting === "santafe" ? "Abriendo..." : "Pagar con Banco Santa Fe"}</button>}
-            {methods?.mercadopago?.enabled && <button onClick={() => startPayment("mercadopago")} disabled={starting !== null} style={{ border: 0, borderRadius: 9, padding: "8px 11px", background: "#009ee3", color: "#fff", fontWeight: 800, cursor: "pointer", fontSize: "0.75rem" }}>{starting === "mercadopago" ? "Abriendo..." : "Pagar con Mercado Pago"}</button>}
+            {methods?.bna?.enabled && <button onClick={() => startPayment("bna")} disabled={starting !== null} style={{ border: 0, borderRadius: 9, padding: "8px 11px", background: "#142337", color: "#fff", fontWeight: 800, cursor: "pointer", fontSize: "0.75rem" }}>{starting === "bna" ? "Abriendo..." : "Ir a BNA · pago externo"}</button>}
+            {methods?.santafe?.enabled && <button onClick={() => startPayment("santafe")} disabled={starting !== null} style={{ border: 0, borderRadius: 9, padding: "8px 11px", background: "#f97316", color: "#fff", fontWeight: 800, cursor: "pointer", fontSize: "0.75rem" }}>{starting === "santafe" ? "Abriendo..." : "Ir a Banco Santa Fe · pago externo"}</button>}
+            {methods?.mercadopago?.enabled && <button onClick={() => startPayment("mercadopago")} disabled={starting !== null} style={{ border: 0, borderRadius: 9, padding: "8px 11px", background: "#009ee3", color: "#fff", fontWeight: 800, cursor: "pointer", fontSize: "0.75rem" }}>{starting === "mercadopago" ? "Abriendo..." : "Ir a Mercado Pago · pago externo"}</button>}
           </div>
         </>
       )}
@@ -688,7 +703,7 @@ function PanelContent() {
     const { isConfirmed } = await Swal.fire({
       title: "Confirmar pedido",
       html: `<p style="margin-bottom:1rem">Total: <strong>$${cartTotalFinal.toLocaleString("es-AR")}</strong></p>${businessListHtml}
-             <p style="color:#6b7280;font-size:.82rem;margin-top:1rem">Vas a poder contactar a cada negocio por WhatsApp.</p>`,
+             <p style="color:#6b7280;font-size:.82rem;margin-top:1rem">Confirmar el pedido no realiza ningún cobro. Después podrás pagar directamente a cada comercio en su enlace externo, o coordinar por WhatsApp.</p>`,
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "Confirmar pedido",
@@ -707,7 +722,7 @@ function PanelContent() {
       Swal.fire({
         icon: "success",
         title: "Pedido realizado!",
-        text: "Pedido creado. Podés pagar online si el comercio lo habilitó o continuar con trato directo.",
+        text: "Pedido creado sin cobro. En Mis compras podés acceder al enlace de pago de cada comercio o coordinar directamente.",
         timer: 2500,
         showConfirmButton: false,
       });
@@ -958,7 +973,7 @@ function PanelContent() {
                     <CreditCard size={16} /> Confirmar pedido
                   </button>
                   <p className="cart-summary-note">
-                    Podés pagar online si el comercio lo habilitó o coordinar directamente
+                    Confirmar no cobra dinero. Cada comercio recibe el pago por su propio enlace externo o mediante trato directo.
                   </p>
                 </div>
               </div>
@@ -1192,7 +1207,7 @@ function PanelContent() {
                       {business.blocked && <small>Negocio no disponible por ahora</small>}
                     </div>
                     <div className="panel-favorite-actions">
-                      {!business.blocked && <Link href={`/negocio/${business._id}`}><StoreAction/></Link>}
+                      {!business.blocked && <StoreLink href={`/negocio/${business._id}`}><StoreAction/></StoreLink>}
                       <button type="button" onClick={() => removeFavoriteBusiness(business._id)} aria-label={`Quitar ${business.name} de favoritos`}>
                         <Heart size={15} fill="currentColor" /> Quitar
                       </button>

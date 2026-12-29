@@ -3,7 +3,7 @@ import MarketImage from "./MarketImage";
 // app/componentes/categoria.tsx
 // ✅ Categorías siempre visibles — datos estáticos de lib/db, productos desde API
 
-import StoreAction from "./StoreAction";
+import StoreAction, {StoreLink} from "./StoreAction";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -224,9 +224,9 @@ function ProductCard({
             {following ? "Siguiendo" : "Seguir"}
           </button>
           {bizId && (
-            <Link href={`/negocio/${bizId}`} className="cat-visit-btn">
+            <StoreLink href={`/negocio/${bizId}`} productId={product._id} className="cat-visit-btn">
               <StoreAction/>
-            </Link>
+            </StoreLink>
           )}
         </div>
       </div>

@@ -41,6 +41,7 @@ export interface AuthUser {
   role:                 "user" | "seller" | "admin";
   avatar?:              string;
   businessId?:          string;
+  adminCommerce?:       boolean;
   notificationsEnabled: boolean;
   productAlerts?: boolean;
   locationEnabled:      boolean;
@@ -78,6 +79,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {}
     setLoading(false);
   }, []);
+
+  useEffect(() => {
+    if(user?.role !== "admin")return;
+    let cancelled=false;
+    const refresh=async()=>{
+      const token=getToken();if(!token)return;
+      try{
+        const res=await fetch(API+"/business/admin-capability",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+        if(!res.ok)return;
+        const d=await res.json();
+        if(cancelled||getToken()!==token)return;
+        setUser(prev=>{
+          if(!prev||prev.id!==user.id)return prev;
+          const enabled=d.enabled===true;
+          const businessId=enabled?d.businessId||undefined:prev.businessId;
+          if(prev.adminCommerce===enabled&&prev.businessId===businessId)return prev;
+          const next={...prev,adminCommerce:enabled,businessId};
+          localStorage.setItem("marketplace_user",JSON.stringify(next));return next;
+        });
+      }catch{}
+    };
+    void refresh();window.addEventListener("focus",refresh);window.addEventListener("rm-business-updated",refresh);
+    return()=>{cancelled=true;window.removeEventListener("focus",refresh);window.removeEventListener("rm-business-updated",refresh);};
+  },[user?.id,user?.role]);
 
   // ── Registrar Service Worker ──
   useEffect(() => {

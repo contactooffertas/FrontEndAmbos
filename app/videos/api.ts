@@ -1,6 +1,6 @@
 export const api="https://new-backend-lovat.vercel.app/api/videos";
 export type Clip={views?:number;id:string;title:string;shop:{id:string;name:string;logo:string};likes:number;liked:boolean;saved:boolean;own:boolean;duration:number;status:"paused"|"review"|"deleted"|"live";reason?:string;blocked?:boolean;available:boolean;reportedAt?:string};
-export type List={totalViews?:number;videoCount?:number;items:Clip[];next?:string;plus?:boolean;shop?:string};
+export type List={totalViews?:number;videoCount?:number;items:Clip[];next?:string;plus?:boolean;adminCommerce?:boolean;shop?:string};
 export function token(){return localStorage.getItem("marketplace_token")}
 export async function call(path:string,method="GET",data?:object,signal?:AbortSignal){
   const headers:Record<string,string>={};

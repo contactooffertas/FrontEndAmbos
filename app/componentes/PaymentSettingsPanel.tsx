@@ -112,7 +112,7 @@ export default function PaymentSettingsPanel({
       await Swal.fire({
         icon: "success",
         title: "Métodos de cobro guardados",
-        text: "Los cambios ya están disponibles también en tu panel de órdenes.",
+        text: "Tus compradores verán únicamente los medios habilitados y pagarán directamente a tu cuenta.",
         timer: 2200,
         showConfirmButton: false,
       });
@@ -177,8 +177,7 @@ export default function PaymentSettingsPanel({
           lineHeight: 1.5,
         }}
       >
-        Elegí cómo querés cobrar. Pegá únicamente el link oficial de tu comercio.
-        Nunca cargues usuario, contraseña, token bancario ni datos de tarjeta.
+        Cada comercio configura sus propios enlaces de cobro. Generá el link desde tu cuenta de Mercado Pago, BNA o Banco Santa Fe y pegalo aquí. El comprador pagará fuera de Rosario Market, directamente en tu cuenta. No cargues contraseñas, tokens ni datos de tarjeta.
       </p>
 
       {([
@@ -223,7 +222,8 @@ export default function PaymentSettingsPanel({
 
             <input
               type="url"
-              placeholder="https://link-oficial-de-pago..."
+              placeholder={key === "mercadopago" ? "Pegá tu link de Mercado Pago" : "Pegá tu link de cobro HTTPS"}
+              aria-label={`Tu enlace de cobro de ${label}`}
               value={settings[key].paymentLink}
               onChange={(e) =>
                 setSettings((prev) => ({
@@ -240,15 +240,15 @@ export default function PaymentSettingsPanel({
                 fontSize: 12,
               }}
             />
-            {key === "mercadopago" && (
+            {key === "mercadopago" && (mpConnection.available || mpConnection.connected) && (
               <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: mpConnection.connected ? "#ecfdf5" : "#eff6ff", border: `1px solid ${mpConnection.connected ? "#a7f3d0" : "#bfdbfe"}` }}>
                 <div style={{ fontSize: 12, fontWeight: 800, color: mpConnection.connected ? "#047857" : "#1d4ed8", marginBottom: 6 }}>
                   {mpConnection.connected ? "✓ Mercado Pago automático conectado" : "Pago automático por producto y monto"}
                 </div>
                 <p style={{ margin: "0 0 8px", color: "#64748b", fontSize: 11, lineHeight: 1.45 }}>
                   {mpConnection.connected
-                    ? "Cada pedido abrirá con sus productos y el total exacto en tu cuenta."
-                    : "El link manual seguirá disponible. Cuando Rosario Market active la pasarela, conectá tu cuenta una sola vez."}
+                    ? "Si no cargás un link manual, cada pedido abrirá con sus productos y el total exacto en tu cuenta conectada. Si cargás tu propio link, se usará ese primero."
+                    : "El link manual de tu cuenta es suficiente. Opcionalmente podés conectar tu cuenta para generar enlaces con el importe del pedido."}
                 </p>
                 {mpConnection.connected ? (
                   <button type="button" onClick={disconnectMercadoPago} style={{ border: "1px solid #fecaca", background: "#fff", color: "#b91c1c", borderRadius: 8, padding: "6px 9px", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>

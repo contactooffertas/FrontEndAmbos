@@ -1,6 +1,6 @@
 "use client";
 import MarketImage from "../../componentes/MarketImage";
-import StoreAction from "../../componentes/StoreAction";
+import StoreAction, {StoreLink} from "../../componentes/StoreAction";
 import { publicRead } from "../publicRead";
 import { LicenseLabel } from "../License";
 import { useEffect, useState } from "react";
@@ -169,7 +169,7 @@ export default function ServiceDetail() {
             </p>
             <div className="nearby-business-list">
               {data.recommendedBusinesses.map((b: any) => (
-                <Link href={`/negocio/${b._id}`} key={b._id} className="nearby-business-row">
+                <StoreLink href={`/negocio/${b._id}`} key={b._id} className="nearby-business-row">
                   <MarketImage src={b.logo || "/assets/navbarbolsa.png"} alt="" />
                   <div className="nearby-business-copy">
                     <b>{b.name}</b>
@@ -177,7 +177,7 @@ export default function ServiceDetail() {
                     {b.distanceLabel && <small><Navigation /> {b.distanceLabel}</small>}
                   </div>
                   <StoreAction/>
-                </Link>
+                </StoreLink>
               ))}
             </div>
           </section>

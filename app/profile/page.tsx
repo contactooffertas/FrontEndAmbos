@@ -1,7 +1,7 @@
 "use client";
 import MarketImage from "../componentes/MarketImage";
 
-import StoreAction from "../componentes/StoreAction";
+import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import ReturnInvite from "../componentes/ReturnInvite";
 // app/profile/page.tsx
 
@@ -989,7 +989,8 @@ export default function ProfilePage() {
               <div className="profile-quick-links">
                 {u.role === "user" && <Link href="/servicios?panel=1" className="btn btn-outline profile-quick-btn"><Wrench size={15} strokeWidth={1.75}/> Panel de mis servicios</Link>}
                 <Link href="/mis-productos" className="btn btn-outline profile-quick-btn"><Package size={15} strokeWidth={1.75}/> Mis productos</Link>
-                {u.businessId && <Link href={`/negocio?id=${u.businessId}`} className="btn btn-outline profile-quick-btn"><Store size={15} strokeWidth={1.75}/> Mi negocio</Link>}
+                {(u.businessId || user.adminCommerce) && <Link href="/negocio" className="btn btn-outline profile-quick-btn"><Store size={15} strokeWidth={1.75}/> {u.businessId?"Mi negocio":"Crear mi negocio"}</Link>}
+                {user.adminCommerce&&<Link href="/videos/gestion" className="btn btn-outline profile-quick-btn">Mis videos</Link>}
                 <Link href={latestConvId&&totalUnread>0?`/chatpage?conversationId=${latestConvId}`:"/chatpage"} className="btn profile-quick-btn profile-chat-btn">
                   <MessageCircle size={15} strokeWidth={1.75}/>
                   {totalUnread>0?`Ver chats (${totalUnread>99?"99+":totalUnread})`:"Ir a mis chats"}
@@ -1074,7 +1075,7 @@ export default function ProfilePage() {
                         </div>
                       </Link>
                       <div className="profile-followed-biz-actions">
-                        <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-btn profile-followed-biz-btn--visit"><StoreAction/></Link>
+                        <StoreLink href={`/negocio/${biz._id}`} className="profile-followed-biz-btn profile-followed-biz-btn--visit"><StoreAction/></StoreLink>
                         <ReportModal targetType="business" targetId={biz._id} targetName={biz.name} token={getToken()||""} onRequireAuth={async()=>{}}/>
                       </div>
                     </div>
@@ -1206,7 +1207,7 @@ export default function ProfilePage() {
                         </div>
                       </Link>
                       <div className="profile-followed-biz-actions">
-                        <Link href={`/negocio/${biz._id}`} className="profile-followed-biz-btn profile-followed-biz-btn--visit"><StoreAction/></Link>
+                        <StoreLink href={`/negocio/${biz._id}`} className="profile-followed-biz-btn profile-followed-biz-btn--visit"><StoreAction/></StoreLink>
                         <ReportModal targetType="business" targetId={biz._id} targetName={biz.name} token={getToken()||""} onRequireAuth={async()=>{}}/>
                         <button className="profile-followed-biz-btn profile-followed-biz-btn--unfollow" onClick={()=>handleUnfollow(biz._id,biz.name)}>Dejar de seguir</button>
                       </div>

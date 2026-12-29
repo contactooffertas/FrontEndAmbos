@@ -1,5 +1,6 @@
 // app/context/Providers.tsx
 "use client";
+import { AdminContactProvider } from "./AdminContactContext";
 import { AuthProvider } from "./authContext";
 import { CartProvider } from "./cartContext";
 import { TrackingProvider } from "./TrackingContext";
@@ -15,7 +16,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <TrackingProvider>
         <CartProvider>
           <ApiHealthGuard>
-            {children}
+            <AdminContactProvider>{children}</AdminContactProvider>
           </ApiHealthGuard>
         </CartProvider>
       </TrackingProvider>

@@ -23,7 +23,7 @@ export default function SellerOnboardingBanner() {
   const relevantRoute = pathname === "/profile" || pathname === "/mis-productos";
 
   useEffect(() => {
-    if (!relevantRoute || loading || !user || user.role === "admin") return;
+    if (!relevantRoute || loading || !user || (user.role === "admin" && !user.adminCommerce)) return;
 
     const token = localStorage.getItem("marketplace_token");
     if (!token) return;
@@ -67,7 +67,7 @@ export default function SellerOnboardingBanner() {
     return () => { delete document.documentElement.dataset.rmBusiness; };
   }, [business, relevantRoute]);
 
-  if (!relevantRoute || loading || !user || user.role === "admin" || checking) return null;
+  if (!relevantRoute || loading || !user || (user.role === "admin" && !user.adminCommerce) || checking) return null;
 
   if (business?._id) {
     if (pathname !== "/profile") return null;
