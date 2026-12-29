@@ -1,5 +1,5 @@
 "use client";
-import {OfficialBadge} from "../../componentes/OfficialIdentity";
+import {OfficialBadge,ProfessionalIdentityBadge} from "../../componentes/OfficialIdentity";
 import MarketImage from "../../componentes/MarketImage";
 import StoreAction, {StoreLink} from "../../componentes/StoreAction";
 import { publicRead } from "../publicRead";
@@ -84,7 +84,7 @@ export default function ServiceDetail() {
           </div>
           <div className="profile-main">
             <div className="provider-name">
-              <h1>{p.displayName}</h1>
+              <h1>{p.displayName}</h1><ProfessionalIdentityBadge id={String(id)}/>
               {p.verificationStatus === "verified" && <BadgeCheck />}
             </div>
             <p>{p.headline || p.trades.join(" · ")}</p>

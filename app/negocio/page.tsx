@@ -65,7 +65,7 @@ function normalizeBusinessCategories(values?: string[], definitions = MARKET_CAT
 interface Business {
   _id?: string; name: string; description: string; city: string; phone: string;
   logo?: string; logoPublicId?: string; rating?: number; totalRatings?: number;
-  totalProducts?: number; verified?: boolean; owner?: string; followers?: string[];
+  totalProducts?: number; verified?: boolean; identityOfficial?: boolean; owner?: string; followers?: string[];
   categories?: string[]; location?: { type: string; coordinates: [number, number] }; address?: string;
   // ── Bloqueo de negocio ──
   blocked?: boolean;
@@ -853,7 +853,7 @@ export default function NegocioPage() {
           <div className="negocio-info">
             {editing && isOwner ? (
               <div className="negocio-edit-fields">
-                {official?<label className={officialCss.lockedName}><OfficialAdminLabel/><input className="negocio-input" aria-label="Nombre oficial del negocio" value={OFFICIAL_NAME} readOnly/>Nombre exclusivo reservado a tu cuenta administradora.</label>:<input className="negocio-input" placeholder="Nombre del negocio" value={business.name} onChange={e => setBusiness({ ...business, name: e.target.value })} />}
+                {official?<label className={officialCss.lockedName}><OfficialAdminLabel/><input className="negocio-input" aria-label="Nombre oficial del negocio" value={OFFICIAL_NAME} readOnly/>Nombre exclusivo reservado a tu cuenta administradora.</label>:<input className="negocio-input" placeholder="Nombre del negocio" value={business.name} readOnly={business.identityOfficial===true} onChange={e => setBusiness({ ...business, name: e.target.value })} />}{!official&&business.identityOfficial&&<small>Nombre protegido. Solicitá al administrador retirar la certificación para cambiarlo.</small>}
                 <textarea className="negocio-textarea" placeholder="Descripcion" value={business.description} onChange={e => setBusiness({ ...business, description: e.target.value })} />
                 <input className="negocio-input" placeholder="Ciudad" value={business.city} onChange={e => setBusiness({ ...business, city: e.target.value })} />
                 <input className="negocio-input" placeholder="Numero de celular" value={business.phone} onChange={e => setBusiness({ ...business, phone: e.target.value })} />
@@ -874,6 +874,7 @@ export default function NegocioPage() {
                     </span>
                   )}
                 </div>
+                {!official&&<OfficialBadge businessId={business._id}/>}
                 {official?<OfficialAdminLabel/>:business.verified ? <span className="negocio-badge"><CheckCircle size={13} /> Verificado</span> : <span className="negocio-badge unverified">Comercio no verificado</span>}
                 {official?<OfficialCategory/>:<CategoryBadges categories={business.categories} categoryDefs={businessCategoryDefs} />}
                 <p className="negocio-description">{business.description || "Agrega una descripcion de tu negocio."}</p>

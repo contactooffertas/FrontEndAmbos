@@ -740,6 +740,7 @@ export default function NegocioPublicoPage() {
             {official?<OfficialAdminLabel/>:<div className="rm-store-label"><ShoppingBag size={15}/> Rosario Market</div>}
             <div className="nid-name-row">
               <h1 className="nid-name">{official?OFFICIAL_NAME:business.name}</h1>
+              {!official&&<OfficialBadge businessId={id}/>}
               {official?<OfficialBadge businessId={id} full/>:business.verified ? (
                 <span className="nid-badge nid-badge--verified"><CheckCircle size={11} /> Verificado</span>
               ) : (

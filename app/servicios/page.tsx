@@ -1,5 +1,5 @@
 "use client";
-import {OfficialBadge} from "../componentes/OfficialIdentity";
+import {OfficialBadge,ProfessionalIdentityBadge} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import { publicRead } from "./publicRead";
@@ -90,6 +90,7 @@ type Provider = License & {
   experienceYears: number;
   received: boolean;
   verificationStatus: string;
+  identityOfficial?: boolean;
   availableNow: boolean;
   emergencyService: boolean;
   neighborhoods: string[];
@@ -303,7 +304,7 @@ export default function ServiciosPage() {
     if (!r.ok) {
       detail = r.status===401 || r.status===403 ? "Revisá tu sesión y los permisos de tu cuenta."
         : r.status===413 ? "Las fotos son demasiado grandes. Elegí imágenes más pequeñas."
-        : r.status===400 || r.status===422 ? (await r.json().catch(()=>null))?.message || "Revisá los datos ingresados."
+        : r.status===400 || r.status===409 || r.status===422 ? (await r.json().catch(()=>null))?.message || "Revisá los datos ingresados."
         : "El servidor no pudo guardar el perfil. Conservamos los datos del formulario para que puedas volver a intentar.";
       throw Error("profile");
     }
@@ -573,7 +574,7 @@ export default function ServiciosPage() {
                 </div>
                 <div className="provider-body">
                   <div className="provider-name">
-                    <h3>{p.displayName}</h3>
+                    <h3>{p.displayName}</h3><ProfessionalIdentityBadge id={p._id}/>
                     {p.verificationStatus === "verified" && (
                       <BadgeCheck aria-label="Verificado" />
                     )}
@@ -745,7 +746,9 @@ export default function ServiciosPage() {
                     name="displayName"
                     required
                     defaultValue={mine?.displayName}
+                    readOnly={mine?.identityOfficial===true}
                   />
+                  {mine?.identityOfficial&&<small>Nombre protegido. Contactá a administración para modificarlo.</small>}
                 </label>
                 <label>
                   Años de experiencia

@@ -1,5 +1,5 @@
 "use client";
-import {OfficialBadge,OfficialBusinessLink} from "../componentes/OfficialIdentity";
+import {OfficialBadge,OfficialBusinessLink,ProfessionalIdentityBadge} from "../componentes/OfficialIdentity";
 import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import Link from "next/link";
 import { ArrowUpRight, Store, BriefcaseBusiness } from "lucide-react";
@@ -31,7 +31,7 @@ export function Related({id}:{id:string}){
       const href=(item.service?"/servicios/":"/negocio/")+item.id;
       return <div key={item.id} className={s.shop}>
         {item.service?<BriefcaseBusiness aria-hidden/>:<Store aria-hidden/>}
-        <div><strong>{item.name}</strong>{!item.service&&<OfficialBadge businessId={item.id}/>}
+        <div><strong>{item.name}</strong>{item.service?<ProfessionalIdentityBadge id={item.id}/>:<OfficialBadge businessId={item.id}/>}
           {item.product?<small>Producto relacionado · <Link href={href+"?p="+item.product.id}>{item.product.name}</Link></small>
             :<small>{item.service?"Coincide con el oficio":"Coincide con el rubro"}</small>}
         </div>

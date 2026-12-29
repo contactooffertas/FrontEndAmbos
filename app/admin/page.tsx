@@ -22,6 +22,7 @@ import {VideoManager} from "../videos/Manager";
 import {Clapperboard} from "lucide-react";
 import AdminFunnel from '../componentes/AdminFunnel';
 import AdminSearchDictionary from '../componentes/AdminSearchDictionary';
+import AdminIdentities from '../componentes/AdminIdentities';
 
 const API = 'https://new-backend-lovat.vercel.app/api';
 function getToken() { return typeof window !== 'undefined' ? localStorage.getItem('marketplace_token') : null; }
@@ -62,7 +63,7 @@ async function panelRequest(path:string,opts:RequestInit={}){
 function apiFetch(path:string,opts?:RequestInit){return panelRequest('/admin'+path,opts)}
 function apiDirectFetch(path:string,opts?:RequestInit){return panelRequest(path,opts)}
 
-type Tab = 'dashboard' | 'videos' | 'funnel' | 'search-dictionary' | 'users' | 'businesses' | 'featured-biz' | 'featured-products' | 'reports' | 'product-reviews' | 'subscribers' | 'announcements' | 'business-appeals' | 'delivery-review';
+type Tab = 'identities' | 'dashboard' | 'videos' | 'funnel' | 'search-dictionary' | 'users' | 'businesses' | 'featured-biz' | 'featured-products' | 'reports' | 'product-reviews' | 'subscribers' | 'announcements' | 'business-appeals' | 'delivery-review';
 
 interface DeliveryReviewRow { _id: string; businessName?: string; shippedAt?: string; deliveryReviewRequestedAt?: string; deliveryReviewReason?: string; user?: { name?: string; email?: string }; businessId?: { name?: string; phone?: string }; }
 
@@ -658,6 +659,7 @@ export default function AdminPage() {
     { id: 'search-dictionary',icon: Search,             label: 'Buscador / Categorías' },
     { id: 'users',            icon: Users,             label: 'Usuarios' },
     { id: 'businesses',       icon: Store,             label: 'Negocios' },
+    { id: 'identities',       icon: ShieldCheck,       label: 'Identidades oficiales' },
     { id: 'subscribers',      icon: BadgeDollarSign,   label: 'Suscriptores',      badge: expiringSubscribers },
     { id: 'featured-biz',     icon: Crown,             label: 'Dest. Negocios' },
     { id: 'featured-products',icon: Tag,               label: 'Dest. Productos' },
@@ -718,6 +720,7 @@ export default function AdminPage() {
               {tab === 'search-dictionary' && 'Buscador y Categorías'}
               {tab === 'users' && 'Usuarios'}
               {tab === 'businesses' && 'Negocios'}
+              {tab === 'identities' && 'Identidades oficiales'}
               {tab === 'subscribers' && 'Suscriptores'}
               {tab === 'featured-biz' && 'Destacados - Negocios'}
               {tab === 'featured-products' && 'Destacados - Productos'}
@@ -768,6 +771,7 @@ export default function AdminPage() {
         <LicenseAdmin api={API} token={getToken() || ""} panel />
         {tab === 'videos' && <VideoManager admin/>}{tab === 'funnel' && <AdminFunnel />}
         {tab === 'search-dictionary' && <AdminSearchDictionary />}
+        {tab === 'identities' && <AdminIdentities/>}
 
         {/* ════ DASHBOARD ════ */}
         {(tab === 'dashboard' || tab === 'funnel') && <CookieMetrics />}

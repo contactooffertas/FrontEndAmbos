@@ -1,5 +1,5 @@
 "use client";
-import {OfficialBadge,OfficialBusinessLink} from "./OfficialIdentity";
+import {OfficialBadge,OfficialBusinessLink,ProfessionalIdentityBadge} from "./OfficialIdentity";
 import MarketImage from "./MarketImage";
 import {LayoutGrid,Search,ShoppingBag,Store,BriefcaseBusiness,MapPin,SlidersHorizontal,X} from "lucide-react";
 import StoreAction, {StoreLink} from "./StoreAction";
@@ -86,7 +86,7 @@ export default function CatalogResults<T extends Item>({directory,products,card,
           </article>)}</div></>}
         {show("Servicios")&&services.length>0&&<><h3 className={s.heading}>Servicios <span>{services.length}</span></h3>
           <div className={s.grid}>{services.map(p=><article key={p._id}>
-            <div className={s.identity}><BriefcaseBusiness size={24} aria-hidden/><div><strong>{p.displayName}</strong><small>{p.headline||p.trades?.join(" · ")}</small></div></div>
+            <div className={s.identity}><BriefcaseBusiness size={24} aria-hidden/><div><strong>{p.displayName}</strong><ProfessionalIdentityBadge id={p._id}/><small>{p.headline||p.trades?.join(" · ")}</small></div></div>
             <Link className={s.profile} href={"/servicios/"+p._id}>Ver perfil</Link>
           </article>)}</div></>}
         {tab!=="Todo"&&!groups.find(g=>g.key===tab)?.count&&<p className={s.note}>Sin coincidencias en esta sección. <button onClick={()=>setTab("Todo")}>Ver todo</button></p>}

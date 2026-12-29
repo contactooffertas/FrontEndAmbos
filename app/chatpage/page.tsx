@@ -1,5 +1,5 @@
 "use client";
-import {OfficialBadge,OfficialBusinessLink,OFFICIAL_LOGO} from "../componentes/OfficialIdentity";
+import {OfficialBadge,OfficialBusinessLink,ProfessionalIdentityBadge,OFFICIAL_LOGO} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, Suspense } from "react";
 import { createPortal } from "react-dom";
@@ -59,6 +59,7 @@ interface ConvLastMsg {
 interface Conversation {
   _id: string;
   officialContact?: {id:string;name:string;logo?:string};
+  identityContact?: {id:string;name:string;kind:"business"|"professional"};
   lastSeenAt?: string | null;
   clearedAt?: string | null;
   participants: Participant[];
@@ -1477,7 +1478,7 @@ function ChatPageInner() {
                       }}
                     />
                     <div className="ci-info">
-                      <div className="ci-name">{conv.officialContact?.name||conv.other?.name || "Usuario"} <OfficialBadge businessId={conv.officialContact?.id}/></div>
+                      <div className="ci-name">{conv.officialContact?.name||conv.other?.name || "Usuario"} <OfficialBadge businessId={conv.officialContact?.id}/>{conv.identityContact&&(conv.identityContact.kind==="business"?<OfficialBadge businessId={conv.identityContact.id}/>:<ProfessionalIdentityBadge id={conv.identityContact.id}/>)}</div>
                       <div className={`ci-last${conv.unreadCount > 0 ? " unread" : ""}`}>
                         {lastText || (
                           <span style={{ color: "#ccc", fontStyle: "italic", fontSize: "0.75rem" }}>
@@ -1551,7 +1552,7 @@ function ChatPageInner() {
                 </div>
 
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="ca-header-name">{effectiveConv!.officialContact?.name||effectiveConv!.other?.name}</div>{effectiveConv!.officialContact&&<div style={{display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}><OfficialBadge businessId={effectiveConv!.officialContact.id}/><OfficialBusinessLink compact businessId={effectiveConv!.officialContact.id}/></div>}
+                  <div className="ca-header-name">{effectiveConv!.officialContact?.name||effectiveConv!.other?.name}</div>{effectiveConv!.officialContact&&<div style={{display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}><OfficialBadge businessId={effectiveConv!.officialContact.id}/><OfficialBusinessLink compact businessId={effectiveConv!.officialContact.id}/></div>}{effectiveConv!.identityContact&&<div style={{display:"flex",alignItems:"center",gap:5,flexWrap:"wrap"}}>{effectiveConv!.identityContact.kind==="business"?<OfficialBadge businessId={effectiveConv!.identityContact.id}/>:<ProfessionalIdentityBadge id={effectiveConv!.identityContact.id}/>}<Link style={{fontSize:12,color:"#245571",fontWeight:700}} href={(effectiveConv!.identityContact.kind==="business"?"/negocio/":"/servicios/")+effectiveConv!.identityContact.id}>{effectiveConv!.identityContact.name}</Link></div>}
                   <div className="ca-header-sub">
                     {typing ? (
                       <>

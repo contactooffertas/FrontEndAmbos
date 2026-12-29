@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {ShieldCheck,Store,MessageCircle} from "lucide-react";
-import {useAdminContact} from "../context/AdminContactContext";
+import {useAdminContact,useCertifiedIdentity} from "../context/AdminContactContext";
 import css from "./OfficialIdentity.module.css";
 
 export const OFFICIAL_NAME="Rosario Market - Oficial";
@@ -12,8 +12,15 @@ export function useOfficialBusiness(businessId?:string|null){
 }
 export function OfficialBadge({businessId,full=false}:{businessId?:string|null;full?:boolean}){
   const official=useOfficialBusiness(businessId);
-  if(!official)return null;
+  const certified=useCertifiedIdentity("business",businessId);
+  if(!official)return certified?<CertifiedBadge/>:null;
   return <span className={css.badge} title="Identidad exclusiva de la cuenta administradora de Rosario Market"><ShieldCheck size={16} aria-hidden="true"/>{full?"Cuenta oficial exclusiva":"Oficial"}</span>;
+}
+function CertifiedBadge(){
+  return <span className={css.certified} title="Identidad y nombre certificados por la administración de Rosario Market. No implica garantía de compra ni de matrícula profesional."><ShieldCheck size={15} aria-hidden="true"/> Identidad oficial</span>;
+}
+export function ProfessionalIdentityBadge({id}:{id?:string|null}){
+  return useCertifiedIdentity("professional",id)?<CertifiedBadge/>:null;
 }
 export function OfficialBusinessLink({businessId,compact=false}:{businessId?:string|null;compact?:boolean}){
   const official=useOfficialBusiness(businessId);
