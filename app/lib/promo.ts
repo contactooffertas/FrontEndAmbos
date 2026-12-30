@@ -1,6 +1,6 @@
 export const API="https://new-backend-lovat.vercel.app/api/promo";
 export type CampaignEntry={product:string;business:string;name:string;image?:string;reference:number;discount:number;promoPrice:number;soldOut?:boolean};
-export type Campaign={id:string;type:"CYBER"|"BLACK";status:"IDLE"|"RECRUITING"|"COUNTDOWN_24H"|"LIVE"|"ENDED";test:boolean;count:number;min_products_trigger:number;live_starts_at?:string;ends_at:string;entries:CampaignEntry[];serverNow:number};
+export type Campaign={id:string;type:"CYBER"|"BLACK";status:"IDLE"|"RECRUITING"|"COUNTDOWN_24H"|"LIVE"|"ENDED";test:boolean;count:number;participantCount?:number;pausedAt?:string;createdAt?:string;updatedAt?:string;min_products_trigger:number;live_starts_at?:string;ends_at:string;entries:CampaignEntry[];serverNow:number};
 export const titleOf=(c:Campaign)=>c.type==="CYBER"?"Cyber Monday":"Black Friday";
 export const money=(n:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:2}).format(n);
 export const themes=[
