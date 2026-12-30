@@ -732,6 +732,7 @@ export default function AdminPage() {
             </h1>
             <p className="adm-page-sub">{new Date().toLocaleDateString('es-AR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
           </div>
+          <button className="rm-primary" onClick={()=>router.push("/campanas")}>Cyber / Black Friday</button>
           <button className="adm-refresh" aria-label="Actualizar sección" disabled={fetching} onClick={reloadPanel}><RefreshCw size={15} /></button>
         </div>
 
