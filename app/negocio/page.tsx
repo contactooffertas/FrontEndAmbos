@@ -933,7 +933,7 @@ export default function NegocioPage() {
           </div>
           {isOwner && !isBusinessBlocked && (
             <div className="ng-header-actions">
-              <button className="ng-btn-manage" onClick={()=>router.push("/campanas")}>Campañas y diseño de tienda</button>
+              <button className="ng-btn-manage" onClick={()=>router.push("/campanas")}>Campañas</button>
               <Link href={`/negocio/${business._id}/estadisticas`} style={{ background: '#111827', color: '#fff', padding: '8px 14px', borderRadius: 10, fontWeight: 700, fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}>
                       <BarChart3 size={16} /> Mis estadísticas
               </Link>
