@@ -19,7 +19,7 @@ import { X, Heart, Clapperboard, Home, Search, User, Package, Store, LogOut, Che
 // Navbar validado para Turbopack.
 const API="https://new-backend-lovat.vercel.app/api";
 const noticeKind=(kind?:string)=>kind==="seller-order"?"Ventas":kind==="buyer-order"?"Compras":kind==="chat"?"Mensajes":kind==="announcement"?"Novedades":kind==="promo"?"Campañas":"Avisos";
-type Notice={id:string;title:string;body:string;url?:string;kind?:"announcement"|"chat"|"seller-order"|"buyer-order"|"promo"};
+type Notice={id:string;title:string;body:string;url?:string;kind?:"announcement"|"chat"|"seller-order"|"buyer-order"|"promo";invitation?:boolean};
 
 export default function Navbar(){
   const {user,logout}=useAuth();
@@ -95,7 +95,7 @@ export default function Navbar(){
           fetch(`${API}/chat/conversations`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"}),
           fetch(`${API}/orders/${(user.role==="seller"||user.adminCommerce)?"seller":"my"}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"})
           ,(user.role==="seller"||user.adminCommerce)?fetch(API+"/orders/my",{headers:{Authorization:"Bearer "+token},cache:"no-store"}):null,
-          fetch(API+"/promo/invitation",{headers:{Authorization:"Bearer "+token},cache:"no-store"})
+          fetch(API+"/promo/updates",{headers:{Authorization:"Bearer "+token},cache:"no-store"})
         ].map(async request=>{try{return await request}catch{return null}}));
 
         if(cancelled||run!==sequence)return;
@@ -137,7 +137,7 @@ export default function Navbar(){
             :o.payment?.status==="refunded"?"Reintegro informado":o.payment?.status==="rejected"?"Revisá tu pago":o.status==="shipped"?"Pedido despachado":o.status==="confirmed"?(o.payment?.status==="paid"?"Pago confirmado":"Pedido aceptado"):o.status==="delivered"?"Pedido entregado":"Pedido devuelto";
           return {id:"order-"+o._id+"-"+title,title,body:(seller?o.buyer?.name||"Comprador":o.businessName||"Negocio")+" · #"+String(o._id).slice(-8).toUpperCase(),url:seller?"/ordenes":"/panel?tab=purchases",kind:seller?"seller-order":"buyer-order"};
         }
-        const promoNotices:Notice[]=invitation?.id?[{...invitation,kind:"promo"}]:[];
+        const promoNotices:Notice[]=invitation?.id&&(invitation.invitation||!localStorage.getItem(`rm_promo_seen_${user.id}_${invitation.id}`))?[{...invitation,kind:"promo"}]:[];
         const events:Notice[]=[...promoNotices,...bought.map(o=>orderNotice(o,false)),...sales.map(o=>orderNotice(o,true)),...chatNotices];
         // Native FCM and an opted-in web browser already display chat notifications.
         // Keep the inbox and its badge, but do not issue a second popup.
@@ -172,6 +172,7 @@ export default function Navbar(){
       void fetch(`${API}/orders/${n.kind==="seller-order"?"seller":"my"}/read`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`}}).catch(()=>null);
       setPendingOrders(0);
     }
+    if(n.kind==="promo") localStorage.setItem(`rm_promo_seen_${user?.id}_${n.id}`,"1");
     if(n.kind==="announcement") localStorage.setItem(`rm_nav_ann_seen_${n.id}`,"1");
     if(n.url) router.push(n.url);
   };
@@ -190,7 +191,7 @@ export default function Navbar(){
       <div className="navbar-actions">
         {user&&<div ref={notifRef} style={{position:"relative"}}>
           <button className="bell-btn" aria-expanded={notifOpen} onClick={()=>setNotifOpen(v=>!v)} title="Notificaciones" aria-label="Notificaciones"><Bell size={22}/>{notices.length>0&&<span className="badge">{notices.length>9?"9+":notices.length}</span>}</button>
-          {notifOpen&&<div className="notif-panel"><div className="notif-head"><img className="rmAlertMark" src="/assets/navbarbolsa.png" alt=""/><div><em className="rmAlertKind">Rosario Market</em><b>Notificaciones</b></div></div>{notices.length===0?<div className="notif-empty">No tenés notificaciones</div>:notices.map(n=><button key={n.id} className="notif-row" onClick={()=>void openNotice(n)}><em className="rmAlertKind">{noticeKind(n.kind)}</em><b>{n.title}</b><span>{n.body}</span>{n.kind==="promo"&&<strong style={{color:"#b45309"}}>Ver invitación y aceptar</strong>}</button>)}</div>}
+          {notifOpen&&<div className="notif-panel"><div className="notif-head"><img className="rmAlertMark" src="/assets/navbarbolsa.png" alt=""/><div><em className="rmAlertKind">Rosario Market</em><b>Notificaciones</b></div></div>{notices.length===0?<div className="notif-empty">No tenés notificaciones</div>:notices.map(n=><button key={n.id} className="notif-row" onClick={()=>void openNotice(n)}><em className="rmAlertKind">{noticeKind(n.kind)}</em><b>{n.title}</b><span>{n.body}</span>{n.kind==="promo"&&<strong style={{color:"#b45309"}}>{n.invitation?"Ver invitación":"Ver campaña"}</strong>}</button>)}</div>}
         </div>}
         {user&&<Link href="/panel?tab=cart" className="cart-button" aria-label="Carrito"><ShoppingCart size={23}/>{cartCount>0&&<span className="cart-badge">{cartCount}</span>}</Link>}
         {user?<div className="user-menu" ref={dropdownRef}>
