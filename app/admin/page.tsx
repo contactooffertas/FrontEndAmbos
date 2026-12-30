@@ -63,7 +63,7 @@ async function panelRequest(path:string,opts:RequestInit={}){
 function apiFetch(path:string,opts?:RequestInit){return panelRequest('/admin'+path,opts)}
 function apiDirectFetch(path:string,opts?:RequestInit){return panelRequest(path,opts)}
 
-type Tab = 'identities' | 'dashboard' | 'videos' | 'funnel' | 'search-dictionary' | 'users' | 'businesses' | 'featured-biz' | 'featured-products' | 'reports' | 'product-reviews' | 'subscribers' | 'announcements' | 'business-appeals' | 'delivery-review';
+type Tab = 'campaigns' | 'identities' | 'dashboard' | 'videos' | 'funnel' | 'search-dictionary' | 'users' | 'businesses' | 'featured-biz' | 'featured-products' | 'reports' | 'product-reviews' | 'subscribers' | 'announcements' | 'business-appeals' | 'delivery-review';
 
 interface DeliveryReviewRow { _id: string; businessName?: string; shippedAt?: string; deliveryReviewRequestedAt?: string; deliveryReviewReason?: string; user?: { name?: string; email?: string }; businessId?: { name?: string; phone?: string }; }
 
@@ -654,6 +654,7 @@ export default function AdminPage() {
 
   const navItems: { id: Tab; icon: any; label: string; badge?: number }[] = [
     { id: 'dashboard',        icon: LayoutDashboard,   label: 'Dashboard' },
+    ...(user.adminCommerce ? [{id:'campaigns' as const,icon:CalendarDays,label:'Campañas'}] : []),
     { id: 'videos', icon: Clapperboard, label: 'Videos denunciados' },
     { id: 'funnel',           icon: BarChart3,          label: 'Cookies y leads' },
     { id: 'search-dictionary',icon: Search,             label: 'Buscador / Categorías' },
@@ -698,7 +699,7 @@ export default function AdminPage() {
         </div>
         <nav className="adm-nav">
           {navItems.map(({ id, icon: Icon, label, badge }) => (
-            <button key={id} className={`adm-nav-item ${tab === id ? 'active' : ''}`} onClick={() => setTab(id)} style={{ position: 'relative' }}>
+            <button key={id} className={`adm-nav-item ${tab === id ? 'active' : ''}`} onClick={() => id === 'campaigns' ? router.push('/campanas') : setTab(id)} style={{ position: 'relative' }}>
               <Icon size={17} /><span>{label}</span>
               {badge !== undefined && badge > 0 && (
                 <span style={{ position: 'absolute', top: 6, right: 8, background: badgeColor(id), color: '#fff', borderRadius: '50%', width: 17, height: 17, fontSize: '0.65rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -732,7 +733,6 @@ export default function AdminPage() {
             </h1>
             <p className="adm-page-sub">{new Date().toLocaleDateString('es-AR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
           </div>
-          <button className="rm-primary" onClick={()=>router.push("/campanas")}>Cyber / Black Friday</button>
           <button className="adm-refresh" aria-label="Actualizar sección" disabled={fetching} onClick={reloadPanel}><RefreshCw size={15} /></button>
         </div>
 
@@ -744,7 +744,7 @@ export default function AdminPage() {
           {navItems.map(({ id, icon: Icon, label, badge }) => (
             <button
               key={id}
-              onClick={() => setTab(id)}
+              onClick={() => id === 'campaigns' ? router.push('/campanas') : setTab(id)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0,
                 padding: '0.5rem 0.9rem', borderRadius: 999, whiteSpace: 'nowrap',

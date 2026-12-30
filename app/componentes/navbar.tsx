@@ -14,7 +14,7 @@ import { useMarketCategories } from "../hooks/useMarketCategories";
 import { containsForbiddenContent } from "../lib/contentPolicy";
 import "../styles/navbar.css";
 import "./marketMobile.css";
-import { X, Heart, Clapperboard, Home, Search, User, Package, Store, LogOut, ChevronDown, ShoppingCart, Bell, MessageCircle, Handshake, Shield, MapPin, Wrench } from "lucide-react";
+import { X, Heart, Clapperboard, Home, Search, User, Package, Store, LogOut, ChevronDown, ShoppingCart, Bell, MessageCircle, Handshake, Shield, MapPin, Wrench, Smartphone, CalendarDays } from "lucide-react";
 
 // Navbar validado para Turbopack.
 const API="https://new-backend-lovat.vercel.app/api";
@@ -195,8 +195,8 @@ export default function Navbar(){
             <div className="rmAccountLinks" onClick={e=>{if((e.target as Element).closest("a"))setDropdownOpen(false)}}>
             {user.role==="admin"&&<Link className="rmAdminLink" href="/admin"><Shield size={19}/>Panel de administración</Link>}
             <Link href="/profile"><User size={15}/>Mi perfil</Link>
-            <Link href="/apariencia">Apariencia</Link>
-            {(user.role==="seller"||user.adminCommerce||user.role==="admin")&&<Link href="/campanas"><Store size={15}/>Campañas y diseño de tienda</Link>}
+            <Link href="/apariencia"><Smartphone size={15}/>Icono de la app</Link>
+            {(user.role==="seller"||user.adminCommerce||user.role==="admin")&&<Link href="/campanas"><CalendarDays size={15}/>Campañas</Link>}
             <Link href="/#negocios-cerca"><MapPin size={15}/>Negocios cerca</Link>
             <Link href="/chatpage"><MessageCircle size={15}/>Mensajes</Link>
             <Link href="/servicios"><Wrench size={15}/>Profesionales</Link>

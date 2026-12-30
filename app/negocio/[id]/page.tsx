@@ -25,7 +25,7 @@ const API = "https://new-backend-lovat.vercel.app/api";
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 interface Business {
-  _id: string; name: string; description: string; city: string; appearanceTheme?: string;
+  _id: string; name: string; description: string; city: string;
   logo?: string; rating?: number; totalRatings?: number;
   verified?: boolean; owner?: string; followers?: string[];
   phone?: string;
@@ -725,7 +725,7 @@ export default function NegocioPublicoPage() {
         </div>
       </div>
 
-      <div className={"nid-hero rm-storefront"+(official?" "+officialCss.officialHero:" rm-store-"+(["clasico","oceano","grafito","cobre","marfil"].includes(business.appearanceTheme||"")?business.appearanceTheme:"clasico"))}>
+      <div className={"nid-hero rm-storefront"+(official?" "+officialCss.officialHero:"")}>
         <div className="nid-hero-inner">
           <div className="nid-logo-wrap">
             <MarketImage

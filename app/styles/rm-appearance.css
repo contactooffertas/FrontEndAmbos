@@ -8,8 +8,7 @@ html { color-scheme: light; }
 .rm-theme-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--bg);color:var(--text);border:2px solid var(--border);border-radius:14px;padding:12px;min-height:90px;font-weight:700}
 .rm-theme-grid button[aria-pressed=true]{border-color:#f97316;box-shadow:0 0 0 2px #f9731633}
 .rm-icon-preview{display:grid;place-items:center;width:62px;height:62px;border-radius:16px}
-.rm-icon-preview img,.rm-store-swatch img{width:42px;height:42px;object-fit:contain}
-.rm-store-swatch{display:grid;place-items:center;width:100%;height:64px;border-radius:8px}
+.rm-icon-preview img{width:42px;height:42px;object-fit:contain}
 .rm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:16px 0}
 .rm-settings label{display:grid;gap:4px;font-weight:650;font-size:.9rem}
 .rm-settings input,.rm-settings select{min-width:0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text)}
@@ -41,10 +40,4 @@ html { color-scheme: light; }
 .rm-promo-products del{font-size:.8rem;color:var(--text-muted)}
 .rm-promo-products b{font-size:1.3rem}
 .rm-promo-label{align-self:flex-start;font-size:.72rem;font-weight:800;color:#102a43;background:#ffbd79;border-radius:6px;padding:4px 7px}
-.rm-store-oceano .nid-hero,.nid-hero.rm-store-oceano{background:linear-gradient(145deg,#123149,#186b88)!important}
-.nid-hero.rm-store-grafito{background:linear-gradient(145deg,#172333,#354455)!important}
-.nid-hero.rm-store-cobre{background:linear-gradient(145deg,#2d2630,#834021)!important}
-.nid-hero.rm-store-marfil{background:linear-gradient(145deg,#39475a,#6d6257)!important}
-.rm-appearance-link{display:block;text-align:center;padding:12px;color:var(--text-muted);font-weight:650}
 @media(max-width:600px){.rm-promo-banner{margin:12px}.rm-panel{padding:15px}.rm-settings{padding-top:15px}.rm-promo-products{grid-template-columns:repeat(2,minmax(0,1fr))}}
-body:has(.chat-root) .rm-appearance-link{display:none}
