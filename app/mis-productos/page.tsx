@@ -330,7 +330,7 @@ export default function MisProductosPage() {
     return <span className="mp-state" data-active={label==="Activo"}>{label}</span>;
   }
   function actions(p:Product){
-    if("promoReservation" in p && p.promoReservation)return <Link className="rm-lock" href="/campanas"><Lock size={18}/> Producto adherido · gestionar campaña</Link>;
+    if("promoReservation" in p && p.promoReservation)return <Link className="mp-promo-lock" href="/campanas"><Lock size={16}/> Campaña · Gestionar</Link>;
     const mine=p.user===creator;
     const pending=changing===p._id;
     const flash=p.flashOffer?.active;
@@ -339,7 +339,7 @@ export default function MisProductosPage() {
         title={flash?"Cancelar oferta flash":"Activar oferta flash"} onClick={()=>handleFlashOffer(p)}>
         {flash?<ZapOff size={18}/>:<Zap size={18}/>}{flash?"Cancelar":"Oferta"}
       </button>
-      {mine&&promo&&!promo.pausedAt&&["RECRUITING","COUNTDOWN_24H"].includes(promo.status)&&!p.paused&&!p.blocked&&p.stock>0&&<Link className="rm-outline" href={"/campanas#producto-"+p._id}>Participar</Link>}
+      {mine&&promo&&!promo.pausedAt&&["RECRUITING","COUNTDOWN_24H"].includes(promo.status)&&!p.paused&&!p.blocked&&p.stock>0&&<Link className="mp-promo" aria-label={"Participar en campaña con "+p.name} href={"/campanas#producto-"+p._id}><Tag size={18}/>Campaña</Link>}
       <button type="button" disabled={pending} onClick={()=>openEdit(p)}><Pencil size={18}/>Editar</button>
       {mine&&<button type="button" disabled={!!changing} className={p.paused?"mp-restart":"mp-pause"}
         onClick={()=>togglePause(p)}>{p.paused?<Play size={18}/>:<Pause size={18}/>}{pending?"Guardando":p.paused?"Reactivar":"Pausar"}</button>}
