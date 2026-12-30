@@ -355,7 +355,7 @@ export default function MisProductosPage() {
             <Link href="/negocio" className="ng-btn-manage"><Store size={18}/>Mi negocio</Link>
           </div>
           <div className="mp-shortcuts">
-            <Link href="/campanas" className="mp-btn-add">Campañas y diseño</Link>
+            <Link href="/campanas" className="ng-btn-manage">Campañas</Link>
             <Link href="/videos/gestion" className="mp-btn-add mp-videos"><Clapperboard size={17}/>Mis videos {!user?.adminCommerce&&<small>Plus</small>}</Link>
             {(products.length<20||user?.adminCommerce)&&<button className="mp-btn-add" onClick={openCreate}><Plus size={18}/>Nuevo producto</button>}
           </div>
