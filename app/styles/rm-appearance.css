@@ -1,9 +1,5 @@
-/* Curated palettes preserve the orange brand mark and navy navigation. */
-html[data-rm-mode=dark]{--bg:#0d1826;--bg-card:#17283a;--text:#f1f5fa;--text-muted:#bdcadd;--border:#34485e;--secondary:#dcebf7;--shadow:0 4px 24px #0004;--shadow-hover:0 8px 40px #0006;color-scheme:dark}
-html[data-rm-mode=dark] body,html[data-rm-mode=dark] main{background:var(--bg);color:var(--text)}
-html[data-rm-mode=dark] :is(.product-card,.biz-card,.category-card,.mp-table-card,.mp-mobile-card,.navbar-dropdown,.swal2-popup,.nid-spotlight-card,.rm-panel,.geo-banner,.flash-card){background:var(--bg-card)!important;color:var(--text)!important;border-color:var(--border)!important}
-html[data-rm-mode=dark] :is(.product-card,.biz-card,.category-card,.mp-page,.nid-spotlight-card,.flash-card) :is(h1,h2,h3,h4,.product-name,.biz-card-name,.mp-title,.nid-spotlight-name){color:var(--text)!important}
-html[data-rm-mode=dark] :is(input,textarea,select){background:var(--bg-card);color:var(--text);border-color:var(--border)}
+/* Store palettes and campaign styles. The application uses its original light palette. */
+html { color-scheme: light; }
 .rm-settings{max-width:1050px;margin:auto;padding:24px 16px 96px;color:var(--text)}
 .rm-settings h1,.rm-panel h2{display:flex;align-items:center;gap:10px;line-height:1.25;margin-bottom:12px}
 .rm-panel{background:var(--bg-card);border:1px solid var(--border);padding:20px;margin:18px 0;border-radius:20px;box-shadow:var(--shadow)}
@@ -51,11 +47,4 @@ html[data-rm-mode=dark] :is(input,textarea,select){background:var(--bg-card);col
 .nid-hero.rm-store-marfil{background:linear-gradient(145deg,#39475a,#6d6257)!important}
 .rm-appearance-link{display:block;text-align:center;padding:12px;color:var(--text-muted);font-weight:650}
 @media(max-width:600px){.rm-promo-banner{margin:12px}.rm-panel{padding:15px}.rm-settings{padding-top:15px}.rm-promo-products{grid-template-columns:repeat(2,minmax(0,1fr))}}
-html[data-rm-mode=dark] :is(.navbar,.user-dropdown,.notif-panel,.notif-row,.user-button,.rmAccountHead,.rmAccountLinks,.rmNoticeToast,.adm-main,.adm-topbar){background:var(--bg-card)!important;color:var(--text)!important;border-color:var(--border)!important}
-html[data-rm-mode=dark] :is(.navbar-logo-word-main,.user-dropdown a,.notif-row b,.notif-row span,.adm-page-title){color:var(--text)!important}
-html[data-rm-mode=dark] :is(.chat-root,.cs,.cs-header,.ca-header,.chat-header-menu,.chat-header-menu-trigger,.profile-card,.panel-favorite-card,.purchase-card,.biz-group-card,.orden-card,.nid-product-card,.adm-card,.adm-stat-card,.adm-modal,.adm-report-card,.provider-card,.service-modal,.profile-panel,.mp-modal,.cat-product-card){background:var(--bg-card)!important;color:var(--text)!important;border-color:var(--border)!important}
-html[data-rm-mode=dark] :is(.ca,.profile-page,.ordenes-page,.cat-page,.mp-page,.services-page){background:var(--bg)!important;color:var(--text)!important}
-html[data-rm-mode=dark] :is(.cs-title,.ca-header-name,.ci-name,.ci-preview,.chat-header-menu button,.profile-card h2,.profile-card label,.purchase-card h3,.nid-product-card h3,.adm-card h3,.provider-card h3){color:var(--text)!important}
-html[data-rm-mode=dark] .chat-header-menu button:hover{background:#293e54;color:#ffbd79!important}
-html[data-rm-mode=dark] :is(.ca-input-bar,.ca-input-wrap,.ca-input,.msg-bubble.received,.bubble.received){background:var(--bg-card)!important;color:var(--text)!important}
 body:has(.chat-root) .rm-appearance-link{display:none}
