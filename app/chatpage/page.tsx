@@ -105,6 +105,25 @@ interface Announcement {
   expiresAt: string;
 }
 
+function linkifyChatText(value: string) {
+  const pattern = /(^|[\s([{])((?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|ar|net|org|edu|gov|io|app|co|info|me|dev|uy|br)(?:[/?#][^\s<>"']*)?)(?![\w@-]|\.[a-z0-9])/gi;
+  const pieces: React.ReactNode[] = [];
+  let offset=0;
+  for (const match of value.matchAll(pattern)) {
+    const start=match.index!+match[1].length;
+    let url=match[2].replace(/[.,;:!?]+$/,"");
+    while (url.endsWith(")") && (url.match(/\)/g)||[]).length>(url.match(/\(/g)||[]).length) url=url.slice(0,-1);
+    let href: string;
+    try { const parsed=new URL(/^https?:\/\//i.test(url)?url:"https://"+url); if (!["http:","https:"].includes(parsed.protocol)||!parsed.hostname) continue; href=parsed.href; }
+    catch { continue; }
+    pieces.push(value.slice(offset,start));
+    pieces.push(<a key={start} href={href} target={typeof window!=="undefined" && (window as any).RosarioMarketAndroid ? "_self" : "_blank"} rel="noopener noreferrer" onClick={e=>e.stopPropagation()} style={{color:"inherit",fontWeight:650,textDecoration:"underline",overflowWrap:"anywhere"}}>{url}</a>);
+    offset=start+url.length;
+  }
+  pieces.push(value.slice(offset));
+  return pieces;
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function presenceLabel(lastSeenAt?: string | null) {
   if (!lastSeenAt) return "Sin actividad reciente";
@@ -433,6 +452,9 @@ function ChatPageInner() {
   const [conversations, setConversations]   = useState<Conversation[]>([]);
   const [activeId, setActiveId]             = useState<string | null>(null);
   const [messages, setMessages]             = useState<Message[]>([]);
+  const [optimisticMessage, setOptimisticMessage] = useState<Message | null>(null);
+  const displayedMessages = optimisticMessage && optimisticMessage.conversation === activeId && !messages.some(m=>m._id===optimisticMessage._id)
+    ? [...messages,optimisticMessage] : messages;
   const [text, setText]                     = useState("");
   const contactDraft=useRef("");
   useEffect(()=>{
@@ -840,18 +862,12 @@ function ChatPageInner() {
   // corta, el chat sigue actualizándose como una app de mensajería normal.
   useEffect(() => {
     if (!token) return;
-    let cancelled = false, busy = false;
+    let cancelled = false, busy = false, again = false, lastListSync = 0;
     const sync = async () => {
-      if (cancelled || busy || document.visibilityState !== "visible") return;
+      if (cancelled || document.visibilityState !== "visible") return;
+      if (busy) { again = true; return; }
       busy = true;
       try {
-        const convRes = await fetch(`${API}/chat/conversations`, {
-          headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
-        });
-        if (convRes.ok && !cancelled) {
-          const data: Conversation[] = await convRes.json();
-          setConversations(filteredConversations(data).sort((a,b)=>new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime()));
-        }
         const current = activeIdRef.current;
         if (current) {
           const msgRes = await fetch(`${API}/chat/conversations/${current}/messages`, {
@@ -863,24 +879,36 @@ function ChatPageInner() {
             const incoming: Message[] = Array.isArray(data) ? data : (data.messages ?? []);
             // Reemplazar, no fusionar: así desaparecen también los mensajes
             // temporales vencidos y los que el usuario vació para sí.
-            setMessages(visibleMessages(current,incoming,data.clearedAt).sort((a,b)=>new Date(a.createdAt).getTime()-new Date(b.createdAt).getTime()));
-            void fetch(`${API}/chat/conversations/${current}/read`, {
+            const next = visibleMessages(current,incoming,data.clearedAt).sort((a,b)=>new Date(a.createdAt).getTime()-new Date(b.createdAt).getTime());
+            setMessages(prev=>JSON.stringify(prev)===JSON.stringify(next)?prev:next);
+            const unread = incoming.filter(m=>m.sender?._id!==userId && !m.readBy?.includes(userId)).map(m=>m._id).filter(id=>/^[a-f0-9]{24}$/i.test(id)).slice(-100);
+            if (unread.length) void fetch(`${API}/chat/conversations/${current}/read`, {
               method:"POST", headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
-              body:JSON.stringify({messageIds:incoming.map(m=>m._id).filter(id=>/^[a-f0-9]{24}$/i.test(id)).slice(-100)})
+              body:JSON.stringify({messageIds:unread})
             }).then((response) => {
-              if (response.ok) clearNativeNotifications(current,incoming.map(m=>m._id));
+              if (response.ok) clearNativeNotifications(current,unread);
             }).catch(()=>{})
           }
         }
-      } catch {} finally { busy = false; }
+        if (!lastListSync || Date.now()-lastListSync >= 7000) {
+          lastListSync=Date.now();
+        const convRes = await fetch(`${API}/chat/conversations`, {
+          headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+        });
+        if (convRes.ok && !cancelled) {
+          const data: Conversation[] = await convRes.json();
+          setConversations(filteredConversations(data).sort((a,b)=>new Date(b.updatedAt).getTime()-new Date(a.updatedAt).getTime()));
+        }
+        }
+      } catch {} finally { busy = false; if (again && !cancelled) { again=false; void sync(); } }
     };
-    const timer=setInterval(sync,7000);
+    const timer=setInterval(()=>{if(activeIdRef.current || Date.now()-lastListSync>=7000)void sync();},2000);
     const onVisible=()=>{ if(document.visibilityState==="visible") void sync(); };
     document.addEventListener("visibilitychange",onVisible);
     window.addEventListener("online",onVisible);
     window.addEventListener("rm-chat-push",onVisible);
     return()=>{cancelled=true;clearInterval(timer);document.removeEventListener("visibilitychange",onVisible);window.removeEventListener("online",onVisible);window.removeEventListener("rm-chat-push",onVisible)};
-  }, [token]);
+  }, [token,userId]);
 
   useEffect(() => {
     if (!token || convsLoading) return;
@@ -961,9 +989,9 @@ function ChatPageInner() {
 
   // ── FIX 4: scroll con setTimeout para esperar render del DOM ──
   useEffect(() => {
-    if (messages.length === 0) return;
-    scrollToBottom(messages.length <= 2 ? "instant" : "smooth");
-  }, [messages, scrollToBottom]);
+    if (displayedMessages.length === 0) return;
+    scrollToBottom(displayedMessages.length <= 2 ? "instant" : "smooth");
+  }, [messages, optimisticMessage, scrollToBottom]);
 
   useEffect(() => {
     if (typing) scrollToBottom("smooth");
@@ -979,6 +1007,8 @@ function ChatPageInner() {
     // Guardar valores antes de limpiar
     const sentText = text.trim();
     const sentFile = imgFile;
+    const sentPreview = imgPreview;
+    let draftHidden = false;
     const replyMessage = replyingTo;
     const messageBeingEdited = editingMessage;
 
@@ -1012,17 +1042,27 @@ function ChatPageInner() {
       if (!prior || prior.conv!==activeId || prior.text!==sentText || prior.file!==sentFile || prior.reply!==replyMessage?._id) {
         pendingNonce.current = {id:crypto.randomUUID(),conv:activeId,text:sentText,file:sentFile,reply:replyMessage?._id};
       }
-      fd.append("clientNonce", pendingNonce.current!.id);
+      const nonce = pendingNonce.current!.id;
+      fd.append("clientNonce", nonce);
+      const digest = await crypto.subtle?.digest("SHA-256",new TextEncoder().encode(JSON.stringify(["web",String(userId),activeId,nonce]))).catch(()=>null);
+      const optimisticId = digest ? Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("").slice(0,24) : "pending-"+nonce;
+      setOptimisticMessage({_id:optimisticId,conversation:activeId,sender:{_id:userId,name:(user as any)?.name||"Vos"},text:sentText,image:imgPreview||undefined,createdAt:new Date().toISOString(),readBy:[userId],deliveredBy:[userId],...(replyMessage?{replySnapshot:{messageId:replyMessage._id,text:replyMessage.text,image:replyMessage.image,senderName:replyMessage.sender.name}}:{})});
       if (sentText) fd.append("text", sentText);
       if (sentFile) fd.append("image", sentFile);
       if (replyMessage) fd.append("replyTo", replyMessage._id);
+      setText("");setImgFile(null);setImgPreview(null);setReplyingTo(null);
+      draftHidden = true;
 
-      const res = await fetch(`${API}/chat/messages`, {
+      const post = () => fetch(`${API}/chat/messages`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
-        ...(typeof AbortSignal.timeout === "function" ? {signal:AbortSignal.timeout(45000)} : {}),
+        ...(typeof AbortSignal.timeout === "function" ? {signal:AbortSignal.timeout(20000)} : {}),
       });
+      // Same nonce on retry: an ambiguous transport failure cannot create duplicates.
+      let res: Response;
+      try { res = await post(); } catch { res = await post(); }
+      if (res.status >= 500) res = await post();
       if (!res.ok) throw new Error((await res.json().catch(()=>({}))).error || "No se pudo enviar el mensaje.");
 
       // ── Parsear respuesta del backend y agregar si el socket no lo hizo aún ──
@@ -1048,9 +1088,11 @@ function ChatPageInner() {
         socketRef.current?.emit("sync_conversation", { conversationId: activeId, reason: "message_created" });
       } else throw new Error("No se recibió confirmación del servidor.");
     } catch (err) {
+      if (draftHidden) { setText(sentText);setImgFile(sentFile);setImgPreview(sentPreview);setReplyingTo(replyMessage); }
       setSendError(err instanceof Error && err.name !== "TimeoutError" && err.name !== "TypeError"
         ? err.message + " Volvé a intentar." : "No se confirmó el envío. Revisá tu conexión y volvé a intentar.");
     } finally {
+      setOptimisticMessage(null);
       sendingRef.current = false;
       setSending(false);
     }
@@ -1668,7 +1710,7 @@ function ChatPageInner() {
                     <Loader2 size={28} style={{ animation: "spin 0.8s linear infinite" }} />
                     <span style={{ fontSize: "0.85rem" }}>Cargando mensajes...</span>
                   </div>
-                ) : messages.length === 0 ? (
+                ) : displayedMessages.length === 0 ? (
                   <div style={{ textAlign: "center", color: "#bbb", fontSize: "0.85rem", padding: "3rem 1rem", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
                     <SmilePlus size={36} strokeWidth={1} />
                     <span>No hay mensajes aún.<br />¡Mandá el primero!</span>
@@ -1676,7 +1718,8 @@ function ChatPageInner() {
                 ) : (
                   (() => {
                     let lastDateLabel = "";
-                    return messages.map((msg) => {
+                    return displayedMessages.map((msg) => {
+                      const pending = optimisticMessage?._id === msg._id && !messages.some(m=>m._id===msg._id);
                       const mine      = msg.sender._id === userId;
                       const dateLabel = dateSep(msg.createdAt);
                       const showDate  = dateLabel !== lastDateLabel;
@@ -1707,7 +1750,7 @@ function ChatPageInner() {
                               />
                             )}
                             <div className="b-wrap">
-                              {mine && (
+                              {mine && !pending && (
                                 <button
                                   className="b-del-btn right"
                                   onClick={() => deleteMessage(msg._id)}
@@ -1725,14 +1768,14 @@ function ChatPageInner() {
                                   <Flag size={11} />
                                 </button>
                               )}
-                              <button
+                              {!pending && <button
                                 className="message-actions-trigger"
                                 onClick={() => setSelectedMessageId((current) => current === msg._id ? null : msg._id)}
                                 aria-label="Acciones del mensaje"
                               >
                                 <MoreVertical size={15} />
-                              </button>
-                              {selectedMessageId === msg._id && (
+                              </button>}
+                              {!pending && selectedMessageId === msg._id && (
                                 <div className={`message-actions-menu ${mine ? "mine" : "theirs"}`}>
                                   <div className="reaction-picker" aria-label="Reaccionar">
                                     {["👍","❤️","😂","😮","😢","🙏","✅"].map(emoji=><button type="button" key={emoji} onClick={()=>void reactToMessage(msg._id,emoji)} aria-label={`Reaccionar ${emoji}`}>{emoji}</button>)}
@@ -1765,14 +1808,14 @@ function ChatPageInner() {
                                 )}
                                 {msg.text && (
                                   <span style={{ display: "block", whiteSpace: "pre-wrap", wordBreak: "break-word", overflowWrap: "anywhere" }}>
-                                    {msg.text}
+                                    {linkifyChatText(msg.text)}
                                   </span>
                                 )}
                                 <div className={`b-meta${mine && allRead ? " read-ticks" : ""}`}>
                                   {msg.editedAt && <span className="edited-label">editado</span>}
                                   <span>{timeFull(msg.createdAt)}</span>
                                   {mine && (
-                                    delivered
+                                    pending ? <Clock3 size={12} aria-label="Enviando" /> : delivered
                                       ? <CheckCheck size={12} aria-label={allRead ? "Leído" : "Entregado"} style={allRead ? { color: "#60a5fa" } : undefined} />
                                       : <Check size={12} aria-label="Enviado" />
                                   )}

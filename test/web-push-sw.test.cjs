@@ -39,3 +39,12 @@ test('chat notification cannot navigate off-site',async()=>{
  await h.event('notificationclick',{notification:h.notices[0]});
  assert.equal(h.opened[0],'https://www.rosariomarket.com.ar/');
 });
+test('small notification badge is a transparent brand asset; identical chat focuses without reload',async()=>{
+ const h=harness();let focused=0,navigated=0;
+ h.windows.push({url:'https://www.rosariomarket.com.ar/chatpage?conversationId=abc&producto=123',focus:async()=>{focused++},navigate:async()=>{navigated++}});
+ await h.push({title:'Mensaje',body:'Hola',type:'chat_message',tag:'test-msg',messageId:'test-msg',url:'/chatpage?conversationId=abc'});
+ assert.equal(h.notices[0].badge,'/assets/notification-badge.png');
+ assert.equal(h.notices[0].icon,'/assets/offerton-192.png');
+ await h.event('notificationclick',{notification:h.notices[0]});
+ assert.equal(focused,1);assert.equal(navigated,0);
+});

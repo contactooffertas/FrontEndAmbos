@@ -97,7 +97,7 @@ self.addEventListener("push", (event) => {
   catch { data={title:"Rosario Market",body:event.data?.text()||"Tenés una novedad",url:"/"}; }
   const chat=["chat_message","group_message","reaction"].includes(data.type);
   const icon=chat?"/assets/offerton-192.png":data.icon||"/assets/offerton-192.png";
-  const badge=chat?"/assets/offerton-192.png":data.badge||"/assets/offerton-512.png";
+  const badge="/assets/notification-badge.png";
   const tag=data.tag || (data.messageId?String(data.messageId):"rm-notif-"+Date.now());
   const title=typeof data.title==="string"?data.title:"Rosario Market";
   const body=typeof data.body==="string"?data.body:"Tenés una novedad";
@@ -115,7 +115,7 @@ self.addEventListener("push", (event) => {
       if(!sub || sub.endpoint!==(data.subscriptionEndpoint||data.webDelivery.endpoint))return;
     }
     const existing=chat?await self.registration.getNotifications({tag}):[];
-    const duplicate=existing.some(notice=>notice.title===title&&notice.body===body);
+    const duplicate=existing.some(notice=>data.messageId ? notice.data?.messageId===String(data.messageId) : notice.title===title&&notice.body===body);
     if(!duplicate)await self.registration.showNotification(title,options);
     // Delivery is only confirmed by the receiving browser, never the send server.
     const receipt=(async()=>{
@@ -160,7 +160,11 @@ self.addEventListener("notificationclick", (event) => {
     if(!chat)await updateBadge(0);
     if(target.origin!==self.location.origin)return clients.openWindow(target.href);
     const all=await clients.matchAll({type:"window",includeUncontrolled:true});
-    const exact=all.find(client=>client.url===target.href);
+    const exact=all.find(client=>{
+      if(client.url===target.href)return true;
+      if(!chat||target.pathname!=="/chatpage"||!target.searchParams.get("conversationId"))return false;
+      try {const current=new URL(client.url);return current.origin===target.origin&&current.pathname===target.pathname&&current.searchParams.get("conversationId")===target.searchParams.get("conversationId");}catch{return false;}
+    });
     if(exact) {await exact.focus();return;}
     // Navigate an existing window directly, even if it is suspended and unable
     // to consume a NAVIGATE postMessage. Otherwise create a new window.
