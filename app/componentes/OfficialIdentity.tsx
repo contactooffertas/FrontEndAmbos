@@ -17,7 +17,7 @@ export function OfficialBadge({businessId,full=false}:{businessId?:string|null;f
   return <span className={css.badge} title="Identidad exclusiva de la cuenta administradora de Rosario Market"><ShieldCheck size={16} aria-hidden="true"/>{full?"Cuenta oficial exclusiva":"Oficial"}</span>;
 }
 function CertifiedBadge(){
-  return <span className={css.certified} title="Identidad y nombre certificados por la administración de Rosario Market. No implica garantía de compra ni de matrícula profesional."><ShieldCheck size={15} aria-hidden="true"/> Identidad oficial</span>;
+  return <span className={css.certified} title="Identidad y nombre certificados por la administración de Rosario Market. No implica garantía de compra ni de matrícula profesional."><ShieldCheck size={15} aria-hidden="true"/> Oficial</span>;
 }
 export function ProfessionalIdentityBadge({id}:{id?:string|null}){
   return useCertifiedIdentity("professional",id)?<CertifiedBadge/>:null;
