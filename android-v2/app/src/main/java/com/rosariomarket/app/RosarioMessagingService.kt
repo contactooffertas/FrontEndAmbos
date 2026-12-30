@@ -32,6 +32,10 @@ class RosarioMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
+        getSharedPreferences("rm_push_health", MODE_PRIVATE).edit()
+            .putLong("last_fcm",System.currentTimeMillis())
+            .putInt("last_priority",message.priority)
+            .putInt("original_priority",message.originalPriority).apply()
         val data = message.data
         // Chat messages use a single native presentation and a durable receipt.
         if (data["type"].orEmpty() in setOf("chat_message","group_message") && data["messageId"].orEmpty().isNotBlank()) {
@@ -131,7 +135,7 @@ object FcmRegistration {
         val key=NativeDeviceAccess.key(context,account,create=true)
         if(key.isBlank()) return false
         val sameToken = prefs.getString("registered_fcm_token", "") == token
-        val sameAuth = prefs.getBoolean("registered_system_chat",false) && prefs.getString("registered_auth", "") == auth && prefs.getString("registered_recovery_key","")==key
+        val sameAuth = prefs.getBoolean("registered_system_chat_v2",false) && prefs.getString("registered_auth", "") == auth && prefs.getString("registered_recovery_key","")==key
         val lastSuccess = prefs.getLong("registered_reply409_at", 0L)
         if (sameToken && sameAuth && System.currentTimeMillis() - lastSuccess < RETRY_WINDOW_MS) return true
 
@@ -145,16 +149,23 @@ object FcmRegistration {
 
                 if (prefs.getString("auth","") != auth) return false
                 var status=client.newCall(request).execute().use { it.code }
-                val systemRegistered = status in 200..299
+                var systemRegistered = status in 200..299
                 if(status==401 && prefs.getString("auth","")==auth) {
                     val renew=NativeDeviceAccess.authorize(Request.Builder().url(NativeDeviceAccess.API+"/push/fcm/native-renew"),account,key)
                         .post(JSONObject().put("token",token).toString().toRequestBody("application/json".toMediaType())).build()
                     status=client.newCall(renew).execute().use { it.code }
+                    if(status in 200..299 && prefs.getString("auth","")==auth) {
+                        val mode = NativeDeviceAccess.authorize(Request.Builder().url(NativeDeviceAccess.API+"/chat/native-notification-mode"),account,key)
+                            .post("{}".toRequestBody("application/json".toMediaType())).build()
+                        status = client.newCall(mode).execute().use { it.code }
+                        systemRegistered = status in 200..299
+                    }
                 }
-                if (status in 200..299 && prefs.getString("auth","")==auth) {
-
+                context.getSharedPreferences("rm_push_health",Context.MODE_PRIVATE).edit()
+                    .putInt("registration_http",status).putLong("registration_checked",System.currentTimeMillis()).apply()
+                if (systemRegistered && prefs.getString("auth","")==auth) {
                         prefs.edit()
-                            .putBoolean("registered_system_chat",systemRegistered)
+                            .putBoolean("registered_system_chat_v2",systemRegistered)
                             .putString("registered_fcm_token", token)
                             .putString("registered_auth", auth)
                             .putString("registered_recovery_key",key)
@@ -164,8 +175,12 @@ object FcmRegistration {
                     }
                     if (status in 200..299 && NativeDeviceAccess.key(context,account)!=key)
                         NativeRevocationWorker.enqueue(context,account,key)
-                    status in 200..299
-        }.getOrDefault(false)
+                    systemRegistered
+        }.getOrElse {
+            context.getSharedPreferences("rm_push_health",Context.MODE_PRIVATE).edit()
+                .putInt("registration_http",0).putLong("registration_checked",System.currentTimeMillis()).apply()
+            false
+        }
     }
 }
 

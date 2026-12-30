@@ -110,6 +110,8 @@ class ChatRecoveryWorker(ctx: Context, params: WorkerParameters) : Worker(ctx,pa
                     JSONObject(response.body?.string().orEmpty())
                 }
                 if(prefs.getString("auth","") != auth) return Result.success()
+                ctx.getSharedPreferences("rm_push_health",Context.MODE_PRIVATE).edit()
+                    .putLong("last_recovery",System.currentTimeMillis()).apply()
                 val messages=packet.optJSONArray("messages") ?: return Result.success()
                 val unread=packet.optJSONArray("unreadMessageIds")
                 val count=packet.optInt("badgeCount",-1)

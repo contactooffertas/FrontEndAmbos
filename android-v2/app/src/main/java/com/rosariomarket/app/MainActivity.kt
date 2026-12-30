@@ -306,6 +306,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         NotificationHelper.createChannel(this)
+        PushHealth.configure(this)
         PlayUpdateWorker.schedule(this)
         if (intent.getBooleanExtra("rm_check_update", false)) getSharedPreferences("rm_updates", MODE_PRIVATE).edit().remove("shown").apply()
         FcmRegistration.schedule(this)
@@ -322,6 +323,7 @@ class MainActivity : AppCompatActivity() {
         ))
         setContentView(rootView)
         showBrandedIntro()
+        if (intent.getBooleanExtra(PushHealth.EXTRA,false)) rootView.postDelayed({ if(!isFinishing && !isDestroyed) PushHealth.show(this) },1200L)
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
@@ -503,6 +505,10 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.getBooleanExtra(PushHealth.EXTRA,false)) {
+            PushHealth.show(this)
+            return
+        }
         val target = appLink(intent) ?: intent.getStringExtra("url")?.let { NotificationHelper.normalizeTargetUrl(it) }
         if (intent.getBooleanExtra("rm_check_update",false)) {
             lastCheck = -1L
@@ -775,9 +781,7 @@ class MainActivity : AppCompatActivity() {
                 .setCustomTitle(MarketAlerts.title(this@MainActivity,"Android limita los avisos"))
                 .setMessage("Para recibir mensajes al cerrar Rosario Market, revisá Batería y permití el uso en segundo plano. Si tu teléfono ofrece Inicio automático, habilitalo para esta app.")
                 .setNegativeButton("Después",null)
-                .setPositiveButton("Abrir ajustes") { _, _ ->
-                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-                }.show().also { MarketAlerts.style(it) }
+                .setPositiveButton("Diagnóstico") { _, _ -> PushHealth.show(this) }.show().also { MarketAlerts.style(it) }
         }
         if (::webView.isInitialized) {
             webView.onResume()
