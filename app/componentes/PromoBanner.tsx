@@ -3,6 +3,7 @@ import {useEffect,useState} from "react";
 import Link from "next/link";
 import {Clock,ArrowRight} from "lucide-react";
 import {Campaign,promoFetch,titleOf,money} from "../lib/promo";
+import CampaignShareButton from "./CampaignShareButton";
 import {campaignMascot,secondsRemaining} from "../lib/promoVisual";
 
 export function CampaignDisplay({campaign:c}:{campaign:Campaign}){
@@ -33,6 +34,7 @@ export function CampaignDisplay({campaign:c}:{campaign:Campaign}){
      {e.soldOut?<span>Sin stock</span>:c.test?<small>Demostración</small>:<Link className="rm-primary" href={"/negocio/"+e.business+"?p="+e.product}>Ver producto <ArrowRight size={15}/></Link>}
    </article>)}</div>}
    {live&&!c.entries.length&&<p>No hay productos disponibles en este momento.</p>}
+   {!c.test&&<CampaignShareButton type={c.type}/>}
  </section>;
 }
 

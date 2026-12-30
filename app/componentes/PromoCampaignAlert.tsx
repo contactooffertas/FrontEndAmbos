@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {usePathname,useRouter} from "next/navigation";
 import {X,ArrowRight} from "lucide-react";
+import CampaignShareButton from "./CampaignShareButton";
 import {promoFetch} from "../lib/promo";
 import {CampaignVisual,campaignAlertKey,campaignMascot} from "../lib/promoVisual";
 
@@ -18,7 +19,7 @@ const remember=(key:string)=>{
 export default function PromoCampaignAlert(){
  const path=usePathname()||"/";
  const router=useRouter();
- const eligible=!/^\/(admin|campanas|pago|chatpage|login|register|verify|forgotpassword)(\/|$)/.test(path);
+ const eligible=!/^\/(admin|campana|campanas|pago|chatpage|login|register|verify|forgotpassword)(\/|$)/.test(path);
  const [notice,setNotice]=useState<{campaign:CampaignVisual;key:string;receivedAt:number}|null>(null);
  const [now,setNow]=useState(()=>Date.now());
  const dialog=useRef<HTMLDialogElement>(null);
@@ -82,6 +83,7 @@ export default function PromoCampaignAlert(){
        <h2 id="rm-promo-alert-title">{name}!</h2>
        <p id="rm-promo-alert-description">{live?"Descubrí las ofertas de los comercios participantes.":"Los comercios de Rosario están preparando sus mejores ofertas. ¡No te las pierdas!"}</p>
        <button type="button" className="rm-promo-dialog-action" onClick={live||c.status==="COUNTDOWN_24H"?explore:close}>{live?"Ver ofertas":c.status==="COUNTDOWN_24H"?"Ver cuenta regresiva":"¡Entendido!"}{(live||c.status==="COUNTDOWN_24H")&&<ArrowRight size={19}/>}</button>
+       <CampaignShareButton type={c.type} compact/>
      </div>
    </div>
  </dialog>;
