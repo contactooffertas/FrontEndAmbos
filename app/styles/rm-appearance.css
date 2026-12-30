@@ -69,3 +69,18 @@ html { color-scheme: light; }
 @media(max-width:600px){.rm-promo-banner{padding:18px 17px}.rm-promo-hero{gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,.62fr);min-height:160px}.rm-promo-mascot img{max-height:205px}.rm-promo-banner .rm-counter{gap:5px;margin:13px 0}.rm-promo-banner .rm-counter div{padding:9px 2px}.rm-promo-banner .rm-counter strong{font-size:clamp(20px,6vw,30px)}.rm-promo-banner .rm-counter small{font-size:.61rem}.rm-promo-note{font-size:13px}}
 @media(max-width:340px){.rm-promo-hero{grid-template-columns:minmax(0,1fr) minmax(0,.55fr)}.rm-promo-banner .rm-promo-copy h2{font-size:23px}.rm-promo-dialog-content{padding-inline:14px}}
 @media(max-height:430px){.rm-promo-dialog-mascot{height:115px;min-height:0}.rm-promo-dialog-content{padding-block:10px}.rm-promo-dialog-copy h2{font-size:28px}}
+
+/* Public campaign links and sharing, including WebView fallback. */
+.rm-campaign-share{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px;color:#fff}
+.rm-campaign-share-main,.rm-campaign-share-copy{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid #ffffff55;border-radius:10px;padding:9px 13px;background:#ffffff14;color:#fff;font-size:14px;font-weight:750;cursor:pointer}
+.rm-campaign-share-main:hover,.rm-campaign-share-copy:hover{background:#ffffff28}
+.rm-campaign-share-copy{width:44px;padding:8px}
+.rm-campaign-share-feedback{font-size:13px;color:#ffcf98;flex-basis:100%;overflow-wrap:anywhere}
+.rm-campaign-share-feedback input{display:block;margin-top:6px;width:100%;padding:8px;color:#fff;background:#0b2940;border:1px solid #a9c5d7;border-radius:8px;font-size:12px}
+.rm-campaign-share-compact{justify-content:center;margin-top:9px;gap:6px}
+.rm-campaign-share-compact .rm-campaign-share-main,.rm-campaign-share-compact .rm-campaign-share-copy{min-height:38px;font-size:13px}
+.rm-campaign-public{max-width:1232px;margin:16px auto 60px;padding:0 12px;min-height:55vh}
+.rm-campaign-public .rm-promo-banner{margin:12px auto}
+.rm-campaign-public h1{color:#fff;font-size:clamp(28px,5.5vw,58px);line-height:1.08;letter-spacing:-.035em;margin:0 0 12px}
+.rm-campaign-back{display:inline-flex;gap:6px;align-items:center;color:#153650;font-weight:700;padding:10px 4px;text-decoration:none}
+.rm-campaign-status{font-size:14px;color:#475569}
