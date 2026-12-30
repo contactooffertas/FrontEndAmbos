@@ -2,6 +2,7 @@
 import MarketImage from "../componentes/MarketImage";
 
 import { useEffect, useState, useCallback } from "react";
+import {promoFetch,Campaign} from "../lib/promo";
 import DiscountSuggestion from "./DiscountSuggestion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -107,6 +108,8 @@ export default function MisProductosPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
 
+  const [promo,setPromo]=useState<Campaign|null>(null);
+  useEffect(()=>{if(!user){setPromo(null);return;}let active=true;const refresh=()=>promoFetch<{campaign:Campaign|null;accepted:boolean}>("/merchant").then(m=>{if(active)setPromo(m.accepted?m.campaign:null);}).catch(()=>{if(active)setPromo(null);});void refresh();const t=setInterval(refresh,15000);window.addEventListener("focus",refresh);return()=>{active=false;clearInterval(t);window.removeEventListener("focus",refresh);};},[user?.id]);
   const [changing,setChanging]=useState<string|null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [fetching, setFetching] = useState(true);
@@ -336,6 +339,7 @@ export default function MisProductosPage() {
         title={flash?"Cancelar oferta flash":"Activar oferta flash"} onClick={()=>handleFlashOffer(p)}>
         {flash?<ZapOff size={18}/>:<Zap size={18}/>}{flash?"Cancelar":"Oferta"}
       </button>
+      {mine&&promo&&!promo.pausedAt&&["RECRUITING","COUNTDOWN_24H"].includes(promo.status)&&!p.paused&&!p.blocked&&p.stock>0&&<Link className="rm-outline" href={"/campanas#producto-"+p._id}>Participar</Link>}
       <button type="button" disabled={pending} onClick={()=>openEdit(p)}><Pencil size={18}/>Editar</button>
       {mine&&<button type="button" disabled={!!changing} className={p.paused?"mp-restart":"mp-pause"}
         onClick={()=>togglePause(p)}>{p.paused?<Play size={18}/>:<Pause size={18}/>}{pending?"Guardando":p.paused?"Reactivar":"Pausar"}</button>}
