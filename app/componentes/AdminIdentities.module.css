@@ -16,4 +16,4 @@
 .panel .meta,.panel .email,.panel .note,.panel .search input::placeholder{color:var(--identity-muted,#465c70)!important;opacity:1}
 .panel .actions a{background:transparent;border-color:var(--identity-border,#cbd9e3)!important}
 .panel .header h2{color:#fff!important}
-:global(html[data-theme="dark"]) .panel,:global(html.dark) .panel{--identity-surface:#17283a;--identity-text:#f5f8fc;--identity-muted:#bdcedd;--identity-border:#496079}
+:global(html[data-rm-mode="dark"]) .panel,:global(html[data-theme="dark"]) .panel,:global(html.dark) .panel{--identity-surface:#17283a;--identity-text:#f5f8fc;--identity-muted:#bdcedd;--identity-border:#496079}
