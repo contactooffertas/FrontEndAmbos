@@ -52,7 +52,7 @@ export default function AdminIdentities(){
   };
   const visible=entries.filter(x=>type==="all"||x.kind===type);
   return <section className={css.panel}>
-    <header className={css.header}><div className={css.mark}><ShieldCheck size={27}/></div><div><h2>Identidades oficiales</h2><p>Certificá al titular del comercio o perfil profesional. Su correo se mantiene privado y el nombre queda protegido.</p></div></header>
+    <header className={css.header}><div className={css.mark}><ShieldCheck size={27}/></div><div><h2>Perfiles oficiales</h2><p>Certificá al titular del comercio o perfil profesional. Su correo se mantiene privado y el nombre queda protegido.</p></div></header>
     <div className={css.tools}><label className={css.search}><Search size={17}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar por nombre o correo" aria-label="Buscar identidad"/></label><button onClick={()=>reload(n=>n+1)} className={css.refresh} aria-label="Actualizar identidades"><RefreshCw size={18}/></button></div>
     <div className={css.filters}>{([["all","Todos"],["business","Negocios"],["professional","Profesionales"]] as const).map(([id,label])=><button key={id} aria-pressed={type===id} onClick={()=>setType(id)}>{label}</button>)}</div>
     {busy?<p role="status" className={css.state}>Cargando identidades…</p>:error?<p role="alert" className={css.state}>{error} <button onClick={()=>reload(n=>n+1)}>Reintentar</button></p>:visible.length===0?<p className={css.state}>No se encontraron perfiles.</p>:<div className={css.list}>{visible.map(item=>{
@@ -60,7 +60,7 @@ export default function AdminIdentities(){
       return <article key={item.kind+item.id} className={css.item}>
         <div className={css.symbol}><Icon size={22}/></div>
         <div className={css.info}><div className={css.name}>{item.name}</div><div className={css.meta}>{item.kind==="business"?"Comercio":"Profesional"} · {item.ownerName||"Sin titular"}</div><div className={css.email}>{item.email||"Sin correo"}</div>
-          <div className={css.chips}>{item.institutional?<span className={css.active}>Institucional</span>:item.valid?<span className={css.active}><ShieldCheck size={13}/> Oficial</span>:item.official?<span className={css.warning}>Certificación no vigente</span>:<span className={css.muted}>Sin certificar</span>}
+          <div className={css.chips}>{item.institutional?<span className={css.active}><ShieldCheck size={13}/> Oficial</span>:item.valid?<span className={css.active}><ShieldCheck size={13}/> Oficial</span>:item.official?<span className={css.warning}>Certificación no vigente</span>:<span className={css.muted}>Sin certificar</span>}
             {!item.emailVerified&&<span className={css.warning}>Correo sin verificar</span>}{item.blocked&&<span className={css.warning}>Bloqueado</span>}</div>
           {item.reviewedAt&&<small className={css.note}>Revisión: {new Date(item.reviewedAt).toLocaleDateString("es-AR")} · {item.note}</small>}
         </div>
