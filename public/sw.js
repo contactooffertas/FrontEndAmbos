@@ -92,83 +92,53 @@ async function updateBadge(count) {
 // del SO, actualiza el badge del ícono y (si la app está abierta) manda un
 // mensaje al Navbar para el toast.
 self.addEventListener("push", (event) => {
-  if (!event.data) return;
-
-  let data;
-  try {
-    data = event.data.json();
-  } catch {
-    data = {
-      title: "Nueva notificación",
-      body:  event.data.text(),
-      url:   "/",
-    };
-  }
-
-  const icon  = data.icon  || "/assets/offerton-192.png";
-  const badge = data.badge || "/assets/offerton-512.png";
-
-  const options = {
-    body:    data.body  || "",
-    icon,
-    badge,
-    image:   data.image || undefined,        // imagen grande en Android
-    vibrate: data.vibrate || [100, 50, 100],
-    data: {
-      url:        data.url        || "/",
-      badgeCount: data.badgeCount || 0,
-      notificationType: data.type || "",
-      conversationId: data.conversationId || "",
-      messageId: data.messageId || "",
-    },
-    actions: [
-      { action: "open",    title: "Ver ahora" },
-      { action: "dismiss", title: "Cerrar"    },
-    ],
-    tag:                data.tag                || "offertas-notif",
-    renotify:           data.renotify           ?? true,
-    requireInteraction: data.requireInteraction ?? false,
+  let data = {};
+  try { const raw=event.data?.json(); if(raw && typeof raw==="object" && !Array.isArray(raw))data=raw; }
+  catch { data={title:"Rosario Market",body:event.data?.text()||"Tenés una novedad",url:"/"}; }
+  const chat=["chat_message","group_message","reaction"].includes(data.type);
+  const icon=chat?"/assets/offerton-192.png":data.icon||"/assets/offerton-192.png";
+  const badge=chat?"/assets/offerton-192.png":data.badge||"/assets/offerton-512.png";
+  const tag=data.tag || (data.messageId?String(data.messageId):"rm-notif-"+Date.now());
+  const title=typeof data.title==="string"?data.title:"Rosario Market";
+  const body=typeof data.body==="string"?data.body:"Tenés una novedad";
+  const options={
+    body,icon,badge,image:chat?undefined:data.image||undefined,
+    vibrate:Array.isArray(data.vibrate)?data.vibrate:[100,50,100],
+    data:{url:data.url||"/",badgeCount:data.badgeCount||0,notificationType:data.type||"",conversationId:data.conversationId||"",messageId:data.messageId||""},
+    actions:[{action:"open",title:"Ver ahora"},{action:"dismiss",title:"Cerrar"}],
+    tag,renotify:chat?false:data.renotify??true,requireInteraction:!!data.requireInteraction,
   };
+  event.waitUntil((async()=>{
+    // An old/rotated subscription must not reveal a private message to a shared browser.
+    if(chat && (data.subscriptionEndpoint||data.webDelivery?.endpoint)){
+      const sub=await self.registration.pushManager.getSubscription();
+      if(!sub || sub.endpoint!==(data.subscriptionEndpoint||data.webDelivery.endpoint))return;
+    }
+    const existing=chat?await self.registration.getNotifications({tag}):[];
+    const duplicate=existing.some(notice=>notice.title===title&&notice.body===body);
+    if(!duplicate)await self.registration.showNotification(title,options);
+    // Delivery is only confirmed by the receiving browser, never the send server.
+    const receipt=(async()=>{
+      if(data.webDelivery && data.type!=="reaction"){
+        try {await fetch(BACKEND_ORIGIN+"/api/chat/web-delivery",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data.webDelivery),cache:"no-store"});}catch{}
+      }
+    })();
+    const sync=(async()=>{
+      const visible=await self.registration.getNotifications();
+      const count=Math.max(0,Number(data.badgeCount)||0,visible.length);
+      await updateBadge(count);
+      if(duplicate)return;
+      const windows=await clients.matchAll({type:"window",includeUncontrolled:true});
+      windows.forEach(client=>client.postMessage({type:"PUSH_RECEIVED",title,body,url:options.data.url,icon,notificationType:data.type||"",conversationId:options.data.conversationId,messageId:options.data.messageId,badgeCount:count,recipient:data.recipient||""}));
+    })();
+    await Promise.allSettled([receipt,sync]);
+  })());
+});
 
-  event.waitUntil(
-    Promise.all([
-      // 1️⃣ Notificación nativa del SO — visible aunque la app esté cerrada
-      self.registration.showNotification(data.title || "Rosario Market", options)
-        .then(async () => {
-          if(!data.webDelivery)return;
-          try {
-            const subscription=await self.registration.pushManager.getSubscription();
-            if(subscription?.endpoint!==data.webDelivery.endpoint)return;
-            await fetch(BACKEND_ORIGIN+"/api/chat/web-delivery",{
-              method:"POST",headers:{"Content-Type":"application/json"},
-              body:JSON.stringify(data.webDelivery),cache:"no-store"
-            });
-          }catch{} // foreground receipt and history reconciliation remain fallbacks
-        }),
-
-      // 2️⃣ Badge en el ícono de la app instalada (número, como WhatsApp)
-      updateBadge(data.badgeCount || 1),
-
-      // 3️⃣ Si la app está abierta en alguna pestaña → toast in-app al Navbar
-      clients
-        .matchAll({ type: "window", includeUncontrolled: true })
-        .then((clientList) => {
-          clientList.forEach((client) => {
-            client.postMessage({
-              type:  "PUSH_RECEIVED",
-              title: data.title || "Nueva notificación",
-              body:  data.body  || "",
-              url:   data.url   || "/",
-              icon,
-              notificationType:data.type || "",
-              conversationId:data.conversationId || "",
-              messageId:data.messageId || "",
-              badgeCount:data.badgeCount || 0,
-            });
-          });
-        }),
-    ])
-  );
+// No account JWT is stored in the worker. An open signed-in page repairs a changed
+// subscription; when no page exists, the next launch reconciles it.
+self.addEventListener("pushsubscriptionchange",event=>{
+  event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(windows=>windows.forEach(client=>client.postMessage({type:"PUSH_SUBSCRIPTION_CHANGED"}))));
 });
 
 // ── Click en la notificación ──────────────────────────────────────────────────
@@ -178,7 +148,7 @@ self.addEventListener("notificationclick", (event) => {
   if (event.action === "dismiss") return;
 
   const notice=event.notification.data || {};
-  const chat=["chat_message","group_message"].includes(notice.notificationType);
+  const chat=["chat_message","group_message","reaction"].includes(notice.notificationType);
   let target;
   try {
     target = new URL(notice.url || "/",self.location.origin);

@@ -1,8 +1,10 @@
 // The web subscription is device/origin-specific, not an advertising preference.
 export type BrowserChatPushStatus = "checking" | "native" | "unsupported" | "prompt" | "denied" | "active" | "error";
-const VAPID_PUBLIC = "BLR8fiu0VNED_-qHI0rOQn_UPEtJptD4wiYJXuBQxgBhFFRf_SvU54F95IBaBG86V-cv3wwZ4l_NlLD236io1rw";
+const VAPID_PUBLIC = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || "BLR8fiu0VNED_-qHI0rOQn_UPEtJptD4wiYJXuBQxgBhFFRf_SvU54F95IBaBG86V-cv3wwZ4l_NlLD236io1rw";
 const API = "https://new-backend-lovat.vercel.app/api";
 const currentToken = () => localStorage.getItem("marketplace_token");
+const OWNER_KEY = "rm_browser_push_owner";
+function currentAccount():string { try {return String(JSON.parse(localStorage.getItem("marketplace_user")||"null")?.id||"");}catch{return "";} }
 
 export function browserChatPushStatus(): BrowserChatPushStatus {
   if (typeof window === "undefined") return "checking";
@@ -43,6 +45,13 @@ export async function syncBrowserChatPush(token: string, prompt = false): Promis
     const reg = await readyRegistration();
     if (currentToken() !== token) return "checking";
     let sub = await reg.pushManager.getSubscription();
+    const account=currentAccount();
+    const owner=localStorage.getItem(OWNER_KEY);
+    // Never reuse a shared device endpoint across distinct signed-in accounts.
+    if(sub && owner && account && owner!==account){
+      if(!await sub.unsubscribe())return "error";
+      sub=null;
+    }
     // Old installs may have a subscription created using another VAPID key.
     const key=applicationServerKey();
     const previous=sub?.options?.applicationServerKey;
@@ -58,7 +67,10 @@ export async function syncBrowserChatPush(token: string, prompt = false): Promis
       body:JSON.stringify({subscription:sub.toJSON()}),
       ...(typeof AbortSignal.timeout === "function" ? {signal:AbortSignal.timeout(12000)} : {}),
     });
-    return currentToken() !== token ? "checking" : res.ok ? "active" : "error";
+    if(currentToken()!==token)return "checking";
+    if(!res.ok)return "error";
+    if(account)localStorage.setItem(OWNER_KEY,account);
+    return "active";
   } catch { return currentToken() === token ? "error" : "checking"; }
 }
 
@@ -72,3 +84,4 @@ export async function registerCommercialBrowserPush(token:string):Promise<boolea
     return (await fetch(API+"/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({subscription:sub.toJSON()})})).ok;
   }catch{return false;}
 }
+

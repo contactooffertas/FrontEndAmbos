@@ -13,7 +13,7 @@ export default function ChatPushControl({showActive=false, thread=false}:{showAc
     <div style={{flex:1,minWidth:0}}>
       <strong style={{fontSize:13,display:"block"}}>{active?"Avisos de chat activos":"Avisos de chat en este navegador"}</strong>
       <span style={{fontSize:12,display:"block",marginTop:3}}>{
-        active?"Recibís mensajes aunque cierres la pestaña.":blocked?"Permití las notificaciones de Rosario Market en los ajustes del sitio.":unsupported?"Este navegador no admite avisos en segundo plano. Podés seguir chateando con la página abierta.":status==="error"?"No pudimos conectar los avisos. Volvé a intentar.":busy?"Comprobando el registro…":"Recibí mensajes aunque cierres la pestaña, sin activar ofertas."
+        active?"Mensajes y reacciones activados en este navegador.":blocked?"Permití las notificaciones de Rosario Market en los ajustes del sitio.":unsupported?"Este navegador no admite estos avisos. En iPhone, agregá Rosario Market a la pantalla de inicio y abrilo desde allí.":status==="error"?"No pudimos conectar los avisos. Volvé a intentar.":busy?"Comprobando el registro…":"Recibí mensajes y reacciones aunque cierres la pestaña, sin activar ofertas."
       }</span>
       {!active&&!blocked&&!unsupported&&<button type="button" disabled={busy} onClick={()=>void enableChatNotifications()} style={{marginTop:6,display:"inline-flex",alignItems:"center",gap:5,background:"#11354d",color:"#fff",border:0,borderRadius:8,padding:"7px 10px",fontSize:12,fontWeight:700,cursor:busy?"wait":"pointer"}}>
         {busy&&<Loader2 size={13}/>} {busy?"Conectando…":status==="error"?"Reintentar":"Activar avisos de chat"}
@@ -21,3 +21,4 @@ export default function ChatPushControl({showActive=false, thread=false}:{showAc
     </div>
   </section>;
 }
+

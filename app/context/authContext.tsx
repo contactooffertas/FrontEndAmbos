@@ -145,12 +145,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if(event.data?.type==="NAVIGATE" && event.data?.url){
         try { const target=new URL(event.data.url,window.location.origin);if(target.origin===window.location.origin)window.location.assign(target.href); }catch{}
       }
-      if(event.data?.type==="PUSH_RECEIVED" && ["chat_message","group_message"].includes(event.data?.notificationType)){
+      if(event.data?.type==="PUSH_SUBSCRIPTION_CHANGED" && getToken()){
+        lastChatPush.current=null;
+        void reconcileChatPush();
+      }
+      if(event.data?.type==="PUSH_RECEIVED" && ["chat_message","group_message","reaction"].includes(event.data?.notificationType)){
+        let account:string|undefined;
+        try {account=JSON.parse(localStorage.getItem("marketplace_user")||"null")?.id;}catch{}
+        if(event.data?.recipient && event.data.recipient!==account)return;
         window.dispatchEvent(new Event("rm-chat-push"));
         // An open browser actually received this push. A server-side FCM/Web
         // acceptance alone is not a delivery confirmation.
         const token=getToken(), id=event.data?.messageId;
-        if(token && typeof id==="string" && /^[a-f0-9]{24}$/i.test(id)){
+        if(event.data?.notificationType!=="reaction" && token && typeof id==="string" && /^[a-f0-9]{24}$/i.test(id)){
           void fetch(API+"/chat/messages/"+id+"/delivered",{method:"POST",headers:{Authorization:"Bearer "+token}}).catch(()=>{});
         }
       }
@@ -375,3 +382,4 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
+
