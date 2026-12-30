@@ -6,7 +6,7 @@ import DiscountSuggestion from "./DiscountSuggestion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Pencil,
+  Pencil, Lock,
   Trash2,
   Plus,
   PackageOpen,
@@ -327,6 +327,7 @@ export default function MisProductosPage() {
     return <span className="mp-state" data-active={label==="Activo"}>{label}</span>;
   }
   function actions(p:Product){
+    if("promoReservation" in p && p.promoReservation)return <Link className="rm-lock" href="/campanas"><Lock size={18}/> Producto adherido · gestionar campaña</Link>;
     const mine=p.user===creator;
     const pending=changing===p._id;
     const flash=p.flashOffer?.active;
@@ -354,6 +355,7 @@ export default function MisProductosPage() {
             <Link href="/negocio" className="ng-btn-manage"><Store size={18}/>Mi negocio</Link>
           </div>
           <div className="mp-shortcuts">
+            <Link href="/campanas" className="mp-btn-add">Campañas y diseño</Link>
             <Link href="/videos/gestion" className="mp-btn-add mp-videos"><Clapperboard size={17}/>Mis videos {!user?.adminCommerce&&<small>Plus</small>}</Link>
             {(products.length<20||user?.adminCommerce)&&<button className="mp-btn-add" onClick={openCreate}><Plus size={18}/>Nuevo producto</button>}
           </div>

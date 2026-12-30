@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import { Providers } from '../app/context/Providers';
 import PWAManifestUpdater from './componentes/PWAManifestUpdater';
 import AccessibilityEnhancer from './componentes/AccessibilityEnhancer';
+import AppearanceRoot from './componentes/AppearanceRoot';
 import './globals.css';
+import './styles/rm-appearance.css';
 import './styles/product-card-polish.css';
 import './styles/affiliate-rosario-brand.css';
 import './styles/seo-performance.css';
@@ -73,13 +75,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es-AR">
+    <html lang="es-AR" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://new-backend-lovat.vercel.app" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://new-backend-lovat.vercel.app" />
       </head>
       <body>
         <Providers>
+          <AppearanceRoot />
           <PWAManifestUpdater />
           <AccessibilityEnhancer />
           {children}

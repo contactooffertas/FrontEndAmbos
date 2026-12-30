@@ -9,3 +9,11 @@
 .symbol{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#ed7620;background:#f6812218;flex:none}.info{flex:1;min-width:0;overflow-wrap:anywhere}.name{font-weight:800;font-size:1rem}.meta,.email,.note{font-size:.77rem;color:var(--adm-muted,#647a88);margin-top:4px}.email{font-weight:650}.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.chips span{display:inline-flex;align-items:center;gap:4px;font-size:.69rem;font-weight:800;padding:4px 8px;border-radius:20px}.active{background:#e3f7f8;color:#11556b}.muted{background:#8796a520;color:inherit}.warning{background:#ffe0bf;color:#833700}
 .actions{display:flex;flex-direction:column;gap:7px;min-width:135px}.actions a,.actions button{min-height:39px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:7px 11px;font-size:.78rem;font-weight:750;text-decoration:none;cursor:pointer}.actions a{color:inherit;border:1px solid var(--adm-border,#cad7dc)}.grant{background:#f68122;border:1px solid #f68122;color:#10273d}.revoke{background:#fff1e4;color:#9a3f08;border:1px solid #f3b27e}.actions button:disabled{opacity:.5;cursor:not-allowed}.state{padding:20px;text-align:center;color:var(--adm-muted,#647a88)}
 @media(max-width:600px){.panel{padding:8px}.header{padding:14px}.item{flex-wrap:wrap;gap:10px}.actions{flex-direction:row;width:100%}.actions a,.actions button{flex:1}}
+
+/* Keep text and surfaces paired even inside the admin's dark shell. */
+.panel .item,.panel .search{background:var(--identity-surface,#fff)!important;color:var(--identity-text,#123650)!important;border-color:var(--identity-border,#cbd9e3)!important}
+.panel .name,.panel .actions a,.panel .search input{color:var(--identity-text,#123650)!important;opacity:1}
+.panel .meta,.panel .email,.panel .note,.panel .search input::placeholder{color:var(--identity-muted,#465c70)!important;opacity:1}
+.panel .actions a{background:transparent;border-color:var(--identity-border,#cbd9e3)!important}
+.panel .header h2{color:#fff!important}
+:global(html[data-rm-mode="dark"]) .panel,:global(html[data-theme="dark"]) .panel,:global(html.dark) .panel{--identity-surface:#17283a;--identity-text:#f5f8fc;--identity-muted:#bdcedd;--identity-border:#496079}

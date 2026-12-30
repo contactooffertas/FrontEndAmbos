@@ -659,7 +659,7 @@ export default function AdminPage() {
     { id: 'search-dictionary',icon: Search,             label: 'Buscador / Categorías' },
     { id: 'users',            icon: Users,             label: 'Usuarios' },
     { id: 'businesses',       icon: Store,             label: 'Negocios' },
-    { id: 'identities',       icon: ShieldCheck,       label: 'Identidades oficiales' },
+    { id: 'identities',       icon: ShieldCheck,       label: 'Perfiles oficiales' },
     { id: 'subscribers',      icon: BadgeDollarSign,   label: 'Suscriptores',      badge: expiringSubscribers },
     { id: 'featured-biz',     icon: Crown,             label: 'Dest. Negocios' },
     { id: 'featured-products',icon: Tag,               label: 'Dest. Productos' },
@@ -720,7 +720,7 @@ export default function AdminPage() {
               {tab === 'search-dictionary' && 'Buscador y Categorías'}
               {tab === 'users' && 'Usuarios'}
               {tab === 'businesses' && 'Negocios'}
-              {tab === 'identities' && 'Identidades oficiales'}
+              {tab === 'identities' && 'Perfiles oficiales'}
               {tab === 'subscribers' && 'Suscriptores'}
               {tab === 'featured-biz' && 'Destacados - Negocios'}
               {tab === 'featured-products' && 'Destacados - Productos'}
@@ -732,6 +732,7 @@ export default function AdminPage() {
             </h1>
             <p className="adm-page-sub">{new Date().toLocaleDateString('es-AR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
           </div>
+          <button className="rm-primary" onClick={()=>router.push("/campanas")}>Cyber / Black Friday</button>
           <button className="adm-refresh" aria-label="Actualizar sección" disabled={fetching} onClick={reloadPanel}><RefreshCw size={15} /></button>
         </div>
 

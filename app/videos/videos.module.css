@@ -135,3 +135,5 @@
 .podium{background:#fff1de;color:#924008}
 .manager .actions button:is(.pauseAction,.resumeAction){flex:1 0 100%;min-height:44px;margin-top:4px}
 @media(max-width:400px){.total{padding:15px 12px;gap:8px}.total span{font-size:12px}.orders{padding:10px}.manager .orders button{font-size:13px}}
+
+.stamp{flex-wrap:wrap;gap:6px;text-shadow:0 1px 5px #000}.caption>a:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:7px}.caption>a:first-child span{max-width:100%;overflow-wrap:anywhere}
