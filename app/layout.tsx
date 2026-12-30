@@ -3,6 +3,7 @@ import { Providers } from '../app/context/Providers';
 import PWAManifestUpdater from './componentes/PWAManifestUpdater';
 import AccessibilityEnhancer from './componentes/AccessibilityEnhancer';
 import AppearanceRoot from './componentes/AppearanceRoot';
+import PromoCampaignAlert from './componentes/PromoCampaignAlert';
 import './globals.css';
 import './styles/rm-appearance.css';
 import './styles/product-card-polish.css';
@@ -85,6 +86,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <AppearanceRoot />
           <PWAManifestUpdater />
           <AccessibilityEnhancer />
+          <PromoCampaignAlert />
           {children}
         </Providers>
       </body>
