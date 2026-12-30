@@ -82,7 +82,7 @@ function Player({c,active,warm,muted,silence,toggle,act}:{c:Clip;warm:boolean;si
     }}>
       {waiting?<LoadingBag/>:state==="failed"?<span className={css.prompt}>Reintentar video</span>:state!=="playing"?<span className={css.prompt}>Tocá para reproducir</span>:null}
     </button>
-    <div className={css.stamp}><Clapperboard size={18}/> Rosario Market</div>
+    <div className={css.stamp}><Clapperboard size={18}/> Rosario Market <OfficialBadge businessId={c.shop.id}/></div>
     <button className={css.sound} aria-label={muted?"Activar sonido":"Silenciar"} onClick={toggle}>{muted?<VolumeX/>:<Volume2/>}</button>
     <div className={css.rail}>
       <button aria-pressed={c.liked} aria-label="Me gusta" onClick={()=>act("likes")}><Heart fill={c.liked?"#ff7624":"none"}/>{c.likes}</button>
@@ -92,7 +92,7 @@ function Player({c,active,warm,muted,silence,toggle,act}:{c:Clip;warm:boolean;si
       <button onClick={()=>act("hide")}><EyeOff/>Ocultar</button></>}
     </div>
     <div className={css.caption}>
-      <Link href={"/negocio/"+c.shop.id}>{c.shop.logo?<MarketImage src={c.shop.logo} alt=""/>:<Store/>}{c.shop.name}<OfficialBadge businessId={c.shop.id}/></Link>
+      <Link href={"/negocio/"+c.shop.id}>{c.shop.logo?<MarketImage src={c.shop.logo} alt=""/>:<Store/>}<span>{c.shop.name}</span><OfficialBadge businessId={c.shop.id}/></Link>
       <p>{c.title}</p>
       <StoreLink href={"/negocio/"+c.shop.id} videoId={c.id} className={css.visit}><StoreAction/></StoreLink><OfficialBusinessLink businessId={c.shop.id}/>
     </div>
