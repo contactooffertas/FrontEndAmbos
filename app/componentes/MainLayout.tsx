@@ -15,6 +15,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
         <SellerOnboardingBanner />
         {children}
       </main>
+      <a className="rm-appearance-link" href="/apariencia">Apariencia · modo claro u oscuro</a>
       <Footer />
     </>
   );
