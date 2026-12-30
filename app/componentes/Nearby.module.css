@@ -89,3 +89,14 @@
 .grid .card .actions a.route{background:#ff7814;color:#112538;border-color:#ff7410;box-shadow:0 4px 12px #ff72172e}
 .grid .card .actions a{font-weight:800;min-height:46px}
 .grid .card .actions a:not(.route){background:#f1f7ff;color:#123857;border-color:#447aa1}
+
+/* Don't clip the store or the route button on narrow cards. */
+.grid .card .actions a {min-width:0;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:break-word}
+.grid .card .actions svg {flex-shrink:0}
+.grid .card .name {overflow-wrap:break-word;word-break:normal}
+.grid .card .name > span {display:inline-flex;max-width:100%;white-space:normal}
+@container (max-width: 285px) {
+  .grid .card .actions {gap:9px}
+  .grid .card .actions a {flex:1 1 100%;width:100%}
+  .grid .info {grid-template-columns:70px minmax(0,1fr);gap:10px}
+}

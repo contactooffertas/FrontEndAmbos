@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {locationAutoDecision as decide} from "../app/lib/locationPreference.ts";
+test("granted location starts on a fresh browser, no account required",()=>assert.equal(decide("granted",null,false,false),"start"));
+test("native WebView restores previous permission even when state is prompt",()=>assert.equal(decide("prompt","granted",true,false),"start"));
+test("migrate previously enabled native account",()=>assert.equal(decide("prompt",null,true,true),"start"));
+test("without consent a fresh user is not prompted automatically",()=>assert.equal(decide("prompt",null,false,false),"idle"));
+test("browser one-time or reset permission is not automatically requested",()=>assert.equal(decide("prompt","granted",false,true),"idle"));
+test("permission denied overrides stored consent",()=>assert.equal(decide("denied","granted",true,true),"denied"));
+test("explicit opt-out overrides permission",()=>assert.equal(decide("granted","off",true,true),"idle"));
+test("return from device settings with granted permission",()=>assert.equal(decide("granted","denied",true,true),"start"));
+test("fallback on unavailable permission API requires remembered grant",()=>assert.equal(decide("unknown","granted",false,false),"start"));
+test("no retry after native denial until permission changes",()=>assert.equal(decide("prompt","denied",true,true),"denied"));

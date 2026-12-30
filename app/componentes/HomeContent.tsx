@@ -20,6 +20,7 @@ import { useAuth } from "../context/authContext";
 import { useCart } from "../context/cartContext";
 import CategoryIcon from "./cateroryicon";
 import { useMarketCategories } from "../hooks/useMarketCategories";
+import { useNearbyLocation } from "../hooks/useNearbyLocation";
 import { containsForbiddenContent } from "../lib/contentPolicy";
 import ReportModal from "./reportModal";
 import {
@@ -512,10 +513,10 @@ function NearbyBusinessesSection({ geoStatus, businesses, loading, error, radius
     <div className="nearby-prompt">
       <div className="nearby-prompt-icon"><MapPin size={24} /></div>
       <div>
-        <p className="nearby-prompt-title">{geoStatus === "denied" ? "Ubicación bloqueada" : "Descubrí lo que tenés cerca"}</p>
-        <p className="nearby-prompt-desc">{geoStatus === "denied" ? "Habilitá el permiso de ubicación desde tu navegador para ver negocios cercanos." : "Activá tu ubicación y te mostramos, con distancia incluida, los negocios más cercanos a vos."}</p>
+        <p className="nearby-prompt-title">{geoStatus === "denied" ? "Ubicación bloqueada" : geoStatus === "error" ? "Buscando señal GPS" : "Descubrí lo que tenés cerca"}</p>
+        <p className="nearby-prompt-desc">{geoStatus === "denied" ? "Habilitá el permiso de ubicación desde los ajustes del dispositivo o navegador." : geoStatus === "error" ? "No pudimos obtener la ubicación. Reintentaremos automáticamente mientras la app esté abierta." : "Activá tu ubicación y te mostramos, con distancia incluida, los negocios más cercanos a vos."}</p>
       </div>
-      {geoStatus !== "denied" && <button className="btn btn-primary nearby-prompt-btn" onClick={onRequestLocation}><Navigation size={15} /> Ver negocios cerca tuyo</button>}
+      {geoStatus !== "denied" && <button className="btn btn-primary nearby-prompt-btn" onClick={onRequestLocation}><Navigation size={15} /> {geoStatus === "error" ? "Reintentar ubicación" : "Ver negocios cerca tuyo"}</button>}
     </div>
   ) : geoStatus === "loading" || loading ? (
     <div className={near.grid}>{[...Array(3)].map((_, i) => <div key={i} className={near.placeholder} />)}</div>
@@ -913,7 +914,7 @@ function HomeHero({ showRegister = true, children, searchValue = "" }: { showReg
 }
 
 function HomePageBody() {
-  const { user, enableLocation, enableNotifications } = useAuth();
+  const { user, updateUser, enableNotifications } = useAuth();
   const { categories } = useMarketCategories();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -941,20 +942,19 @@ function HomePageBody() {
   const currentUserId = (user as any)?._id || (user as any)?.id;
   const userLat = (user as any)?.lat;
   const userLng = (user as any)?.lng;
-  const userHasLoc = !!(user?.locationEnabled && userLat && userLng);
+  const profileHasLoc = !!(user?.locationEnabled && Number.isFinite(userLat) && Number.isFinite(userLng));
+  const {status:nearbyGeoStatus,lat:nearbyLat,lng:nearbyLng,request:requestNearbyLocation}=useNearbyLocation(!!user?.locationEnabled);
+  const userHasLoc=nearbyGeoStatus==="ok"&&nearbyLat!==null&&nearbyLng!==null;
   const [userRadius] = useState<number>(() => { if (typeof window === "undefined") return 3000; const saved = localStorage.getItem("nearbyRadius"); return saved ? parseInt(saved) : 3000; });
-  const buildLocationParams = (extra: Record<string, string> = {}): string => { const p = new URLSearchParams(extra); if (userHasLoc) { p.set("lat", userLat.toString()); p.set("lng", userLng.toString()); p.set("userRadius", userRadius.toString()); } if (currentUserId) p.set("userId", currentUserId); return p.toString(); };
+  const buildLocationParams = (extra: Record<string, string> = {}): string => { const p = new URLSearchParams(extra); if (userHasLoc) { p.set("lat", String(nearbyLat)); p.set("lng", String(nearbyLng)); p.set("userRadius", userRadius.toString()); } if (currentUserId) p.set("userId", currentUserId); return p.toString(); };
 
-  const [nearbyGeoStatus, setNearbyGeoStatus] = useState<NearbyGeoStatus>("idle");
-  const [nearbyLat, setNearbyLat] = useState<number | null>(null);
-  const [nearbyLng, setNearbyLng] = useState<number | null>(null);
   const [nearbyBizList, setNearbyBizList] = useState<NearbyHomeBusiness[]>([]);
   const [nearbyBizLoading, setNearbyBizLoading] = useState(false);
   const [nearbyBizError, setNearbyBizError] = useState("");
   const [nearbyBizRadius, setNearbyBizRadius] = useState<number>(() => { if (typeof window === "undefined") return 3000; const saved = localStorage.getItem("nearbyRadius"); return saved ? parseInt(saved) : 3000; });
-  const nearbyWatchIdRef = useRef<number | null>(null);
-  const nativeGeoSyncedRef = useRef(false);
+  const geoSyncedRef = useRef<string|null>(null);
   const lastFetchedNearbyCoordsRef = useRef<{ lat: number; lng: number } | null>(null);
+  const nearbyRequestRevision = useRef(0);
 
   useEffect(() => {
     if (rawSearchParam !== null && !searchParam) {
@@ -962,44 +962,25 @@ function HomePageBody() {
     }
   }, [rawSearchParam, searchParam, router]);
 
-  const startNearbyWatch = useCallback(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) { if (userHasLoc) { setNearbyLat(userLat); setNearbyLng(userLng); setNearbyGeoStatus("ok"); } else setNearbyGeoStatus("error"); return; }
-    setNearbyGeoStatus((prev) => (prev === "ok" ? prev : "loading"));
-    if (nearbyWatchIdRef.current !== null) navigator.geolocation.clearWatch(nearbyWatchIdRef.current);
-    nearbyWatchIdRef.current = navigator.geolocation.watchPosition((pos) => {
-      const lat = pos.coords.latitude;
-      const lng = pos.coords.longitude;
-      setNearbyLat(lat);
-      setNearbyLng(lng);
-      setNearbyGeoStatus("ok");
-
-      // En la APK el permiso puede estar concedido en Android aunque el perfil
-      // todavía conserve locationEnabled=false. Sincronizamos la primera
-      // posición igualmente para habilitar cercanía y avisos FCM nativos.
-      if (!nativeGeoSyncedRef.current && /RosarioMarketAndroid\//i.test(navigator.userAgent)) {
-        const token = localStorage.getItem("marketplace_token");
-        if (token) {
-          nativeGeoSyncedRef.current = true;
-          void fetch(`${API}/push-geo/location`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ lat, lng }),
-          }).catch(() => { nativeGeoSyncedRef.current = false; });
-        }
-      }
-    }, (err) => { if (userHasLoc) { setNearbyLat(userLat); setNearbyLng(userLng); setNearbyGeoStatus("ok"); } else setNearbyGeoStatus(err.code === 1 ? "denied" : "error"); }, { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 });
-  }, [userHasLoc, userLat, userLng]);
-
+  // The first real position enables this session and persists the profile.
+  // GeoPushSync/native FCM continue to use the existing account configuration.
   useEffect(()=>{
-    if(!userHasLoc || nearbyGeoStatus!=="idle" || !navigator.permissions?.query)return;
-    let active=true;
-    navigator.permissions.query({name:"geolocation"}).then(permission=>{
-      if(active && permission.state==="granted")startNearbyWatch();
-    }).catch(()=>{});
-    return ()=>{active=false};
-  },[userHasLoc,nearbyGeoStatus,startNearbyWatch]);
-  useEffect(() => () => { if (nearbyWatchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) navigator.geolocation.clearWatch(nearbyWatchIdRef.current); }, []);
-  const requestNearbyLocation = useCallback(() => { startNearbyWatch(); }, [startNearbyWatch]);
+    if(!currentUserId||!userHasLoc||nearbyLat===null||nearbyLng===null)return;
+    if(geoSyncedRef.current===currentUserId)return;
+    const token=localStorage.getItem("marketplace_token");
+    if(!token)return;
+    geoSyncedRef.current=currentUserId;
+    const coords={lat:nearbyLat,lng:nearbyLng};
+    if(!profileHasLoc)updateUser({locationEnabled:true,...coords});
+    void fetch(API+"/push/location",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(coords)})
+      .then(r=>{if(!r.ok)geoSyncedRef.current=null;}).catch(()=>{geoSyncedRef.current=null;});
+    if(/RosarioMarketAndroid\//i.test(navigator.userAgent))void fetch(API+"/push-geo/location",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(coords)}).catch(()=>{});
+  },[currentUserId,userHasLoc,nearbyLat,nearbyLng,profileHasLoc,updateUser]);
+  useEffect(()=>{
+    if(nearbyGeoStatus==="denied"||nearbyGeoStatus==="idle"){
+      nearbyRequestRevision.current++;lastFetchedNearbyCoordsRef.current=null;setNearbyBizList([]);setNearbyBizError("");setNearbyBizLoading(false);
+    }
+  },[nearbyGeoStatus]);
   const handleNearbyRadiusChange = (value: number) => { setSearchRadiusInfo(null); setNearbyBizRadius(value); localStorage.setItem("nearbyRadius", String(value)); lastFetchedNearbyCoordsRef.current = null; };
 
   const selectCategory = (slug: string) => {
@@ -1029,6 +1010,7 @@ function HomePageBody() {
     const last = lastFetchedNearbyCoordsRef.current;
     const moved = !last || haversineMeters(last.lat, last.lng, nearbyLat, nearbyLng) >= NEARBY_FETCH_THRESHOLD_METERS;
     if (!moved) return;
+    const revision=++nearbyRequestRevision.current;
     setNearbyBizLoading(true); setNearbyBizError("");
     const effectiveRadius = nearbyBizRadius === 0 ? 999999999 : nearbyBizRadius;
     const nearbyParams = new URLSearchParams({
@@ -1040,12 +1022,13 @@ function HomePageBody() {
     fetch(`${API}/business/nearby?${nearbyParams.toString()}`)
       .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
       .then((data: NearbyHomeBusiness[]) => {
+        if(revision!==nearbyRequestRevision.current)return;
         setNearbyBizList(Array.isArray(data) ? data : []);
         lastFetchedNearbyCoordsRef.current = { lat: nearbyLat, lng: nearbyLng };
       })
-      .catch(() => setNearbyBizError("No pudimos cargar los negocios cercanos."))
-      .finally(() => setNearbyBizLoading(false));
-  }, [nearbyLat, nearbyLng, nearbyBizRadius, activeCategory, searchParam]);
+      .catch(() => {if(revision===nearbyRequestRevision.current)setNearbyBizError("No pudimos cargar los negocios cercanos.");})
+      .finally(() => {if(revision===nearbyRequestRevision.current)setNearbyBizLoading(false);});
+  }, [nearbyLat?.toFixed(4), nearbyLng?.toFixed(4), nearbyBizRadius, activeCategory, searchParam]);
 
   const liveNearbyBizList = nearbyBizList.map((biz) => { if (nearbyGeoStatus !== "ok" || nearbyLat === null || nearbyLng === null || !biz.location?.coordinates) return biz; const [bizLng, bizLat] = biz.location.coordinates; const distanceMeters = haversineMeters(nearbyLat, nearbyLng, bizLat, bizLng); const distanceLabel = distanceMeters < 1000 ? `${Math.round(distanceMeters)} m` : `${(distanceMeters / 1000).toFixed(1)} km`; return { ...biz, distanceMeters, distanceLabel }; });
 
@@ -1060,8 +1043,8 @@ function HomePageBody() {
       setAllProducts([]);
       setDirectory({businesses:[],services:[],approximate:false});
       const params = new URLSearchParams({ q: searchParam, limit: "60" });
-      const searchLat = userHasLoc ? Number(userLat) : nearbyLat;
-      const searchLng = userHasLoc ? Number(userLng) : nearbyLng;
+      const searchLat = nearbyLat;
+      const searchLng = nearbyLng;
       if (searchLat !== null && searchLng !== null && Number.isFinite(searchLat) && Number.isFinite(searchLng)) {
         params.set("lat", String(searchLat));
         params.set("lng", String(searchLng));
@@ -1153,7 +1136,7 @@ function HomePageBody() {
       setLoading(false);
     }).finally(() => clearTimeout(timeout));
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
-  }, [currentUserId, userHasLoc, userLat, userLng, userRadius, activeCategory, searchParam, retry, searchParam ? nearbyBizRadius : 0, searchParam && !userHasLoc ? nearbyLat?.toFixed(3) : null, searchParam && !userHasLoc ? nearbyLng?.toFixed(3) : null]);
+  }, [currentUserId, userHasLoc, userRadius, activeCategory, searchParam, retry, searchParam ? nearbyBizRadius : 0, nearbyLat?.toFixed(3), nearbyLng?.toFixed(3)]);
   useEffect(() => { if (!allProducts.length) return; const token = typeof window !== "undefined" ? localStorage.getItem("marketplace_token") : null; if (!token) { setReportedProductIds(new Set()); return; } const productIds = allProducts.filter((p) => !p._isFeatured).map((p) => p._id); if (!productIds.length) return; fetch(`${API}/reports/batch-check`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ productIds }) }).then((r) => (r.ok ? r.json() : null)).then((data) => { if (data?.reportedIds) setReportedProductIds(new Set(data.reportedIds as string[])); }).catch(() => {}); }, [allProducts]);
   useEffect(() => {
     let active = true;
@@ -1204,7 +1187,7 @@ function HomePageBody() {
 
   useEffect(() => { fetch(`${API}/products/featured-businesses`).then((r) => r.json()).then((data) => setFeaturedBusinesses(Array.isArray(data) ? data : [])).catch(() => setFeaturedBusinesses([])); }, []);
 
-  const handleRequestGeo = async () => { const Swal = (await import("sweetalert2")).default; const r = await Swal.fire({ title: "Activar ubicación", icon: "info", showCancelButton: true, html: "Necesitamos tu ubicación para mostrarte productos <b>cercanos a vos</b>.", confirmButtonText: "Activar", cancelButtonText: "Ahora no", confirmButtonColor: "var(--primary)" }); if (r.isConfirmed) { const ok = await enableLocation(); Swal.fire(ok ? { icon: "success", title: "¡Ubicación activada!", timer: 2000, showConfirmButton: false } : { icon: "error", title: "No se pudo activar", text: "Verificá los permisos de tu navegador." }); } dismissGeoBanner(); };
+  const handleRequestGeo = () => { requestNearbyLocation(); dismissGeoBanner(); };
   const handleRequestNotifications = async () => { const Swal = (await import("sweetalert2")).default; if (typeof Notification === "undefined" && !(window as any).RosarioMarketPermissions?.requestPushOnly) { Swal.fire({ icon: "info", title: "No disponible", text: "Tu navegador no soporta notificaciones push." }); dismissNotifBanner(); return; } const r = await Swal.fire({ title: "Activar notificaciones", icon: "info", showCancelButton: true, html: "Recibí ofertas y hasta un recordatorio de producto por semana. Guardamos tus interacciones por hasta 30 días para personalizar el inicio. Queda activo hasta que lo desactives en tu perfil.", confirmButtonText: "Activar", cancelButtonText: "Ahora no", confirmButtonColor: "var(--primary)" }); if (r.isConfirmed) { const ok = await enableNotifications(); if (!ok) Swal.fire({ icon: "warning", title: "Permisos denegados", text: "Habilitá las notificaciones desde la configuración." }); } dismissNotifBanner(); };
 
   const radiusLabel = userRadius === 0 ? "todo el país" : userRadius >= 1000 ? `${userRadius / 1000} km` : `${userRadius} m`;
@@ -1245,7 +1228,7 @@ function HomePageBody() {
     <WantedBanner/>
   </MainLayout>;
 
-  return <MainLayout><style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style><HomeHero showRegister={!user} searchValue={searchParam}>{heroProducts.length > 0 && <HeroSlider products={heroProducts} />}</HomeHero><PromoBanner/><WantedBanner/>{!searchParam && <PersonalProducts/>}<NearbyBusinessesSection geoStatus={nearbyGeoStatus} businesses={liveNearbyBizList} loading={nearbyBizLoading} error={nearbyBizError} radius={displayedNearbyRadius} radiusNotice={radiusExpansionMessage} onRadiusChange={handleNearbyRadiusChange} onRequestLocation={requestNearbyLocation} live={nearbyGeoStatus === "ok"} />{!user?.locationEnabled && !geoBannerDismissed && <div style={{ padding: "1.5rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><MapPin size={26} /></span><div className="geo-banner-text"><h3>¿Querés ver ofertas cerca tuyo?</h3><p>Activá tu ubicación y te mostramos los mejores productos de tu zona.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestGeo}>Activar ubicación</button><button className="btn btn-ghost" style={{ color: "rgba(255,255,255,0.5)" }} onClick={dismissGeoBanner}>✕</button></div></div></div>}{showNotifBanner && <div style={{ padding: "1rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><Bell size={26} /></span><div className="geo-banner-text"><h3>Activá las notificaciones</h3><p>Hola {user.name.split(" ")[0]}, no te pierdas ofertas exclusivas de tus favoritos.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestNotifications}>Activar</button><button className="btn btn-ghost" onClick={dismissNotifBanner}>✕</button></div></div></div>}<FlashOffersSection products={allProducts} />{featuredBusinesses.length > 0 && <section className="section"><FeaturedBusinessesSlider businesses={featuredBusinesses} /></section>}<section className="section"><div className="section-header"><div><h2 className="section-title">Categorías</h2><p className="section-subtitle">Explorá por rubro</p></div></div><div className="categories-grid"><div className={`category-card ${!activeCategory ? "active" : ""}`} onClick={() => selectCategory("")}><Tag size={30} /><span className="category-name">Todas</span></div>{categories.map((cat) => <div key={cat.slug} className={`category-card ${activeCategory === cat.slug ? "active" : ""}`} onClick={() => selectCategory(cat.slug)}><CategoryIcon name={cat.iconName} size={24} /><span className="category-name">{cat.name}</span></div>)}</div></section><section className="section" id="offers"><div className="section-header"><div><h2 className="section-title"><span className="section-title-icon">{hasFeatured ? <Crown size={20} style={{ color: "#f97316" }} /> : userHasLoc ? <MapPin size={20} /> : <TrendingUp size={20} />}</span>{sectionTitle}</h2><p className="section-subtitle">{gridProducts.length} {gridProducts.length===1?"producto":"productos"}</p></div></div>{loading ? <div style={{ textAlign: "center", padding: "3rem" }}><Clock size={32} /><p>Cargando ofertas...</p></div> : gridProducts.length === 0 ? <div style={{ textAlign: "center", padding: "3rem" }}><Search size={48} /><h3>No encontramos resultados</h3></div> : <div className="products-grid">{gridProducts.map((p, i) => <ProductCard key={`${p._id}-${i}`} product={p} currentUserId={currentUserId} />)}</div>}</section><div className="banner" style={{ margin: "0 1.5rem" }}><div><h2>¿Tenés un negocio?</h2><p>Publicá tus productos y hacé que más personas de Rosario te encuentren.</p></div><a href="/register" className="btn btn-white">Empezar gratis</a></div><FlashOfferOverlay products={allProducts} /></MainLayout>;
+  return <MainLayout><style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style><HomeHero showRegister={!user} searchValue={searchParam}>{heroProducts.length > 0 && <HeroSlider products={heroProducts} />}</HomeHero><PromoBanner/><WantedBanner/>{!searchParam && <PersonalProducts/>}<NearbyBusinessesSection geoStatus={nearbyGeoStatus} businesses={liveNearbyBizList} loading={nearbyBizLoading} error={nearbyBizError} radius={displayedNearbyRadius} radiusNotice={radiusExpansionMessage} onRadiusChange={handleNearbyRadiusChange} onRequestLocation={requestNearbyLocation} live={nearbyGeoStatus === "ok"} />{nearbyGeoStatus === "idle" && !geoBannerDismissed && <div style={{ padding: "1.5rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><MapPin size={26} /></span><div className="geo-banner-text"><h3>¿Querés ver ofertas cerca tuyo?</h3><p>Activá tu ubicación y te mostramos los mejores productos de tu zona.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestGeo}>Activar ubicación</button><button className="btn btn-ghost" style={{ color: "rgba(255,255,255,0.5)" }} onClick={dismissGeoBanner}>✕</button></div></div></div>}{showNotifBanner && <div style={{ padding: "1rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><Bell size={26} /></span><div className="geo-banner-text"><h3>Activá las notificaciones</h3><p>Hola {user.name.split(" ")[0]}, no te pierdas ofertas exclusivas de tus favoritos.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestNotifications}>Activar</button><button className="btn btn-ghost" onClick={dismissNotifBanner}>✕</button></div></div></div>}<FlashOffersSection products={allProducts} />{featuredBusinesses.length > 0 && <section className="section"><FeaturedBusinessesSlider businesses={featuredBusinesses} /></section>}<section className="section"><div className="section-header"><div><h2 className="section-title">Categorías</h2><p className="section-subtitle">Explorá por rubro</p></div></div><div className="categories-grid"><div className={`category-card ${!activeCategory ? "active" : ""}`} onClick={() => selectCategory("")}><Tag size={30} /><span className="category-name">Todas</span></div>{categories.map((cat) => <div key={cat.slug} className={`category-card ${activeCategory === cat.slug ? "active" : ""}`} onClick={() => selectCategory(cat.slug)}><CategoryIcon name={cat.iconName} size={24} /><span className="category-name">{cat.name}</span></div>)}</div></section><section className="section" id="offers"><div className="section-header"><div><h2 className="section-title"><span className="section-title-icon">{hasFeatured ? <Crown size={20} style={{ color: "#f97316" }} /> : userHasLoc ? <MapPin size={20} /> : <TrendingUp size={20} />}</span>{sectionTitle}</h2><p className="section-subtitle">{gridProducts.length} {gridProducts.length===1?"producto":"productos"}</p></div></div>{loading ? <div style={{ textAlign: "center", padding: "3rem" }}><Clock size={32} /><p>Cargando ofertas...</p></div> : gridProducts.length === 0 ? <div style={{ textAlign: "center", padding: "3rem" }}><Search size={48} /><h3>No encontramos resultados</h3></div> : <div className="products-grid">{gridProducts.map((p, i) => <ProductCard key={`${p._id}-${i}`} product={p} currentUserId={currentUserId} />)}</div>}</section><div className="banner" style={{ margin: "0 1.5rem" }}><div><h2>¿Tenés un negocio?</h2><p>Publicá tus productos y hacé que más personas de Rosario te encuentren.</p></div><a href="/register" className="btn btn-white">Empezar gratis</a></div><FlashOfferOverlay products={allProducts} /></MainLayout>;
 }
 
 function ProductCard({ product, currentUserId }: { product: Product; currentUserId?: string }) {

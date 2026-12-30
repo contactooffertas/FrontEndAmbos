@@ -7,6 +7,8 @@ import React, {
 
 import {browserChatPushStatus,syncBrowserChatPush,registerCommercialBrowserPush,type BrowserChatPushStatus} from "../lib/browserChatPush";
 
+import {setLocationPreference} from "../lib/locationPreference";
+
 const API = "https://new-backend-lovat.vercel.app/api";
 
 function getToken(): string | null {
@@ -335,6 +337,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       navigator.geolocation.getCurrentPosition(
         async pos => {
           const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          setLocationPreference("granted",true);
           updateUser({ locationEnabled: true, ...coords });
 
           // Guardar en backend
@@ -361,6 +364,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const disableLocation = () => {
+    setLocationPreference("off",true);
     updateUser({ locationEnabled: false, lat: undefined, lng: undefined });
   };
 
