@@ -94,6 +94,35 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    // Icon aliases only affect the launcher. FCM service and deep-link activity keep their names.
+    private inner class AndroidAppearanceBridge {
+        private val icons = listOf("clasico", "oceano", "grafito", "cobre", "marfil")
+        private fun component(icon: String) = android.content.ComponentName(packageName, "$packageName.Launcher_$icon")
+        @JavascriptInterface
+        fun getIcon(): String = icons.firstOrNull {
+            packageManager.getComponentEnabledSetting(component(it)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        } ?: "clasico"
+        @JavascriptInterface
+        fun setIcon(icon: String) {
+            if (icon !in icons) return
+            runOnUiThread {
+                val page = Uri.parse(webView.url ?: return@runOnUiThread)
+                if (page.scheme != "https" || page.host !in setOf("www.rosariomarket.com.ar","rosariomarket.com.ar") || page.path?.trimEnd('/') != "/apariencia") return@runOnUiThread
+                if (icon == getIcon()) return@runOnUiThread
+                runCatching {
+                    // Enable the replacement before removing the previous shortcut.
+                    packageManager.setComponentEnabledSetting(component(icon), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+                    icons.filter { it != icon }.forEach {
+                        packageManager.setComponentEnabledSetting(component(it), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+                    }
+                    MarketAlerts.notice(rootView, "Icono actualizado. El inicio puede demorar en mostrarlo.")
+                }.onFailure {
+                    MarketAlerts.notice(rootView, "No se pudo cambiar el icono en este dispositivo.")
+                }
+            }
+        }
+    }
+
     private inner class AndroidShareBridge {
         @JavascriptInterface
         fun receipt(encoded: String, share: Boolean) {
@@ -338,6 +367,7 @@ class MainActivity : AppCompatActivity() {
             webView.settings.userAgentString + " RosarioMarketAndroid/$appVersion"
 
         webView.addJavascriptInterface(AndroidShareBridge(), "RosarioMarketAndroid")
+        webView.addJavascriptInterface(AndroidAppearanceBridge(), "RosarioMarketAppearance")
         webView.addJavascriptInterface(AndroidPermissionBridge(), "RosarioMarketPermissions")
         webView.addJavascriptInterface(AndroidPushBridge(), "RosarioMarketPush")
 
@@ -804,3 +834,4 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+

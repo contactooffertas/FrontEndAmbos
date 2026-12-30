@@ -11,10 +11,6 @@
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@android:color/white" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="rm_notifications_v398" />
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:theme="@style/Theme.RosarioMarket.Starting">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -32,6 +28,21 @@
                 <data android:host="new-backend-lovat.vercel.app" android:pathPrefix="/p/" />
             </intent-filter>
         </activity>
+        <activity-alias android:name=".Launcher_clasico" android:targetActivity=".MainActivity" android:enabled="true" android:exported="true" android:icon="@drawable/app_icon" android:roundIcon="@drawable/app_icon" android:label="Rosario Market">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher_oceano" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@drawable/rm_icon_oceano" android:roundIcon="@drawable/rm_icon_oceano" android:label="Rosario Market">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher_grafito" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@drawable/rm_icon_grafito" android:roundIcon="@drawable/rm_icon_grafito" android:label="Rosario Market">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher_cobre" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@drawable/rm_icon_cobre" android:roundIcon="@drawable/rm_icon_cobre" android:label="Rosario Market">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher_marfil" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@drawable/rm_icon_marfil" android:roundIcon="@drawable/rm_icon_marfil" android:label="Rosario Market">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity-alias>
         <receiver android:name=".GeofenceBroadcastReceiver" android:exported="false" />
         <service android:name=".RosarioMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
