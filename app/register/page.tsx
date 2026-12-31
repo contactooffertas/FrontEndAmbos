@@ -7,18 +7,8 @@ import Link from "next/link";
 import { useAuth } from "../context/authContext";
 import { containsForbiddenContent } from "../lib/contentPolicy";
 import "../styles/login.css";
-import {
-  Store,
-  Package,
-  TrendingUp,
-  ShoppingBag,
-  Loader2,
-  Rocket,
-  Eye,
-  EyeOff,
-  Wrench,
-  Hotel,
-} from "lucide-react";
+import LodgingIcon from "../componentes/LodgingIcon";
+import { Store, Package, TrendingUp, ShoppingBag, Loader2, Rocket, Eye, EyeOff, Wrench } from "lucide-react";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -158,7 +148,7 @@ export default function RegisterPage() {
           <div className="form-group">
             <label>Tipo de cuenta</label>
             <div className="role-selector" role="group" aria-label="Tipo de cuenta">
-              {([{role:"user",label:"Comprador",Icon:ShoppingBag},{role:"seller",label:"Negocio",Icon:Store},{role:"service",label:"Prestador de servicio",Icon:Wrench},{role:"lodging",label:"Hospedaje",Icon:Hotel},{role:"courier",label:"Cadete",Icon:Package}]).map(({role,label,Icon})=><button key={role} type="button" aria-pressed={form.role===role} className={`role-option ${form.role===role?"selected":""}`} onClick={()=>set("role",role)}><div className="role-option-icon"><Icon size={22}/></div>{label}</button>)}
+              {([{role:"user",label:"Comprador",Icon:ShoppingBag},{role:"seller",label:"Negocio",Icon:Store},{role:"service",label:"Prestador de servicio",Icon:Wrench},{role:"lodging",label:"Hospedaje",Icon:LodgingIcon},{role:"courier",label:"Cadete",Icon:Package}]).map(({role,label,Icon})=><button key={role} type="button" aria-pressed={form.role===role} className={`role-option ${form.role===role?"selected":""}`} onClick={()=>set("role",role)}><div className="role-option-icon"><Icon size={role==="lodging"?32:22}/></div>{label}</button>)}
             </div>
             {form.role==="courier"&&<p style={{fontSize:".84rem",color:"#12344d"}}>Verificá tu correo y completá identidad, vehículo y documentación para revisión. Cuota mensual: $10.000.</p>}{form.role==="lodging"&&<p style={{fontSize:".84rem",lineHeight:1.5,color:"#12344d",marginTop:8}}>Verificá tu correo, completá la ficha del lugar y subí las fotos. Se publica únicamente tras la aprobación de Rosario Market.</p>}
           </div>
