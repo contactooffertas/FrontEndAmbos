@@ -40,8 +40,8 @@ export default function LodgingVerificationForm({id,item,onRefresh}:{id:string;i
   if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.message||"No se pudo adjuntar el documento.");}
   await onRefresh();setMessage("Comprobante guardado.");
  }catch(e){setMessage(e instanceof Error?e.message:"No se pudo adjuntar.");}finally{setBusy(false);}}
- async function submit(){setBusy(true);setMessage("");try{await lodgingFetch("/lodging/mine/"+id+"/submit",{method:"POST",body:JSON.stringify({accepted})},true);await onRefresh();setMessage("Inscripción enviada a revisión.");}catch(e){setMessage(e instanceof Error?e.message:"No se pudo enviar.");}finally{setBusy(false);}}
- if(status==="pending")return <p className="text-sm font-semibold text-amber-800">En revisión. Todavía no está publicado.</p>;
+ async function submit(){setBusy(true);setMessage("");try{await lodgingFetch("/lodging/mine/"+id+"/submit",{method:"POST",body:JSON.stringify({accepted})},true);await onRefresh();setMessage("Inscripción enviada al administrador. Te avisaremos al aprobarla.");}catch(e){setMessage(e instanceof Error?e.message:"No se pudo enviar.");}finally{setBusy(false);}}
+ if(status==="pending")return <p className="text-sm font-semibold text-amber-800">En revisión por Rosario Market. Todavía no está publicado. Te avisaremos por correo y notificación cuando se habilite.</p>;
  if(status==="approved")return <p className="text-sm font-semibold text-emerald-800">Verificación documental {item.verifiedUntil&&new Date(item.verifiedUntil)>new Date()?"vigente hasta "+new Date(item.verifiedUntil).toLocaleDateString("es-AR"):"vencida. Editá la ficha para renovarla."}</p>;
  return <div className="grid w-full gap-3 rounded-xl border border-orange-200 bg-orange-50 p-3">
   <strong>Inscripción · tres fotografías reales</strong>{item.reviewNote&&<p className="text-sm text-red-800">{item.reviewNote}</p>}

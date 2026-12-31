@@ -13,7 +13,7 @@ function refresh(force=false){
  pending=fetch(API+"/search/categories",{cache:"no-store"}).then(async res=>{
   if(!res.ok)throw Error("categorías");
   const data=await res.json();if(!Array.isArray(data.categories))throw Error("categorías");
-  cached=data.categories.map((item:{_id?:string;id?:string;name:string;slug:string;iconName:string},i:number)=>({id:String(item._id||item.id||i),name:item.name,slug:item.slug,iconName:({electronica:"Electronica",tecnologia:"Monitor",lavanderia:"Lavanderia",hospedaje:"BedDouble"} as Record<string,string>)[item.slug]||item.iconName||"Tag"}));cacheAt=Date.now();listeners.forEach(fn=>fn(cached!));
+  cached=data.categories.map((item:{_id?:string;id?:string;name:string;slug:string;iconName:string},i:number)=>({id:String(item._id||item.id||i),name:item.name,slug:item.slug,iconName:({electronica:"Electronica",tecnologia:"Monitor",lavanderia:"Lavanderia",hospedaje:"Hotel"} as Record<string,string>)[item.slug]||item.iconName||"Tag"}));cacheAt=Date.now();listeners.forEach(fn=>fn(cached!));
  }).catch(()=>{cached=[];cacheAt=0;listeners.forEach(fn=>fn([]));}).finally(()=>{pending=null;});
  return pending;
 }
@@ -32,3 +32,4 @@ export function useMarketCategories(){
  },[]);
  return {categories,loading};
 }
+

@@ -11,6 +11,7 @@ import './styles/affiliate-rosario-brand.css';
 import './styles/seo-performance.css';
 import './styles/flash-brand.css';
 import './styles/market-alerts.css';
+import './styles/lodging.css';
 
 
 const SITE = 'https://www.rosariomarket.com.ar';
@@ -93,3 +94,4 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     </html>
   );
 }
+

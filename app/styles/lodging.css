@@ -1,0 +1,179 @@
+/* Real scoped lodging CSS; does not require Tailwind or affect other sections. */
+.rm-lodging { box-sizing:border-box; width:100%; max-width:100%; min-width:0; color:#182a3b; line-height:1.5; font-family:inherit; }
+.rm-lodging *, .rm-lodging *::before, .rm-lodging *::after { box-sizing:border-box; }
+.rm-lodging :where(h1,h2,h3,h4,p,ul) { margin:0; }
+.rm-lodging :where(h1,h2,h3,h4) { color:#12344d; overflow-wrap:anywhere; }
+.rm-lodging :where(button,a,input,select,textarea) { font-family:inherit; max-width:100%; min-width:0; }
+.rm-lodging :where(button,a) { text-decoration:none; overflow-wrap:anywhere; }
+.rm-lodging :where(button) { background:#fff; color:#12344d; border:1px solid #c8d3df; border-radius:10px; cursor:pointer; min-height:44px; padding:8px 12px; font-size:.95rem; }
+.rm-lodging :where(button:disabled) { opacity:.5; cursor:not-allowed; }
+.rm-lodging :where(input:not([type=checkbox]),select,textarea) { display:block; width:100%; min-height:44px; padding:9px 12px; border:1px solid #b9c7d4; border-radius:10px; color:#182a3b; background:#fff; font-size:16px; }
+.rm-lodging input[type=checkbox] { flex:none; width:18px; height:18px; accent-color:#ea580c; }
+.rm-lodging :where(input,textarea,select,button,a):focus-visible { outline:3px solid #f97316; outline-offset:2px; }
+.rm-lodging :where(svg) { flex-shrink:0; vertical-align:middle; }
+.rm-lodging :where(img) { display:block; max-width:100%; }
+.rm-lodging :where(label) { min-width:0; }
+.rm-lodging .rm-lodging-hero { border-top:4px solid #f97316; background:linear-gradient(160deg,#fff,#fff7ed); }
+.rm-lodging .rm-lodging-hero h1 { letter-spacing:-.035em; }
+.rm-lodging .rm-lodging-hero a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; }
+.rm-lodging .rm-lodging-hero button[aria-pressed=true] { border-color:#ea580c; box-shadow:inset 0 0 0 1px #ea580c; }
+.rm-lodging .rm-lodging-hero form input { text-overflow:ellipsis; }
+.rm-lodging .rm-lodging-hero form button { white-space:nowrap; }
+.rm-lodging .rm-lodging-step { border-left:4px solid #f97316; }
+.rm-lodging .rm-lodging-step:focus { outline:none; }
+
+.rm-lodging.bg-white,.rm-lodging .bg-white{background-color:#fff}
+.rm-lodging.text-white,.rm-lodging .text-white{color:#fff}
+.rm-lodging.bg-slate-100,.rm-lodging .bg-slate-100{background-color:#eef3f7}
+.rm-lodging.border-slate-200,.rm-lodging .border-slate-200{border-color:#e1e7ed}
+.rm-lodging.border-slate-300,.rm-lodging .border-slate-300{border-color:#c8d3df}
+.rm-lodging.text-slate-400,.rm-lodging .text-slate-400{color:#8b9aaa}
+.rm-lodging.text-slate-500,.rm-lodging .text-slate-500{color:#536578}
+.rm-lodging.text-slate-600,.rm-lodging .text-slate-600{color:#48596b}
+.rm-lodging.text-slate-700,.rm-lodging .text-slate-700{color:#384b5e}
+.rm-lodging.text-slate-800,.rm-lodging .text-slate-800{color:#243a4e}
+.rm-lodging.text-slate-900,.rm-lodging .text-slate-900{color:#182a3b}
+.rm-lodging.bg-orange-50,.rm-lodging .bg-orange-50{background-color:#fff5ea}
+.rm-lodging.border-orange-200,.rm-lodging .border-orange-200{border-color:#fbd4ae}
+.rm-lodging.border-orange-300,.rm-lodging .border-orange-300{border-color:#edb47f}
+.rm-lodging.text-orange-700,.rm-lodging .text-orange-700{color:#b54708}
+.rm-lodging.text-orange-800,.rm-lodging .text-orange-800{color:#963706}
+.rm-lodging.text-orange-900,.rm-lodging .text-orange-900{color:#783009}
+.rm-lodging.bg-red-50,.rm-lodging .bg-red-50{background-color:#fff0ef}
+.rm-lodging.border-red-300,.rm-lodging .border-red-300{border-color:#f3b0aa}
+.rm-lodging.text-red-700,.rm-lodging .text-red-700{color:#b42318}
+.rm-lodging.text-red-800,.rm-lodging .text-red-800{color:#8c1d18}
+.rm-lodging.fill-amber-400,.rm-lodging .fill-amber-400{fill:#fbbf24}
+.rm-lodging.text-amber-700,.rm-lodging .text-amber-700{color:#985209}
+.rm-lodging.text-amber-800,.rm-lodging .text-amber-800{color:#854d0e}
+.rm-lodging.text-emerald-800,.rm-lodging .text-emerald-800{color:#126344}
+.rm-lodging.border-transparent,.rm-lodging .border-transparent{border-color:transparent}
+.rm-lodging.bg-\[\#12344d\],.rm-lodging .bg-\[\#12344d\]{background-color:#12344d}
+.rm-lodging.text-\[\#12344d\],.rm-lodging .text-\[\#12344d\]{color:#12344d}
+.rm-lodging.bg-\[\#EA580C\],.rm-lodging .bg-\[\#EA580C\]{background-color:#EA580C}
+.rm-lodging.text-\[\#EA580C\],.rm-lodging .text-\[\#EA580C\]{color:#EA580C}
+.rm-lodging.border-\[\#EA580C\],.rm-lodging .border-\[\#EA580C\]{border-color:#EA580C}
+.rm-lodging.py-1,.rm-lodging .py-1{padding-block:0.25rem}
+.rm-lodging.mt-1,.rm-lodging .mt-1{margin-top:0.25rem}
+.rm-lodging.gap-1,.rm-lodging .gap-1{gap:0.25rem}
+.rm-lodging.gap-1\.5,.rm-lodging .gap-1\.5{gap:0.375rem}
+.rm-lodging.p-2,.rm-lodging .p-2{padding:0.5rem}
+.rm-lodging.px-2,.rm-lodging .px-2{padding-inline:0.5rem}
+.rm-lodging.py-2,.rm-lodging .py-2{padding-block:0.5rem}
+.rm-lodging.pt-2,.rm-lodging .pt-2{padding-top:0.5rem}
+.rm-lodging.mt-2,.rm-lodging .mt-2{margin-top:0.5rem}
+.rm-lodging.mb-2,.rm-lodging .mb-2{margin-bottom:0.5rem}
+.rm-lodging.my-2,.rm-lodging .my-2{margin-block:0.5rem}
+.rm-lodging.gap-2,.rm-lodging .gap-2{gap:0.5rem}
+.rm-lodging.px-2\.5,.rm-lodging .px-2\.5{padding-inline:0.625rem}
+.rm-lodging.py-2\.5,.rm-lodging .py-2\.5{padding-block:0.625rem}
+.rm-lodging.p-3,.rm-lodging .p-3{padding:0.75rem}
+.rm-lodging.px-3,.rm-lodging .px-3{padding-inline:0.75rem}
+.rm-lodging.py-3,.rm-lodging .py-3{padding-block:0.75rem}
+.rm-lodging.pt-3,.rm-lodging .pt-3{padding-top:0.75rem}
+.rm-lodging.mt-3,.rm-lodging .mt-3{margin-top:0.75rem}
+.rm-lodging.mb-3,.rm-lodging .mb-3{margin-bottom:0.75rem}
+.rm-lodging.my-3,.rm-lodging .my-3{margin-block:0.75rem}
+.rm-lodging.gap-3,.rm-lodging .gap-3{gap:0.75rem}
+.rm-lodging.top-3,.rm-lodging .top-3{top:0.75rem}
+.rm-lodging.right-3,.rm-lodging .right-3{right:0.75rem}
+.rm-lodging.p-4,.rm-lodging .p-4{padding:1rem}
+.rm-lodging.px-4,.rm-lodging .px-4{padding-inline:1rem}
+.rm-lodging.mt-4,.rm-lodging .mt-4{margin-top:1rem}
+.rm-lodging.my-4,.rm-lodging .my-4{margin-block:1rem}
+.rm-lodging.gap-4,.rm-lodging .gap-4{gap:1rem}
+.rm-lodging.p-5,.rm-lodging .p-5{padding:1.25rem}
+.rm-lodging.pt-5,.rm-lodging .pt-5{padding-top:1.25rem}
+.rm-lodging.pl-5,.rm-lodging .pl-5{padding-left:1.25rem}
+.rm-lodging.mt-5,.rm-lodging .mt-5{margin-top:1.25rem}
+.rm-lodging.mt-6,.rm-lodging .mt-6{margin-top:1.5rem}
+.rm-lodging.p-8,.rm-lodging .p-8{padding:2rem}
+.rm-lodging.mt-8,.rm-lodging .mt-8{margin-top:2rem}
+.rm-lodging.py-10,.rm-lodging .py-10{padding-block:2.5rem}
+.rm-lodging.min-h-10,.rm-lodging .min-h-10{min-height:2.5rem}
+.rm-lodging.min-h-11,.rm-lodging .min-h-11{min-height:2.75rem}
+.rm-lodging.h-11,.rm-lodging .h-11{height:2.75rem}
+.rm-lodging.w-11,.rm-lodging .w-11{width:2.75rem}
+.rm-lodging.py-12,.rm-lodging .py-12{padding-block:3rem}
+.rm-lodging.min-h-12,.rm-lodging .min-h-12{min-height:3rem}
+.rm-lodging.min-h-14,.rm-lodging .min-h-14{min-height:3.5rem}
+.rm-lodging.pb-24,.rm-lodging .pb-24{padding-bottom:6rem}
+.rm-lodging.scroll-mt-28,.rm-lodging .scroll-mt-28{scroll-margin-top:7rem}
+.rm-lodging.block,.rm-lodging .block{display:block}
+.rm-lodging.inline-block,.rm-lodging .inline-block{display:inline-block}
+.rm-lodging.inline-flex,.rm-lodging .inline-flex{display:inline-flex}
+.rm-lodging.flex,.rm-lodging .flex{display:flex}
+.rm-lodging.grid,.rm-lodging .grid{display:grid}
+.rm-lodging.hidden,.rm-lodging .hidden{display:none}
+.rm-lodging.flex-wrap,.rm-lodging .flex-wrap{flex-wrap:wrap}
+.rm-lodging.min-w-0,.rm-lodging .min-w-0{min-width:0}
+.rm-lodging.w-full,.rm-lodging .w-full{width:100%}
+.rm-lodging.h-full,.rm-lodging .h-full{height:100%}
+.rm-lodging.shrink-0,.rm-lodging .shrink-0{flex-shrink:0}
+.rm-lodging.mx-auto,.rm-lodging .mx-auto{margin-inline:auto}
+.rm-lodging.relative,.rm-lodging .relative{position:relative}
+.rm-lodging.absolute,.rm-lodging .absolute{position:absolute}
+.rm-lodging.overflow-hidden,.rm-lodging .overflow-hidden{overflow:hidden}
+.rm-lodging.object-cover,.rm-lodging .object-cover{object-fit:cover}
+.rm-lodging.object-center,.rm-lodging .object-center{object-position:center}
+.rm-lodging.items-center,.rm-lodging .items-center{align-items:center}
+.rm-lodging.items-start,.rm-lodging .items-start{align-items:flex-start}
+.rm-lodging.self-end,.rm-lodging .self-end{align-self:end}
+.rm-lodging.justify-center,.rm-lodging .justify-center{justify-content:center}
+.rm-lodging.justify-between,.rm-lodging .justify-between{justify-content:space-between}
+.rm-lodging.place-items-center,.rm-lodging .place-items-center{place-items:center}
+.rm-lodging.grid-cols-1,.rm-lodging .grid-cols-1{grid-template-columns:minmax(0,1fr)}
+.rm-lodging.grid-cols-2,.rm-lodging .grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rm-lodging.grid-cols-3,.rm-lodging .grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rm-lodging.grid-cols-\[minmax\(0\,1fr\)_auto\],.rm-lodging .grid-cols-\[minmax\(0\,1fr\)_auto\]{grid-template-columns:minmax(0,1fr) auto}
+.rm-lodging.grid-cols-\[minmax\(0\,1fr\)_44px\],.rm-lodging .grid-cols-\[minmax\(0\,1fr\)_44px\]{grid-template-columns:minmax(0,1fr) 44px}
+.rm-lodging.aspect-\[16\/10\],.rm-lodging .aspect-\[16\/10\]{aspect-ratio:16/10}
+.rm-lodging.aspect-\[4\/3\],.rm-lodging .aspect-\[4\/3\]{aspect-ratio:4/3}
+.rm-lodging.border,.rm-lodging .border{border-style:solid;border-width:1px}
+.rm-lodging.border-2,.rm-lodging .border-2{border-style:solid;border-width:2px}
+.rm-lodging.border-t,.rm-lodging .border-t{border-top:1px solid #e1e7ed}
+.rm-lodging.rounded-lg,.rm-lodging .rounded-lg{border-radius:10px}
+.rm-lodging.rounded-xl,.rm-lodging .rounded-xl{border-radius:13px}
+.rm-lodging.rounded-2xl,.rm-lodging .rounded-2xl{border-radius:18px}
+.rm-lodging.rounded-3xl,.rm-lodging .rounded-3xl{border-radius:22px}
+.rm-lodging.rounded-full,.rm-lodging .rounded-full{border-radius:999px}
+.rm-lodging.shadow-sm,.rm-lodging .shadow-sm{box-shadow:0 4px 16px #12344d0c}
+.rm-lodging.shadow,.rm-lodging .shadow{box-shadow:0 4px 16px #12344d20}
+.rm-lodging.break-words,.rm-lodging .break-words{overflow-wrap:anywhere}
+.rm-lodging.break-all,.rm-lodging .break-all{overflow-wrap:anywhere}
+.rm-lodging.whitespace-pre-line,.rm-lodging .whitespace-pre-line{white-space:pre-line}
+.rm-lodging.text-center,.rm-lodging .text-center{text-align:center}
+.rm-lodging.underline,.rm-lodging .underline{text-decoration:underline}
+.rm-lodging.font-normal,.rm-lodging .font-normal{font-weight:400}
+.rm-lodging.font-medium,.rm-lodging .font-medium{font-weight:500}
+.rm-lodging.font-semibold,.rm-lodging .font-semibold{font-weight:600}
+.rm-lodging.font-bold,.rm-lodging .font-bold{font-weight:700}
+.rm-lodging.font-extrabold,.rm-lodging .font-extrabold{font-weight:800}
+.rm-lodging.leading-tight,.rm-lodging .leading-tight{line-height:1.18}
+.rm-lodging.leading-relaxed,.rm-lodging .leading-relaxed{line-height:1.55}
+.rm-lodging.list-disc,.rm-lodging .list-disc{list-style:disc}
+.rm-lodging.text-xs,.rm-lodging .text-xs{font-size:.76rem}
+.rm-lodging.text-sm,.rm-lodging .text-sm{font-size:.9rem}
+.rm-lodging.text-base,.rm-lodging .text-base{font-size:1rem}
+.rm-lodging.text-lg,.rm-lodging .text-lg{font-size:1.13rem}
+.rm-lodging.text-xl,.rm-lodging .text-xl{font-size:1.26rem}
+.rm-lodging.text-2xl,.rm-lodging .text-2xl{font-size:1.48rem}
+.rm-lodging.text-3xl,.rm-lodging .text-3xl{font-size:clamp(1.65rem,6vw,2rem)}
+.rm-lodging.text-4xl,.rm-lodging .text-4xl{font-size:2.25rem}
+.rm-lodging.max-w-xl,.rm-lodging .max-w-xl{max-width:36rem}
+.rm-lodging.max-w-2xl,.rm-lodging .max-w-2xl{max-width:42rem}
+.rm-lodging.max-w-3xl,.rm-lodging .max-w-3xl{max-width:48rem}
+.rm-lodging.max-w-5xl,.rm-lodging .max-w-5xl{max-width:64rem}
+.rm-lodging.max-w-6xl,.rm-lodging .max-w-6xl{max-width:72rem}
+.rm-lodging .disabled\:opacity-50:disabled{opacity:.5}
+.rm-lodging .space-y-1>*+*{margin-top:.25rem}
+.rm-lodging .min-\[360px\]\:inline{display:none}
+@media(min-width:360px){.rm-lodging .min-\[360px\]\:inline{display:inline}}
+@media(min-width:640px){.rm-lodging.sm\:text-4xl,.rm-lodging .sm\:text-4xl{font-size:2.25rem}
+.rm-lodging.sm\:grid-cols-\[minmax\(0\,1fr\)_auto\],.rm-lodging .sm\:grid-cols-\[minmax\(0\,1fr\)_auto\]{grid-template-columns:minmax(0,1fr) auto}
+.rm-lodging.sm\:px-6,.rm-lodging .sm\:px-6{padding-inline:1.5rem}
+.rm-lodging.sm\:p-8,.rm-lodging .sm\:p-8{padding:2rem}
+.rm-lodging.sm\:grid-cols-2,.rm-lodging .sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1024px){.rm-lodging.lg\:grid-cols-3,.rm-lodging .lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Narrow screens: controls and cards never force the page wider. */
+@media(max-width:380px){.rm-lodging{padding-inline:12px}.rm-lodging .rm-lodging-hero{padding:15px}.rm-lodging .rm-lodging-hero button{padding-inline:8px;font-size:.9rem}}

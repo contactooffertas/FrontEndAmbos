@@ -2,7 +2,7 @@
 // app/componentes/cateroryicon.tsx
 import React, { memo } from "react";
 import {
-  Package,Tag, MapPin, CheckCircle, Star, BedDouble,
+  Package,Tag, MapPin, CheckCircle, Star, BedDouble, Hotel,
   Search, User, LogOut, Store, ChevronDown, ArrowRight,
   Trash2, Pencil, Plus, X,
   type LucideProps,
@@ -39,7 +39,7 @@ interface CategoryIconProps {
 }
 
 const LUCIDE_ICONS = {
- Package,Tag, MapPin, CheckCircle, Star, BedDouble,
+ Package,Tag, MapPin, CheckCircle, Star, BedDouble, Hotel,
   Search, User, LogOut, Store, ChevronDown, ArrowRight,
   Trash2, Pencil, Plus, X,
 } as const satisfies Record<string, LucideIcon>;
@@ -84,3 +84,4 @@ const CategoryIcon = memo(function CategoryIcon({ name, size = 24, style, ...pro
 
 CategoryIcon.displayName = "CategoryIcon";
 export default CategoryIcon;
+
