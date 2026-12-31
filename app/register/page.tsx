@@ -1,7 +1,7 @@
 "use client";
 // app/register/page.tsx
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../context/authContext";
@@ -34,6 +34,8 @@ export default function RegisterPage() {
   const [loading,      setLoading]      = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm,  setShowConfirm]  = useState(false);
+  const [lodgingIntent,setLodgingIntent]=useState(false);
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get("intent")==="lodging")setLodgingIntent(true);},[]);
   const [terminosAceptados, setTerminosAceptados] = useState(false);
 
   const set = (field: string, value: string) =>
@@ -104,7 +106,7 @@ export default function RegisterPage() {
           confirmButtonText:  "Verificar ahora",
           confirmButtonColor: "#2563eb",
         });
-        router.replace(`/verify?email=${encodeURIComponent(form.email)}${form.role === "service" ? "&intent=service" : ""}`);
+        router.replace(`/verify?email=${encodeURIComponent(form.email)}${lodgingIntent ? "&intent=lodging" : form.role === "service" ? "&intent=service" : ""}`);
       } else {
         Swal.fire({
           icon:  "error",
@@ -181,6 +183,10 @@ export default function RegisterPage() {
             </div>
           </div>
 
+          <label style={{display:"flex",alignItems:"flex-start",gap:10,padding:12,border:"1px solid #fed7aa",borderRadius:12,background:"#fff7ed",color:"#17344d",fontSize:"0.92rem"}}>
+            <input type="checkbox" checked={lodgingIntent} onChange={e=>setLodgingIntent(e.target.checked)} style={{accentColor:"#ea580c",marginTop:4}}/>
+            <span><strong>Quiero ofrecer hospedaje</strong><br/>Después de verificar tu correo, completá el domicilio exacto, las tres fotos y comprobantes. Disponible para particulares, negocios y profesionales.</span>
+          </label>
           {/* Nombre */}
           <div className="form-group">
             <label htmlFor="name">Nombre completo</label>
@@ -340,4 +346,5 @@ export default function RegisterPage() {
     </div>
   );
 }
+
 
