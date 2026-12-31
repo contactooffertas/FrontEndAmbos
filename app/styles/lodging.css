@@ -242,3 +242,26 @@
 .rm-lodging .ld-location :where(div,p,span,input,button) {min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;}
 .rm-lodging #ld-admin-feedback {scroll-margin-block:90px;}
 @media(max-width:360px){.rm-lodging .ld-card,.rm-lodging.ld-card,.rm-lodging .ld-proof-section,.rm-lodging .ld-file{padding:10px}.rm-lodging .ld-actions>*{flex-basis:100%}.rm-lodging .ld-heading-row>div{flex-basis:100%}}
+
+/* Directory controls: accommodate long labels and mobile font scaling. */
+.rm-lodging.ld-directory .ld-search-form {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,auto);gap:8px;align-items:stretch;min-width:0;
+}
+.rm-lodging.ld-directory .ld-search-form>*,.rm-lodging.ld-directory .rm-lodging-hero .grid>* {min-width:0;max-width:100%;}
+.rm-lodging.ld-directory .ld-search-form input {font-size:16px;}
+.rm-lodging.ld-directory .ld-search-form button {justify-content:center;min-height:44px;white-space:normal;gap:6px;}
+.rm-lodging.ld-directory :where(button,a) {word-break:normal;overflow-wrap:break-word;white-space:normal;}
+.rm-lodging.ld-directory .ld-search-label {display:inline;min-width:0;}
+.rm-lodging.ld-directory .ld-result-summary {margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid #cce1ea;background:#edf6fb;color:#12344d;overflow-wrap:anywhere;}
+.rm-lodging.ld-directory .ld-result-summary p {font-size:.86rem;color:#40576a;margin-top:3px;line-height:1.45;}
+.rm-lodging.ld-directory .ld-reset {width:100%;min-height:44px;border-color:#eba66f;color:#923d10;font-weight:650;}
+.rm-lodging.ld-directory .ld-page-nav {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;text-align:center;}
+.rm-lodging.ld-directory .ld-page-nav button {min-width:0;padding:9px 6px;}
+.rm-lodging.ld-directory .ld-card-actions {display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;align-items:stretch;}
+.rm-lodging.ld-directory .ld-card-actions>* {min-width:0;white-space:normal;max-width:100%;}
+.rm-lodging.ld-directory .ld-card-actions span {min-width:0;overflow-wrap:normal;}
+@media(max-width:360px){
+ .rm-lodging.ld-directory .ld-search-form {grid-template-columns:minmax(0,1fr);}
+ .rm-lodging.ld-directory .ld-search-form button {width:100%;}
+ .rm-lodging.ld-directory .ld-card-actions {grid-template-columns:minmax(0,1fr) 44px;}
+}

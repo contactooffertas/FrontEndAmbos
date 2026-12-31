@@ -19,5 +19,5 @@ export function StoreLink({href,children,videoId,productId,...props}:Omit<Compon
 }
 export default function StoreAction(){
   const contact=useContext(ContactAction);
-  return <span className={styles.action+(contact?" "+styles.official:"")}>{contact?<><MessageCircle size={18} aria-hidden="true"/><span>Contactar <span className={styles.officialTag}><ShieldCheck size={13} aria-hidden="true"/> Oficial</span></span></>:<><Store size={18} aria-hidden="true"/>Entrar a la tienda</>}</span>;
+  return <span className={styles.action+(contact?" "+styles.official:"")}>{contact?<><MessageCircle size={18} aria-hidden="true"/><span>Contactar <span className={styles.officialTag}><ShieldCheck size={13} aria-hidden="true"/> Oficial</span></span></>:<><Store size={18} aria-hidden="true"/><span>Entrar a la tienda</span></>}</span>;
 }
