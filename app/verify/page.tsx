@@ -48,7 +48,9 @@ function VerifyContent() {
         setMessage(data.message ?? "Error al verificar");
       } else {
         setMessage("Cuenta verificada correctamente ✅");
-        if (searchParams?.get("intent") === "lodging") {
+        if (searchParams?.get("intent") === "courier") {
+          localStorage.setItem("post_login_redirect", "/cadeteria/inscripcion");
+        } else if (searchParams?.get("intent") === "lodging") {
           localStorage.setItem("post_login_redirect", "/hospedaje/gestion");
         } else if (searchParams?.get("intent") === "service") {
           localStorage.setItem("post_login_redirect", "/servicios?panel=1");

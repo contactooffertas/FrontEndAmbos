@@ -3,6 +3,7 @@ import {OfficialBadge} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import {VideoManager} from "../videos/Manager";
+import {CourierLink} from "../componentes/CourierUI";
 import OrderTicket from "../componentes/OrderTicket";
 import { removeHistory } from "../componentes/removeHistory";
 
@@ -66,6 +67,7 @@ interface Purchase {
   items: { name: string; quantity: number; price: number }[];
   businessName?: string;
   businessPhone?: string;
+  deliveryMode?: string|null;
   businessId?: string;
   buyerRating?: RatingData | null;
   sellerRating?: RatingData | null;
@@ -924,6 +926,7 @@ function PanelContent() {
 
                 <div className="cart-summary">
                   <h3>Resumen</h3>
+                  {buildBusinessGroups(cart as CartItem[]).filter(g=>g.businessId!=="sin-negocio").map(g=><CourierLink key={g.businessId} businessId={g.businessId}/>)}
                   {buildBusinessGroups(cart as CartItem[]).map((g) => (
                     <div
                       key={g.businessId}
@@ -1027,6 +1030,7 @@ function PanelContent() {
                       </div>
 
                       <OrderTicket order={p} />
+                      {p.businessId&&["pending","confirmed","shipped"].includes(p.status)&&<CourierLink orderId={p._id} mode={p.deliveryMode}/>}
                   {p.businessPhone && p.status!== "returned" && (
                         <>
                           {(p.status==="pending"||p.status==="confirmed")&&<p className="rmCoord">Coordiná con el negocio el envío, los plazos y el costo de entrega.</p>}
@@ -1237,3 +1241,4 @@ export default function PanelPage() {
     </Suspense>
   );
 }
+

@@ -18,3 +18,6 @@
 .category-bar .rm-video-nav svg{color:#ff8c37;flex:none}
 .navbar .navbar-actions .bell-btn,.navbar .navbar-actions .cart-button{min-width:39px;min-height:39px;display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:390px){.category-bar .category-bar-inner{padding-inline:4px}.navbar .navbar-actions{gap:4px}.navbar .navbar-actions .cart-button,.navbar .navbar-actions .bell-btn{min-width:36px;min-height:36px;padding:4px}.navbar .navbar-actions .bell-btn svg,.navbar .navbar-actions .cart-button svg{width:21px;height:21px}}
+
+
+.category-bar .rm-brand-nav-icon{display:block;width:34px;height:34px;max-width:100%;object-fit:contain;flex-shrink:0}

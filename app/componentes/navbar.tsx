@@ -17,8 +17,8 @@ import { X, Heart, Clapperboard, Home, Search, User, Package, Store, LogOut, Che
 
 // Navbar validado para Turbopack.
 const API="https://new-backend-lovat.vercel.app/api";
-const noticeKind=(kind?:string)=>kind==="seller-order"?"Ventas":kind==="buyer-order"?"Compras":kind==="chat"?"Mensajes":kind==="announcement"?"Novedades":kind==="promo"?"Campañas":kind==="lodging"?"Hospedaje":"Avisos";
-type Notice={id:string;title:string;body:string;url?:string;kind?:"announcement"|"chat"|"seller-order"|"buyer-order"|"promo"|"lodging";invitation?:boolean};
+const noticeKind=(kind?:string)=>kind==="seller-order"?"Ventas":kind==="buyer-order"?"Compras":kind==="chat"?"Mensajes":kind==="announcement"?"Novedades":kind==="promo"?"Campañas":kind==="lodging"?"Hospedaje":kind==="courier"?"Cadetería":"Avisos";
+type Notice={id:string;title:string;body:string;url?:string;kind?:"announcement"|"chat"|"seller-order"|"buyer-order"|"promo"|"lodging"|"courier";invitation?:boolean};
 
 export default function Navbar(){
   const {user,logout}=useAuth();
@@ -147,7 +147,7 @@ export default function Navbar(){
         // Keep the inbox and its badge, but do not issue a second popup.
         const native=!!(window as any).RosarioMarketPush;
         const webPush=typeof Notification!=="undefined"&&Notification.permission==="granted";
-        const fresh=events.find(n=>!previous.has(n.id)&&((n.kind!=="chat"&&n.kind!=="lodging")||(!native&&!webPush)));
+        const fresh=events.find(n=>!previous.has(n.id)&&((n.kind!=="chat"&&n.kind!=="lodging"&&n.kind!=="courier")||(!native&&!webPush)));
         if(loadedOnce&&fresh&&!document.hidden)setHighlight(fresh);
         loadedOnce=true;
         previous=new Set(events.map(n=>n.id));
@@ -177,7 +177,7 @@ export default function Navbar(){
       void fetch(`${API}/orders/${n.kind==="seller-order"?"seller":"my"}/read`,{method:"PATCH",headers:{Authorization:`Bearer ${token}`}}).catch(()=>null);
       setPendingOrders(0);
     }
-    if(token&&n.kind==="lodging"){await fetch(API+"/lodging/notices/"+encodeURIComponent(n.id)+"/read",{method:"PATCH",headers:{Authorization:"Bearer "+token}}).catch(()=>null);window.dispatchEvent(new Event("rm-lodging-notice-read"));}
+    if(token&&(n.kind==="lodging"||n.kind==="courier")){await fetch(API+"/lodging/notices/"+encodeURIComponent(n.id)+"/read",{method:"PATCH",headers:{Authorization:"Bearer "+token}}).catch(()=>null);window.dispatchEvent(new Event("rm-lodging-notice-read"));}
     if(n.kind==="promo") localStorage.setItem(`rm_promo_seen_${user?.id}_${n.id}`,"1");
     if(n.kind==="announcement") localStorage.setItem(`rm_nav_ann_seen_${n.id}`,"1");
     if(n.url) router.push(n.url);
@@ -205,14 +205,14 @@ export default function Navbar(){
           {dropdownOpen&&<div className="user-dropdown rmAccount" onKeyDown={e=>{if(e.key==="Escape"){setDropdownOpen(false);dropdownRef.current?.querySelector("button")?.focus()}}}>
             <div className="rmAccountHead"><strong>{user.name||"Mi cuenta"}</strong><button type="button" aria-label="Cerrar menú" onClick={()=>setDropdownOpen(false)}><X size={21}/></button></div>
             <div className="rmAccountLinks" onClick={e=>{if((e.target as Element).closest("a"))setDropdownOpen(false)}}>
-            {user.role==="admin"&&<><Link className="rmAdminLink" href="/admin"><Shield size={19}/>Panel de administración</Link><Link href="/hospedaje/admin"><Hotel size={17}/>Revisar hospedajes</Link></>}
+            {user.role==="admin"&&<><Link className="rmAdminLink" href="/admin"><Shield size={19}/>Panel de administración</Link><Link href="/hospedaje/admin"><Hotel size={17}/>Revisar hospedajes</Link><Link href="/cadeteria/admin"><Package size={17}/>Administrar cadetería</Link></>}
             <Link href="/profile"><User size={15}/>Mi perfil</Link>
             <Link href="/apariencia"><Smartphone size={15}/>Icono de la app</Link>
             {(user.role==="seller"||user.adminCommerce||user.role==="admin")&&<Link href="/campanas"><CalendarDays size={15}/>Campañas</Link>}
             <Link href="/#negocios-cerca"><MapPin size={15}/>Negocios cerca</Link>
             <Link href="/chatpage"><MessageCircle size={15}/>Mensajes</Link>
             <Link href="/servicios"><Wrench size={15}/>Profesionales</Link>
-            <Link href="/hospedaje/gestion"><Hotel size={17}/>Mis hospedajes</Link>
+            <Link href="/hospedaje/gestion"><Hotel size={17}/>Mis hospedajes</Link><Link href="/cadeteria"><Package size={17}/>Cadetería</Link>
             <Link href="/programa-afiliados"><Handshake size={15}/>Afiliados</Link>
             {(user.role==="seller"||user.adminCommerce)&&<><Link href="/negocio"><Store size={15}/>Mi negocio</Link><Link href="/videos/gestion"><Clapperboard size={18}/>Mis videos{!user.adminCommerce?" · Plus":""}</Link><Link href="/mis-productos"><Package size={15}/>Mis productos</Link><Link href="/ordenes"><Package size={15}/>Panel comercial{pendingOrders>0&&<span className="badge" style={{position:"static",marginLeft:"auto"}}>{pendingOrders>9?"9+":pendingOrders}</span>}</Link></>}
             <Link href="/panel?tab=favorites"><Heart size={17}/>Favoritos</Link><Link href="/panel?tab=purchases"><Package size={15}/>Mis compras</Link>
@@ -230,9 +230,10 @@ export default function Navbar(){
       <Link href="/videos" aria-current={!notifOpen&&pathname.startsWith("/videos")?"page":undefined}><Clapperboard aria-hidden="true"/>Videos</Link>
       <Link href={user?"/profile":"/login"} aria-current={!notifOpen&&pathname==="/profile"?"page":undefined}><User/>Mi cuenta</Link>
     </nav>
-    <nav className="category-bar"><div className="category-bar-inner"><WantedLink count={wantedCount}/>{NAV_CATEGORIES.some(c=>c.slug==="hospedaje")&&<Link href="/hospedaje-en-rosario" className={`category-item ${pathname.startsWith("/hospedaje")?"active":""}`} title="Hospedaje" aria-label="Hospedaje" style={{display:"flex",flexDirection:"column",gap:2,fontSize:".68rem",fontWeight:700}}><Hotel size={27} aria-hidden="true"/>Hospedaje</Link>}<Link className={`category-item rm-video-nav ${pathname.startsWith("/videos")?"active":""}`} href="/videos" aria-label="Videos"><Clapperboard size={25} aria-hidden="true"/></Link><Link href="/servicios" className={`category-item ${pathname.startsWith("/servicios")?"active":""}`} title="Servicios"><CategoryIcon name="Servicios" size={32}/></Link>{user?.role==="seller"&&<Link href="/ordenes" className={`category-item ${pathname==="/ordenes"?"active":""}`} title="Órdenes"><Package size={25}/>{pendingOrders>0&&<span className="badge">{pendingOrders>9?"9+":pendingOrders}</span>}</Link>}{NAV_CATEGORIES.filter(c=>c.slug!=="hospedaje").map(c=><Link key={c.id} href={c.slug==="hospedaje"?"/hospedaje-en-rosario":`/categoria/${c.slug}`} className={`category-item ${currentSlug===c.slug?"active":""}`} title={c.name} aria-label={c.name}><CategoryIcon name={c.iconName} size={29}/></Link>)}</div></nav>
+    <nav className="category-bar"><div className="category-bar-inner"><WantedLink count={wantedCount}/>{NAV_CATEGORIES.some(c=>c.slug==="hospedaje")&&<Link href="/hospedaje-en-rosario" className={`category-item ${pathname.startsWith("/hospedaje")?"active":""}`} title="Hospedaje" aria-label="Hospedaje" style={{display:"flex",flexDirection:"column",gap:2,fontSize:".68rem",fontWeight:700}}><Hotel size={27} aria-hidden="true"/>Hospedaje</Link>}<Link className={`category-item rm-video-nav ${pathname.startsWith("/videos")?"active":""}`} href="/videos" aria-label="Videos"><img src="/assets/cadeteria/video.webp" className="rm-brand-nav-icon" alt="" aria-hidden="true"/></Link><Link href="/servicios" className={`category-item ${pathname.startsWith("/servicios")?"active":""}`} title="Servicios"><CategoryIcon name="Servicios" size={32}/></Link>{user?.role==="seller"&&<Link href="/ordenes" className={`category-item ${pathname==="/ordenes"?"active":""}`} title="Órdenes"><img src="/assets/cadeteria/package.webp" className="rm-brand-nav-icon" alt="" aria-hidden="true"/>{pendingOrders>0&&<span className="badge">{pendingOrders>9?"9+":pendingOrders}</span>}</Link>}{NAV_CATEGORIES.filter(c=>c.slug!=="hospedaje").map(c=><Link key={c.id} href={c.slug==="hospedaje"?"/hospedaje-en-rosario":`/categoria/${c.slug}`} className={`category-item ${currentSlug===c.slug?"active":""}`} title={c.name} aria-label={c.name}><CategoryIcon name={c.iconName} size={29}/></Link>)}</div></nav>
     <style>{`.bell-btn{position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border:1.5px solid #f97316;background:#1c1c1c;color:#f97316;cursor:pointer}.badge{position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;border-radius:99px;font-size:9px;padding:2px 4px}.notif-panel{position:fixed;top:4.5rem;left:.5rem;right:.5rem;max-width:340px;margin-left:auto;max-height:70vh;overflow:auto;background:#111;border:1px solid #ffffff1a;border-radius:14px;z-index:99999;color:white}.notif-head{display:flex;justify-content:space-between;padding:.75rem 1rem}.notif-head button,.notif-row{background:none;border:0;color:inherit}.notif-row{width:100%;display:flex;flex-direction:column;text-align:left;padding:.75rem 1rem;border-top:1px solid #ffffff12}.notif-empty{padding:1rem;color:#aaa}`}</style>
   </>;
 }
+
 
 

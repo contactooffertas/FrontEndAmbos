@@ -48,7 +48,7 @@ export default function LoginPage() {
       const storedUser = JSON.parse(localStorage.getItem("marketplace_user") || "{}");
 
       const redirect=localStorage.getItem("post_login_redirect");
-      if(redirect && /^\/contactar\/[a-f0-9]{24}(?:\?[^#]*)?$/i.test(redirect)){
+      if(redirect && (redirect==="/cadeteria"||redirect==="/cadeteria/inscripcion"||/^\/contactar\/[a-f0-9]{24}(?:\?[^#]*)?$/i.test(redirect))){
         localStorage.removeItem("post_login_redirect");router.push(redirect);return;
       }
       if (storedUser?.role === "admin") {
@@ -226,3 +226,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

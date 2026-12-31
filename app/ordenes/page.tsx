@@ -1,4 +1,5 @@
 "use client";
+import {CourierLink} from "../componentes/CourierUI";
 import OrderTicket from "../componentes/OrderTicket";
 import { removeHistory } from "../componentes/removeHistory";
 // deploy-retry-2026-09-11
@@ -25,6 +26,7 @@ interface RatingData {
 }
 
 interface SellerOrder {
+  deliveryMode?: string|null;
   _id: string;
   date?: string | null;
   total?: number | null;
@@ -536,6 +538,7 @@ export default function OrdenesPage() {
                   </div>
 
                   <OrderTicket order={order} sale />
+                  {["pending","confirmed","shipped"].includes(status)&&<CourierLink orderId={order._id} seller mode={order.deliveryMode}/>}
                   {status === "shipped" && <p>Cuando el comprador confirme la entrega, vas a poder calificar la operación.</p>}
                   <PaymentStatusBox order={order} onRefresh={() => fetchOrders(true)} />
 
@@ -646,3 +649,4 @@ function SalesSummary({orders}:{orders:SellerOrder[]}){
    <footer><a href="/mis-productos">Inventario</a><a href="/videos/gestion">Videos Plus</a><a href="/negocio">Mi negocio</a></footer>
  </section>
 }
+
