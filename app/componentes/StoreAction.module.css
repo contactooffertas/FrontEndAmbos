@@ -43,3 +43,7 @@ a:global(.nearby-business-row)>.action{grid-column:1/-1}
 .action>span{min-width:0;max-width:100%;overflow-wrap:break-word}
 .officialTag{white-space:normal;max-width:100%;flex-wrap:wrap;margin-left:2px}
 :is(a,button):has(> .action){min-width:0}
+/* Text must be a real flex item, not an anonymous text box. */
+.action{min-width:0;max-width:100%;flex-wrap:nowrap}
+.action>span{flex:0 1 auto;min-width:0;word-break:normal;overflow-wrap:normal;white-space:normal}
+.action svg{flex:0 0 auto}
