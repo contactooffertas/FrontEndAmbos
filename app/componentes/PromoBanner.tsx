@@ -40,6 +40,22 @@ export function CampaignDisplay({campaign:c}:{campaign:Campaign}){
 
 export default function PromoBanner(){
  const [campaign,setCampaign]=useState<Campaign|null>(null);
- useEffect(()=>{let active=true;const load=()=>promoFetch<Campaign|null>("/public").then(c=>{if(active)setCampaign(c);}).catch(()=>{});load();const t=setInterval(load,10000);return()=>{active=false;clearInterval(t);};},[]);
+ useEffect(()=>{
+   let active=true,inFlight=false;
+   const controller=new AbortController();
+   const load=async()=>{
+     if(!active||inFlight||document.hidden)return;
+     inFlight=true;
+     try{const c=await promoFetch<Campaign|null>("/public",{signal:controller.signal});if(active)setCampaign(c);}
+     catch{/* Retry on the next visible refresh. */}
+     finally{inFlight=false;}
+   };
+   void load();
+   const timer=setInterval(load,30000);
+   document.addEventListener("visibilitychange",load);
+   window.addEventListener("focus",load);
+   window.addEventListener("online",load);
+   return()=>{active=false;controller.abort();clearInterval(timer);document.removeEventListener("visibilitychange",load);window.removeEventListener("focus",load);window.removeEventListener("online",load);};
+ },[]);
  return campaign?<CampaignDisplay campaign={campaign}/>:null;
 }

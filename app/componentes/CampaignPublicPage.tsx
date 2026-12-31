@@ -17,7 +17,7 @@ export default function CampaignPublicPage({type}:{type:CampaignType}){
    let active=true,inFlight=false;
    const controller=new AbortController();
    const load=async()=>{
-     if(inFlight)return;
+     if(!active||inFlight||document.hidden)return;
      inFlight=true;
      try{
        const summary=await promoFetch<CampaignVisual|null>("/public/announcement",{signal:controller.signal});
@@ -34,9 +34,11 @@ export default function CampaignPublicPage({type}:{type:CampaignType}){
      finally{inFlight=false;}
    };
    void load();
-   const interval=setInterval(load,10000);
+   const interval=setInterval(load,30000);
+   document.addEventListener("visibilitychange",load);
    window.addEventListener("focus",load);
-   return()=>{active=false;controller.abort();clearInterval(interval);window.removeEventListener("focus",load);};
+   window.addEventListener("online",load);
+   return()=>{active=false;controller.abort();clearInterval(interval);document.removeEventListener("visibilitychange",load);window.removeEventListener("focus",load);window.removeEventListener("online",load);};
  },[type]);
  return <div className="rm-campaign-public">
    <Link href="/" className="rm-campaign-back"><ArrowLeft size={17}/> Volver al inicio</Link>
