@@ -16,7 +16,8 @@ import { useEffect, useState, useRef, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CatalogResults, {type Directory} from "./CatalogResults";
 import MainLayout from "./MainLayout";
-import PromoBanner from "./PromoBanner";
+import {CampaignDisplay,usePublicCampaign} from "./PromoBanner";
+import {type CampaignEntry,type Campaign} from "../lib/promo";
 import { useAuth } from "../context/authContext";
 import { useCart } from "../context/cartContext";
 import CategoryIcon from "./cateroryicon";
@@ -63,6 +64,7 @@ interface Product {
   name: string;
   description?: string;
   price: number;
+  campaign?: CampaignEntry & {type:Campaign['type']};
   originalPrice?: number;
   discount?: number;
   image?: string;
@@ -255,6 +257,12 @@ function StarRow({ rating = 0, size = 13 }: { rating?: number; size?: number }) 
   );
 }
 
+function CampaignLabel({product}:{product:Product}){
+ const promo=product.campaign;
+ if(!promo)return null;
+ return <span style={{display:"inline-flex",alignSelf:"flex-start",maxWidth:"100%",whiteSpace:"normal",overflowWrap:"normal",padding:"4px 8px",borderRadius:7,fontSize:".75rem",fontWeight:800,lineHeight:1.3,color:promo.type==="BLACK"?"#fff":"#142d42",backgroundColor:promo.type==="BLACK"?"#182432":"#ffb968"}}>{promo.type==="BLACK"?"Black Friday":"Cyber Monday"} · -{promo.discount}%</span>;
+}
+
 function catalogOrder(items: Product[]) {
   const shops = new Map<string, Product[]>();
   for (const item of shuffleArray(items)) {
@@ -281,7 +289,7 @@ function HeroSlider({ products }: { products: Product[] }) {
   const [hover,setHover] = useState(false);
   const [wide,setWide] = useState(false);
   const touch = useRef<number|null>(null);
-  const poolKey=products.map(p=>JSON.stringify([p._id,p.price,p.flashOffer])).join(",");
+  const poolKey=products.map(p=>JSON.stringify([p._id,p.price,p.flashOffer,p.campaign?.type,p.campaign?.discount,p.stock])).join(",");
   const latest=useRef(products);
   useEffect(()=>{latest.current=products},[products]);
   useEffect(()=>{setOrder(catalogOrder(latest.current));setIdx(0)},[poolKey]);
@@ -341,9 +349,11 @@ function HeroSlider({ products }: { products: Product[] }) {
               <span>{p.business?.name||"Rosario Market"}</span><OfficialBadge businessId={bizId}/>
             </div>}
             {(p.business?.cuotaSuscriptor||p._isFeatured) && <small>{p.business?.cuotaSuscriptor?"Promocionado":"Destacado"}</small>}
+            <CampaignLabel product={p}/>
             <strong>{p.name}</strong>
             <div className="rmSpotActions">
               <b>${(p.flashOffer?.active?computeFlashFinalPrice(p):p.price).toLocaleString("es-AR")}</b>
+              {p.campaign&&<del style={{color:"#64748b",fontSize:".85rem"}}>${p.campaign.reference.toLocaleString("es-AR")}</del>}
               {bizId && <StoreLink href={`/negocio/${bizId}?p=${p._id}`} onClick={()=>markProductOpen(p._id)} aria-label={`Entrar a la tienda para ver ${p.name}`}><StoreAction/></StoreLink>}
             </div>
           </div>
@@ -934,6 +944,9 @@ function HomePageBody() {
   const [retry,setRetry]=useState(0);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [publicHeroProducts, setPublicHeroProducts] = useState<Product[]>([]);
+  const campaign=usePublicCampaign();
+  const campaignOnly=searchParams?.get("campana")==="1";
+  useEffect(()=>{if(campaignOnly&&campaign?.status==="LIVE")document.getElementById("offers")?.scrollIntoView({block:"start"});},[campaignOnly,campaign?.status]);
   const [featuredBusinesses, setFeaturedBusinesses] = useState<FeaturedBusiness[]>([]);
   const [publicStats, setPublicStats] = useState<PublicStats>({ totalProducts: 0, totalBusinesses: 0 });
   const [activeCategory, setActiveCategory] = useState("");
@@ -1199,16 +1212,26 @@ function HomePageBody() {
 
   const radiusLabel = userRadius === 0 ? "todo el país" : userRadius >= 1000 ? `${userRadius / 1000} km` : `${userRadius} m`;
   const categoryName = categories.find((c) => c.slug === activeCategory)?.name || activeCategory;
-  const sectionTitle = searchParam ? `Resultados para "${searchParam}"` : activeCategory ? `${categoryName} - Ofertas` : userHasLoc ? `Ofertas en ${radiusLabel}` : "Ofertas del día";
+  const liveCampaign=campaign?.status==="LIVE"&&!campaign.test?campaign:null;
+  const campaignTitle=liveCampaign?.type==="BLACK"?"Black Friday":"Cyber Monday";
+  const sectionTitle = campaignOnly&&liveCampaign?`Ofertas de ${campaignTitle}`:searchParam ? `Resultados para "${searchParam}"` : activeCategory ? `${categoryName} - Ofertas` : userHasLoc ? `Ofertas en ${radiusLabel}` : "Ofertas del día";
   // El hero nunca repite productos para completar lugares.
   // En inicio usa un pool público aleatorio; si hay 4 o más, el slider
   // va rotando de a 3 entre productos distintos.
-  const heroProducts = (searchParam && allProducts.length
-    ? dedupeById([...allProducts, ...publicHeroProducts])
-    : dedupeById([...publicHeroProducts, ...allProducts]))
+  const entries=new Map((liveCampaign?.entries||[]).map(e=>[e.product,e]));
+  const decorate=(p:Product):Product=>{
+    const e=entries.get(p._id);
+    return e&&liveCampaign?{...p,price:e.promoPrice,discount:e.discount,originalPrice:e.reference,stock:e.soldOut?0:e.stock??p.stock,flashOffer:undefined,campaign:{...e,type:liveCampaign.type}}:p;
+  };
+  const known=new Map(dedupeById([...allProducts,...publicHeroProducts]).map(p=>[p._id,p]));
+  const campaignProducts=(liveCampaign?.entries||[]).map(e=>decorate(known.get(e.product)||{
+    _id:e.product,name:e.name,price:e.reference,image:e.image,stock:e.soldOut?0:e.stock,category:e.category,
+    business:{_id:e.business,name:e.businessName||"Comercio participante",city:e.businessCity||"",logo:e.businessLogo,verified:e.businessVerified}
+  }));
+  const heroProducts = dedupeById([...(searchParam&&allProducts.length?[...allProducts,...publicHeroProducts]:[...publicHeroProducts,...allProducts]).map(decorate),...campaignProducts])
     .filter(p=>!reportedProductIds.has(p._id));
   const hasFeatured = allProducts.some((p) => p._isFeatured);
-  const gridProducts = allProducts.filter((p) => !reportedProductIds.has(p._id));
+  const gridProducts = dedupeById(campaignOnly&&liveCampaign?campaignProducts:[...allProducts.map(decorate),...(!searchParam&&!activeCategory?campaignProducts:[])]).filter(p=>!reportedProductIds.has(p._id));
   const formatRadius = (meters: number) => meters === 0
     ? "todo el país"
     : meters >= 1000
@@ -1235,7 +1258,7 @@ function HomePageBody() {
     <WantedBanner/>
   </MainLayout>;
 
-  return <MainLayout><style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style><HomeHero showRegister={!user} searchValue={searchParam}>{heroProducts.length > 0 && <HeroSlider products={heroProducts} />}</HomeHero><PromoBanner/><WantedBanner/><CourierHomeLink/>{!searchParam && <PersonalProducts/>}<NearbyBusinessesSection geoStatus={nearbyGeoStatus} businesses={liveNearbyBizList} loading={nearbyBizLoading} error={nearbyBizError} radius={displayedNearbyRadius} radiusNotice={radiusExpansionMessage} onRadiusChange={handleNearbyRadiusChange} onRequestLocation={requestNearbyLocation} live={nearbyGeoStatus === "ok"} />{nearbyGeoStatus === "idle" && !geoBannerDismissed && <div style={{ padding: "1.5rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><MapPin size={26} /></span><div className="geo-banner-text"><h3>¿Querés ver ofertas cerca tuyo?</h3><p>Activá tu ubicación y te mostramos los mejores productos de tu zona.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestGeo}>Activar ubicación</button><button className="btn btn-ghost" style={{ color: "rgba(255,255,255,0.5)" }} onClick={dismissGeoBanner}>✕</button></div></div></div>}{showNotifBanner && <div style={{ padding: "1rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><Bell size={26} /></span><div className="geo-banner-text"><h3>Activá las notificaciones</h3><p>Hola {user.name.split(" ")[0]}, no te pierdas ofertas exclusivas de tus favoritos.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestNotifications}>Activar</button><button className="btn btn-ghost" onClick={dismissNotifBanner}>✕</button></div></div></div>}<FlashOffersSection products={allProducts} />{featuredBusinesses.length > 0 && <section className="section"><FeaturedBusinessesSlider businesses={featuredBusinesses} /></section>}<section className="section"><div className="section-header"><div><h2 className="section-title">Categorías</h2><p className="section-subtitle">Explorá por rubro</p></div></div><div className="categories-grid"><div className={`category-card ${!activeCategory ? "active" : ""}`} onClick={() => selectCategory("")}><Tag size={30} /><span className="category-name">Todas</span></div>{categories.map((cat) => <div key={cat.slug} className={`category-card ${activeCategory === cat.slug ? "active" : ""}`} onClick={() => selectCategory(cat.slug)}><CategoryIcon name={cat.iconName} size={24} /><span className="category-name">{cat.name}</span></div>)}</div></section><section className="section" id="offers"><div className="section-header"><div><h2 className="section-title"><span className="section-title-icon">{hasFeatured ? <Crown size={20} style={{ color: "#f97316" }} /> : userHasLoc ? <MapPin size={20} /> : <TrendingUp size={20} />}</span>{sectionTitle}</h2><p className="section-subtitle">{gridProducts.length} {gridProducts.length===1?"producto":"productos"}</p></div></div>{loading ? <div style={{ textAlign: "center", padding: "3rem" }}><Clock size={32} /><p>Cargando ofertas...</p></div> : gridProducts.length === 0 ? <div style={{ textAlign: "center", padding: "3rem" }}><Search size={48} /><h3>No encontramos resultados</h3></div> : <div className="products-grid">{gridProducts.map((p, i) => <ProductCard key={`${p._id}-${i}`} product={p} currentUserId={currentUserId} />)}</div>}</section><div className="banner" style={{ margin: "0 1.5rem" }}><div><h2>¿Tenés un negocio?</h2><p>Publicá tus productos y hacé que más personas de Rosario te encuentren.</p></div><a href="/register" className="btn btn-white">Empezar gratis</a></div><FlashOfferOverlay products={allProducts} /></MainLayout>;
+  return <MainLayout><style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style><HomeHero showRegister={!user} searchValue={searchParam}>{heroProducts.length > 0 && <HeroSlider products={heroProducts} />}</HomeHero>{campaign&&<CampaignDisplay campaign={campaign}/>}<WantedBanner/><CourierHomeLink/>{!searchParam && <PersonalProducts/>}<NearbyBusinessesSection geoStatus={nearbyGeoStatus} businesses={liveNearbyBizList} loading={nearbyBizLoading} error={nearbyBizError} radius={displayedNearbyRadius} radiusNotice={radiusExpansionMessage} onRadiusChange={handleNearbyRadiusChange} onRequestLocation={requestNearbyLocation} live={nearbyGeoStatus === "ok"} />{nearbyGeoStatus === "idle" && !geoBannerDismissed && <div style={{ padding: "1.5rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><MapPin size={26} /></span><div className="geo-banner-text"><h3>¿Querés ver ofertas cerca tuyo?</h3><p>Activá tu ubicación y te mostramos los mejores productos de tu zona.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestGeo}>Activar ubicación</button><button className="btn btn-ghost" style={{ color: "rgba(255,255,255,0.5)" }} onClick={dismissGeoBanner}>✕</button></div></div></div>}{showNotifBanner && <div style={{ padding: "1rem 1.5rem 0" }}><div className="geo-banner"><span className="geo-banner-icon"><Bell size={26} /></span><div className="geo-banner-text"><h3>Activá las notificaciones</h3><p>Hola {user.name.split(" ")[0]}, no te pierdas ofertas exclusivas de tus favoritos.</p></div><div className="geo-banner-actions"><button className="btn btn-primary" onClick={handleRequestNotifications}>Activar</button><button className="btn btn-ghost" onClick={dismissNotifBanner}>✕</button></div></div></div>}<FlashOffersSection products={allProducts.filter(p=>!entries.has(p._id))} />{featuredBusinesses.length > 0 && <section className="section"><FeaturedBusinessesSlider businesses={featuredBusinesses} /></section>}<section className="section"><div className="section-header"><div><h2 className="section-title">Categorías</h2><p className="section-subtitle">Explorá por rubro</p></div></div><div className="categories-grid"><div className={`category-card ${!activeCategory ? "active" : ""}`} onClick={() => selectCategory("")}><Tag size={30} /><span className="category-name">Todas</span></div>{categories.map((cat) => <div key={cat.slug} className={`category-card ${activeCategory === cat.slug ? "active" : ""}`} onClick={() => selectCategory(cat.slug)}><CategoryIcon name={cat.iconName} size={24} /><span className="category-name">{cat.name}</span></div>)}</div></section><section className="section" id="offers" style={{scrollMarginTop:"95px"}}><div className="section-header"><div><h2 className="section-title"><span className="section-title-icon">{hasFeatured ? <Crown size={20} style={{ color: "#f97316" }} /> : userHasLoc ? <MapPin size={20} /> : <TrendingUp size={20} />}</span>{sectionTitle}</h2><p className="section-subtitle">{gridProducts.length} {gridProducts.length===1?"producto":"productos"}</p></div></div>{liveCampaign&&<div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}><Link className={campaignOnly?"btn btn-outline":"btn btn-primary"} href="/#offers">Todos los productos</Link><Link className={campaignOnly?"btn btn-primary":"btn btn-outline"} href="/?campana=1#offers">{campaignTitle}</Link></div>}{loading&&!campaignOnly ? <div style={{ textAlign: "center", padding: "3rem" }}><Clock size={32} /><p>Cargando ofertas...</p></div> : gridProducts.length === 0 ? <div style={{ textAlign: "center", padding: "3rem" }}><Search size={48} /><h3>No encontramos resultados</h3></div> : <div className="products-grid">{gridProducts.map((p, i) => <ProductCard key={`${p._id}-${i}`} product={p} currentUserId={currentUserId} />)}</div>}</section><div className="banner" style={{ margin: "0 1.5rem" }}><div><h2>¿Tenés un negocio?</h2><p>Publicá tus productos y hacé que más personas de Rosario te encuentren.</p></div><a href="/register" className="btn btn-white">Empezar gratis</a></div><FlashOfferOverlay products={allProducts.filter(p=>!entries.has(p._id))} /></MainLayout>;
 }
 
 function ProductCard({ product, currentUserId }: { product: Product; currentUserId?: string }) {
@@ -1255,7 +1278,7 @@ function ProductCard({ product, currentUserId }: { product: Product; currentUser
   const flashBase = flashBasePrice(product);
   const flashFinalPrice = isFlash ? computeFlashFinalPrice(product) : product.price;
 
-  const handleCart = () => addToCart({ _id: product._id, productId: product._id, name: product.name, price: isFlash ? Number(flashFinalPrice.toFixed(2)) : product.price, originalPrice: isFlash ? flashBase : product.originalPrice, discount: isFlash ? flashDiscount : product.discount, image: product.image, businessId: bizId, businessName: bizName, businessPhone: product.business?.phone || "", stock: product.stock || 99, isFlashOffer: isFlash } as any);
+  const handleCart = () => product.stock===0?undefined:addToCart({ _id: product._id, productId: product._id, name: product.name, price: isFlash ? Number(flashFinalPrice.toFixed(2)) : product.price, originalPrice: isFlash ? flashBase : product.originalPrice, discount: isFlash ? flashDiscount : product.discount, image: product.image, businessId: bizId, businessName: bizName, businessPhone: product.business?.phone || "", stock: product.stock ?? 99, isFlashOffer: isFlash } as any);
   const handleLike = async (e: React.MouseEvent) => { e.preventDefault(); if (!currentUserId) { const Swal = (await import("sweetalert2")).default; Swal.fire({ icon: "info", title: "Iniciá sesión", timer: 2000, showConfirmButton: false }); return; } setLiked((v) => !v); };
   const handleShare = async (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); const url = shareUrlFor(product._id); const shareData = { title: product.name, text: `${product.name} - $${product.price.toLocaleString()}`, url }; if (typeof navigator !== "undefined" && (navigator as any).share) { try { await (navigator as any).share(shareData); } catch {} return; } try { await navigator.clipboard.writeText(url); setJustShared(true); setTimeout(() => setJustShared(false), 1800); } catch { const Swal = (await import("sweetalert2")).default; Swal.fire({ icon: "info", title: "Enlace para compartir", text: url }); } };
 
@@ -1264,7 +1287,7 @@ function ProductCard({ product, currentUserId }: { product: Product; currentUser
       <ProductView business={bizId} product={product._id} />
       <div className="product-image-wrap">
         <MarketImage decoding="async" src={imgUrl(product.image)} alt={product.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(e) => { e.currentTarget.src = "/assets/offerton.png"; e.currentTarget.classList.add("is-fallback"); e.currentTarget.style.objectFit = "contain"; e.currentTarget.style.padding = "12px"; e.currentTarget.style.background = "#f8fafc"; }} />
-        {!isFlash && product.discount ? <span className="product-discount-badge">-{product.discount}%</span> : null}
+        {!isFlash && !product.campaign && product.discount ? <span className="product-discount-badge">-{product.discount}%</span> : null}
         {isFlash && <span className="product-flash-badge"><Zap size={10} fill="#111" strokeWidth={0} /> FLASH -{flashDiscount}%</span>}
         {!isFlash && isFeatured && <span className="product-featured-badge"><Crown size={10} /> Destacado</span>}
         <div className="product-image-actions">
@@ -1287,6 +1310,7 @@ function ProductCard({ product, currentUserId }: { product: Product; currentUser
           {followers > 0 && <span className="product-followers"><Users size={11} /> {followers} {followers===1?"seguidor":"seguidores"}</span>}
         </div>
 
+        <CampaignLabel product={product}/>
         <h3 className="product-name">{product.name}</h3>
         <div className="product-prices">
           {isFlash ? <><span className="product-price product-price--flash">${flashFinalPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span><span className="product-original">${flashBase.toLocaleString()}</span></> : <><span className="product-price">${product.price.toLocaleString()}</span>{product.originalPrice && <span className="product-original">${product.originalPrice.toLocaleString()}</span>}</>}
@@ -1294,7 +1318,7 @@ function ProductCard({ product, currentUserId }: { product: Product; currentUser
       </div>
 
       <div className="product-card-footer">
-        <button className="btn btn-primary product-cart-btn" onClick={handleCart}><ShoppingCart size={16} /> Agregar al carrito</button>
+        <button className="btn btn-primary product-cart-btn" onClick={handleCart} disabled={product.stock===0}><ShoppingCart size={16} /> {product.stock===0?"Sin stock":"Agregar al carrito"}</button>
         {bizId && <StoreLink href={`/negocio/${bizId}`} productId={product._id} className="product-secondary-btn product-visit-btn"><StoreAction/></StoreLink>}
         <div className="product-report-row"><ReportModal targetType="product" targetId={product._id} targetName={product.name} token={typeof window !== "undefined" ? localStorage.getItem("marketplace_token") || "" : ""} onRequireAuth={async () => { const Swal = (await import("sweetalert2")).default; Swal.fire({ icon: "info", title: "Iniciá sesión para reportar", timer: 2000, showConfirmButton: false }); }} /></div>
       </div>

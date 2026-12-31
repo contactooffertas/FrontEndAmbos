@@ -28,17 +28,18 @@ export function CampaignDisplay({campaign:c}:{campaign:Campaign}){
      <div className="rm-promo-mascot"><img src={mascot} alt="Carpincho de la campaña" width={615} height={820}/></div>
    </div>
    {(live||c.status==="COUNTDOWN_24H")&&<><div className="rm-counter" aria-label={live?"Tiempo restante":"Tiempo hasta el inicio"}>{parts.map((v,i)=><div key={i}><strong>{String(v).padStart(2,"0")}</strong><small>{["DÍAS","HORAS","MIN","SEG"][i]}</small></div>)}</div><span className="rm-promo-note"><Clock size={16}/>{live?"Hasta el cierre":urgent?"¡Menos de 2 horas para comenzar!":"Cuenta regresiva"}</span></>}
-   {live&&<div className="rm-promo-products">{c.entries.map(e=><article key={e.product}>
+   {live&&c.test&&<div className="rm-promo-products">{c.entries.map(e=><article key={e.product}>
      <img src={e.image||"/assets/navbarbolsa.png"} alt={e.name} loading="lazy"/>
      <span className="rm-promo-label">-{e.discount}% · {titleOf(c)}</span><strong>{e.name}</strong><del>{money(e.reference)}</del><b>{money(e.promoPrice)}</b>
      {e.soldOut?<span>Sin stock</span>:c.test?<small>Demostración</small>:<Link className="rm-primary" href={"/negocio/"+e.business+"?p="+e.product}>Ver producto <ArrowRight size={15}/></Link>}
    </article>)}</div>}
+   {live&&!c.test&&<Link className="rm-primary" style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,width:'100%',marginTop:16,whiteSpace:'normal',textAlign:'center'}} href="/?campana=1#offers">Mostrar productos <ArrowRight size={18}/></Link>}
    {live&&!c.entries.length&&<p>No hay productos disponibles en este momento.</p>}
    {!c.test&&<CampaignShareButton type={c.type}/>}
  </section>;
 }
 
-export default function PromoBanner(){
+export function usePublicCampaign(){
  const [campaign,setCampaign]=useState<Campaign|null>(null);
  useEffect(()=>{
    let active=true,inFlight=false;
@@ -57,5 +58,10 @@ export default function PromoBanner(){
    window.addEventListener("online",load);
    return()=>{active=false;controller.abort();clearInterval(timer);document.removeEventListener("visibilitychange",load);window.removeEventListener("focus",load);window.removeEventListener("online",load);};
  },[]);
+ return campaign;
+}
+
+export default function PromoBanner(){
+ const campaign=usePublicCampaign();
  return campaign?<CampaignDisplay campaign={campaign}/>:null;
 }
