@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {Hotel,Heart,Share2,MapPin,Star,ShieldCheck,MessageCircle,GraduationCap} from "lucide-react";
+import LodgingIcon from "./LodgingIcon";
+import { Heart, Share2, MapPin, Star, ShieldCheck, MessageCircle, GraduationCap } from "lucide-react";
 import {useState} from "react";
 import {type Lodging,money,distanceLabel,whatsapp,lodgingFetch} from "../lib/lodging";
 import {HOSPEDAJE_PATH,HOSPEDAJE_SITE} from "../lib/hospedajeSeo";
@@ -19,7 +20,7 @@ export default function HospedajeCard({item,typeName,favorite,onFavorite,referen
  }
  return <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm">
   <div className="relative aspect-[16/10] bg-slate-100">
-   <Link href={href} className="block h-full w-full">{!failed&&photos[photo]?<img src={photos[photo]} alt={item.name+" · foto "+(photo+1)} loading="lazy" decoding="async" onError={()=>setFailed(true)} className="h-full w-full object-cover object-center"/>:<div className="flex h-full items-center justify-center text-slate-400"><Hotel size={42}/></div>}</Link>
+   <Link href={href} className="block h-full w-full">{!failed&&photos[photo]?<img src={photos[photo]} alt={item.name+" · foto "+(photo+1)} loading="lazy" decoding="async" onError={()=>setFailed(true)} className="h-full w-full object-cover object-center"/>:<div className="flex h-full items-center justify-center text-slate-400"><LodgingIcon size={42}/></div>}</Link>
    <button type="button" aria-label={favorite?"Quitar de favoritos":"Guardar en favoritos"} aria-pressed={favorite} onClick={onFavorite} className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white text-[#EA580C] shadow"><Heart size={22} fill={favorite?"currentColor":"none"}/></button>
   </div>
   {photos.length>1&&<div className="grid grid-cols-3 gap-1.5 px-3 pt-2" aria-label="Fotos del alojamiento">{photos.map((url,i)=><button type="button" key={url} aria-label={["Ver frente","Ver habitación","Ver otro ambiente"][i]} aria-pressed={photo===i} onClick={()=>{setPhoto(i);setFailed(false);}} className={`aspect-[4/3] min-w-0 overflow-hidden rounded-lg border-2 ${photo===i?"border-[#EA580C]":"border-transparent"}`}><img src={url} alt={["Frente","Habitación","Otro ambiente"][i]} loading="lazy" className="h-full w-full object-cover"/></button>)}</div>}

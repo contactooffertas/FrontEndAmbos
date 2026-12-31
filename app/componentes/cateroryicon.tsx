@@ -1,8 +1,9 @@
 "use client";
 // app/componentes/cateroryicon.tsx
 import React, { memo } from "react";
+import LodgingIcon from "./LodgingIcon";
 import {
-  Package,Tag, MapPin, CheckCircle, Star, BedDouble, Hotel,
+  Package,Tag, MapPin, CheckCircle, Star, BedDouble,
   Search, User, LogOut, Store, ChevronDown, ArrowRight,
   Trash2, Pencil, Plus, X,
   type LucideProps,
@@ -39,7 +40,7 @@ interface CategoryIconProps {
 }
 
 const LUCIDE_ICONS = {
- Package,Tag, MapPin, CheckCircle, Star, BedDouble, Hotel,
+ Package,Tag, MapPin, CheckCircle, Star, BedDouble,
   Search, User, LogOut, Store, ChevronDown, ArrowRight,
   Trash2, Pencil, Plus, X,
 } as const satisfies Record<string, LucideIcon>;
@@ -73,6 +74,7 @@ const WebpIcon = ({ src, size = 24, style }: { src: { src: string }; size?: numb
 );
 
 const CategoryIcon = memo(function CategoryIcon({ name, size = 24, style, ...props }: CategoryIconProps) {
+  if (name === "Hotel") return <LodgingIcon size={size} style={style} className={props.className} />;
   if (name in CUSTOM_ICONS) {
     const src = CUSTOM_ICONS[name as keyof typeof CUSTOM_ICONS];
     return <WebpIcon src={src as { src: string }} size={size} style={style} />;

@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
-import {Hotel,GraduationCap,MapPin,Heart,Search,BriefcaseBusiness,SlidersHorizontal} from "lucide-react";
+import LodgingIcon from "./LodgingIcon";
+import { GraduationCap, MapPin, Heart, Search, BriefcaseBusiness, SlidersHorizontal } from "lucide-react";
 import {useAuth} from "../context/authContext";
 import {lodgingFetch,lodgingConfig,type Lodging,type LodgingConfig,type LodgingResult} from "../lib/lodging";
 import HospedajeCard from "./HospedajeCard";
@@ -31,7 +32,7 @@ export default function HospedajeDirectory({config:initial,title,initialInstitut
  if(!config.active)return <section className="rm-lodging mx-auto max-w-xl px-4 py-12 text-center"><h1 className="text-2xl font-bold">Hospedaje no disponible</h1><Link href="/" className="text-orange-700">Volver a Inicio</Link></section>;
  return <div className="rm-lodging mx-auto max-w-6xl px-4 pb-24 pt-5 text-slate-900 sm:px-6">
   <header className="rm-lodging-hero rounded-3xl border border-orange-200 bg-white p-5 shadow-sm sm:p-8">
-   <div className="flex flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 text-sm font-bold text-[#EA580C]"><Hotel size={20}/> Hospedaje</span><Link href="/hospedaje/gestion" className="rounded-lg border border-orange-300 bg-white px-3 py-2 text-sm font-bold text-orange-800">Inscribir alojamiento</Link></div>
+   <div className="flex flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 text-sm font-bold text-[#EA580C]"><LodgingIcon size={20}/> Hospedaje</span><Link href="/hospedaje/gestion" className="rounded-lg border border-orange-300 bg-white px-3 py-2 text-sm font-bold text-orange-800">Inscribir alojamiento</Link></div>
    <h1 className="mt-2 text-3xl font-extrabold leading-tight text-[#12344d] sm:text-4xl">{title}</h1>
    <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-700">Si venís del interior o de las localidades cercanas para estudiar, encontrá un lugar donde empezar tu nueva etapa. También hay opciones para trabajar o visitar Rosario.</p>
    <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -58,7 +59,7 @@ export default function HospedajeDirectory({config:initial,title,initialInstitut
    </div>}
   </section>
   <section className="mt-6"><h2 className="mb-3 text-2xl font-bold text-[#12344d]">{onlyFavorites?"Hospedajes guardados":sort==="recommended"?"Recomendados":sort==="nearest"?"Más cercanos":"Resultados"}</h2>
-   {loading?<p role="status" className="py-10 text-center text-slate-600">Buscando alojamientos…</p>:error?<p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>:!items.length?<div className="rounded-2xl border border-slate-200 bg-white p-8 text-center"><Hotel className="mx-auto mb-3 text-[#EA580C]" size={36}/><h3 className="font-bold">{onlyFavorites?"Todavía no hay favoritos disponibles":"No encontramos alojamientos"}</h3><p className="mt-2 text-sm text-slate-600">Probá otros filtros o volvé más adelante.</p></div>:<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(item=><HospedajeCard key={item._id} item={item} typeName={config.subcategories.find(x=>x.slug===item.subtype)?.name||item.subtype} favorite={favorites.includes(item._id)} onFavorite={()=>favorite(item._id)} reference={ref}/>)}</div>}
+   {loading?<p role="status" className="py-10 text-center text-slate-600">Buscando alojamientos…</p>:error?<p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">{error}</p>:!items.length?<div className="rounded-2xl border border-slate-200 bg-white p-8 text-center"><LodgingIcon className="mx-auto mb-3 text-[#EA580C]" size={36}/><h3 className="font-bold">{onlyFavorites?"Todavía no hay favoritos disponibles":"No encontramos alojamientos"}</h3><p className="mt-2 text-sm text-slate-600">Probá otros filtros o volvé más adelante.</p></div>:<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(item=><HospedajeCard key={item._id} item={item} typeName={config.subcategories.find(x=>x.slug===item.subtype)?.name||item.subtype} favorite={favorites.includes(item._id)} onFavorite={()=>favorite(item._id)} reference={ref}/>)}</div>}
    {!loading&&(page>0||more)&&<div className="mt-4 flex items-center justify-between gap-2"><button disabled={!page} onClick={()=>setPage(p=>p-1)} className="rounded-xl border px-4 py-2 disabled:opacity-50">Anterior</button><span>Página {page+1}</span><button disabled={!more} onClick={()=>setPage(p=>p+1)} className="rounded-xl border px-4 py-2 disabled:opacity-50">Siguiente</button></div>}
   </section>
   <section className="mt-8 rounded-2xl bg-orange-50 p-5"><h2 className="text-lg font-bold text-[#12344d]">Antes de mudarte</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-800"><li>Consultá el precio mensual, depósito, servicios incluidos y reglas de convivencia.</li><li>Visitá el lugar con tu familia o una persona de confianza antes de entregar dinero.</li><li>Confirmá condiciones y disponibilidad directamente con el alojamiento.</li></ul><p className="mt-3 text-sm font-semibold">Rosario Market facilita el contacto; no cobra reservas ni comisiones.</p></section>
