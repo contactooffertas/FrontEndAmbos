@@ -2,7 +2,8 @@
 
 import type { Metadata } from "next";
 import CategoriaContent from "../../componentes/categorias";
-import { categories } from "../../lib/db";
+import { notFound, redirect } from "next/navigation";
+async function category(slug:string){try{const r=await fetch(`${API}/search/categories`,{cache:"no-store"});if(!r.ok)return null;const data=await r.json();return (data.categories as {slug:string;name:string}[]).find(c=>c.slug===slug)||null;}catch{return null;}}
 
 const API = process.env.NEXT_PUBLIC_API_URL || "https://new-backend-lovat.vercel.app/api";
 const SITE = "https://www.rosariomarket.com.ar";
@@ -13,8 +14,9 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params; // ← await acá
-  const cat = categories.find((c) => c.slug === slug);
-  const name = cat?.name || slug;
+  const cat = await category(slug);
+  if(!cat)return {title:"Categoría no disponible",robots:{index:false,follow:false}};
+  const name = cat.name;
   const title = `${name} en Rosario | Rosario Market`;
   const description = `Comprá ${name.toLowerCase()} en negocios locales de Rosario. Ofertas y envío rápido cerca tuyo.`;
 
@@ -45,7 +47,7 @@ interface SeoProduct {
 async function getCategoryProducts(slug: string): Promise<SeoProduct[]> {
   try {
     const res = await fetch(`${API}/products?category=${encodeURIComponent(slug)}&limit=20`, {
-      next: { revalidate: 300 },
+      cache: "no-store",
     });
     if (!res.ok) return [];
     const data = await res.json();
@@ -57,8 +59,10 @@ async function getCategoryProducts(slug: string): Promise<SeoProduct[]> {
 
 export default async function Page({ params }: Props) {
   const { slug } = await params; // ← await acá también
+  const cat = await category(slug);
+  if(!cat)notFound();
+  if(slug==="hospedaje")redirect("/hospedaje-en-rosario");
   const products = await getCategoryProducts(slug);
-  const cat = categories.find((c) => c.slug === slug);
 
   const jsonLd = {
     "@context": "https://schema.org",

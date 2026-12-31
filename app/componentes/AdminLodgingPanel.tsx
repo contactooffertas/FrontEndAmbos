@@ -1,0 +1,12 @@
+"use client";
+import {useEffect,useState} from "react";
+import {lodgingFetch} from "../lib/lodging";
+type Item={_id:string;name:string;address:string;addressVerified:boolean;active:boolean;blocked:boolean;category:string};
+type Review={_id:string;rating:number;lodging?:{name:string}};
+export default function AdminLodgingPanel(){
+ const [items,setItems]=useState<Item[]>([]),[reviews,setReviews]=useState<Review[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ async function load(){try{const data=await lodgingFetch<{items:Item[];reviews:Review[]}>("/admin/lodging",{},true);setItems(data.items);setReviews(data.reviews);}catch(e){setError(e instanceof Error?e.message:"No se pudo cargar.");}}
+ useEffect(()=>{void load();},[]);
+ async function change(path:string,body:object){setBusy(true);setError("");try{await lodgingFetch("/admin/lodging/"+path,{method:"PATCH",body:JSON.stringify(body)},true);await load();}catch(e){setError(e instanceof Error?e.message:"No se pudo guardar.");}finally{setBusy(false);}}
+ return <section className="rounded-2xl border border-slate-300 bg-white p-4 text-slate-900"><h3 className="text-lg font-bold text-[#12344d]">Hospedaje · revisión</h3><p className="mt-1 text-sm">Comprobá el domicilio antes de otorgar la insignia. Una valoración no certifica una estadía.</p>{error&&<p role="alert" className="mt-2 text-red-700">{error}</p>}<div className="mt-3 grid gap-2">{items.map(i=><div key={i._id} className="rounded-xl border p-3"><strong>{i.name}</strong><p className="break-words text-sm">{i.address}</p><div className="mt-2 flex flex-wrap gap-2"><button disabled={busy} onClick={()=>void change(i._id,{addressVerified:!i.addressVerified})} className="rounded-lg border px-3 py-2">{i.addressVerified?"Retirar verificación":"Confirmar domicilio"}</button><button disabled={busy} onClick={()=>void change(i._id,{blocked:!i.blocked})} className="rounded-lg border px-3 py-2">{i.blocked?"Desbloquear":"Bloquear"}</button></div></div>)}</div><h4 className="mt-4 font-bold">Valoraciones pendientes ({reviews.length})</h4>{reviews.map(r=><div key={r._id} className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border p-3"><strong>{r.lodging?.name||"Ficha no disponible"} · {r.rating}/5</strong><button disabled={busy} className="rounded-lg border px-3 py-2" onClick={()=>void change("reviews/"+r._id,{status:"approved"})}>Aprobar</button><button disabled={busy} className="rounded-lg border px-3 py-2" onClick={()=>void change("reviews/"+r._id,{status:"rejected"})}>Rechazar</button></div>)}</section>
+}
