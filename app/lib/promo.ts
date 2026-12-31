@@ -11,8 +11,16 @@ export const themes=[
  {id:"marfil",name:"Marfil",color:"#e8d4b8",surface:"#39475a"}
 ] as const;
 export async function promoFetch<T>(path:string,opts:RequestInit={}):Promise<T>{
- const token=typeof window!=="undefined"?localStorage.getItem("marketplace_token"):null;
- const r=await fetch(API+path,{cache:"no-store",...opts,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...opts.headers}});
+ // Public GETs do not need the session or JSON request headers. Keeping them
+ // simple avoids a separate CORS OPTIONS request on every refresh.
+ const publicGet=(opts.method||"GET").toUpperCase()==="GET"&&(path==="/public"||path==="/public/announcement");
+ const headers=new Headers(opts.headers);
+ if(!publicGet){
+  const token=typeof window!=="undefined"?localStorage.getItem("marketplace_token"):null;
+  if(!headers.has("Content-Type"))headers.set("Content-Type","application/json");
+  if(token&&!headers.has("Authorization"))headers.set("Authorization","Bearer "+token);
+ }
+ const r=await fetch(API+path,{cache:"no-store",...opts,headers,...(publicGet?{credentials:"omit" as const}:{})});
  const data=await r.json();
  if(!r.ok)throw new Error(data.message||"No se pudo completar la operación.");
  return data;
