@@ -40,7 +40,7 @@ export function OfficialStoreSpotlight(){
   if(!id)return null;
   return <aside className={css.spotlight} aria-label="Tienda oficial de Rosario Market">
     <div className={css.spotInfo}><img src={OFFICIAL_LOGO} alt="" width={54} height={54}/>
-      <div><OfficialCategory/><h3>{OFFICIAL_NAME}</h3><p>Contactá directamente con la administración.</p></div>
+      <div><OfficialCategory/><h3>{OFFICIAL_NAME}</h3><p>Rosario</p><p>Contactá directamente con la administración.</p></div>
     </div>
     <div className={css.spotActions}>
       <Link href={"/contactar/"+id} className={css.spotContact}><MessageCircle size={19} aria-hidden="true"/>Contactar</Link>
@@ -57,3 +57,4 @@ export function isOfficialSearch(query:string){
   const normal=query.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   return normal==="oficial"||normal==="tienda oficial"||normal.includes("rosario market")||normal.includes("rosariomarket");
 }
+

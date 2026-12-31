@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin, Navigation, Store } from "lucide-react";
 import "../../styles/recorrido.css";
+import {useOfficialBusiness} from "../../componentes/OfficialIdentity";
 
 type Point={lat:number;lng:number};
 type RouteData={coordinates:[number,number][];distance:number;duration:number};
@@ -31,10 +32,13 @@ function loadLeaflet(){
 
 export default function RecorridoPage(){
   const params=useParams<{id:string}>(),router=useRouter(),search=useSearchParams();
+  const official=useOfficialBusiness(params.id);
+  useEffect(()=>{if(official)router.replace(`/negocio/${params.id}`);},[official, params.id, router]);
   const destination=useMemo<Point|null>(()=>{
+    if(official)return null;
     const lat=Number(search.get("lat")),lng=Number(search.get("lng"));
     return Number.isFinite(lat)&&Number.isFinite(lng)?{lat,lng}:null;
-  },[search]);
+  },[search, official]);
   const name=search.get("name")||"Negocio";
   const [user,setUser]=useState<Point|null>(null),[route,setRoute]=useState<RouteData|null>(null);
   const [status,setStatus]=useState("Buscando tu ubicación…");

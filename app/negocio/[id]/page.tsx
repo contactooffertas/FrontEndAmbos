@@ -30,6 +30,7 @@ interface Business {
   verified?: boolean; owner?: string; followers?: string[];
   phone?: string;
   address?: string;
+  virtualStore?: boolean;
   location?: { type: string; coordinates: [number, number] };
 }
 interface Product {
@@ -156,7 +157,7 @@ function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number) 
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function useDynamicGps() {
+function useDynamicGps(enabled: boolean) {
   const [gps, setGps] = useState<GpsState>({
     lat: null, lng: null, status: "idle", updatedAt: null,
   });
@@ -198,12 +199,13 @@ function useDynamicGps() {
     );
   }, []);
   useEffect(() => {
+    if (!enabled) return;
     startWatch();
     return () => {
       if (watchRef.current !== null)
         navigator.geolocation.clearWatch(watchRef.current);
     };
-  }, [startWatch]);
+  }, [startWatch, enabled]);
   const refresh = useCallback(() => {
     if (watchRef.current !== null)
       navigator.geolocation.clearWatch(watchRef.current);
@@ -255,7 +257,7 @@ function GpsBadge({ gps, onRefresh, profileHasLoc }: {
 export default function NegocioPublicoPage() {
   const id            = useParams<{ id: string }>()?.id;
   const { user }      = useAuth();
-  const official=useOfficialBusiness(id);
+  const verifiedOfficial=useOfficialBusiness(id);
   const certified=useCertifiedIdentity("business",id);
   const { addToCart } = useCart();
   const router        = useRouter();
@@ -287,8 +289,9 @@ export default function NegocioPublicoPage() {
   // efectivamente compartido (highlightProductId), no a cualquier otro
   // producto que el usuario agregue de paso mientras navega la tienda.
   const affiliateRef = initialAffiliateParamsRef.current.ref;
-  const { gps, refresh: refreshGps } = useDynamicGps();
   const [business,        setBusiness]        = useState<Business | null>(null);
+  const official = verifiedOfficial || business?.virtualStore === true;
+  const { gps, refresh: refreshGps } = useDynamicGps(Boolean(business) && !official);
   const [products,        setProducts]        = useState<Product[]>([]);
   const [loading,         setLoading]         = useState(true);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -382,9 +385,9 @@ export default function NegocioPublicoPage() {
 
   useEffect(() => {
     if (!id) return;
-    if (gps.status === "idle" || gps.status === "loading") return;
+    if (!business || (!official && (gps.status === "idle" || gps.status === "loading"))) return;
     const params = new URLSearchParams({ businessId: id, limit: "40" });
-    if (hasActiveLoc) {
+    if (!official && hasActiveLoc) {
       params.set("lat", activeLat!.toString());
       params.set("lng", activeLng!.toString());
     }
@@ -395,7 +398,7 @@ export default function NegocioPublicoPage() {
       .then(data => setProducts(data.products || []))
       .catch(() => setProducts([]))
       .finally(() => setProductsLoading(false));
-  }, [id, activeLat, activeLng, currentUserId, gps.status]);
+  }, [id, activeLat, activeLng, currentUserId, gps.status, business?._id, official]);
 
   useEffect(() => {
     if (!highlightProductId || products.length === 0) return;
@@ -619,8 +622,8 @@ export default function NegocioPublicoPage() {
   };
 
   const rankInfo            = getRankInfo(social.rating, social.totalRatings);
-  const businessAddress     = business?.address || business?.city || "Dirección no disponible";
-  const hasVerifiedLocation = !!(business?.location?.coordinates?.length);
+  const businessAddress     = official ? "Rosario" : business?.address || business?.city || "Dirección no disponible";
+  const hasVerifiedLocation = !official && !!(business?.location?.coordinates?.length);
   const hasWhatsapp         = !!formatPhoneForWhatsApp(business?.phone);
 
   if (loading) return (
@@ -718,7 +721,7 @@ export default function NegocioPublicoPage() {
               <BarChart3 size={14} /> Mis estadísticas
             </Link>
           )}
-          <GpsBadge gps={gps} onRefresh={refreshGps} profileHasLoc={profileHasLoc} />
+          {!official && <GpsBadge gps={gps} onRefresh={refreshGps} profileHasLoc={profileHasLoc} />}
           <button className="nid-share-btn" onClick={handleShare}>
             <Share2 size={15} /> Compartir
           </button>
@@ -836,7 +839,7 @@ export default function NegocioPublicoPage() {
             </span>
           )}
         </div>
-        {(gps.status === "idle" || gps.status === "loading") && (
+        {!official && (gps.status === "idle" || gps.status === "loading") && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", background: "#fef9f0", border: "1px solid #fed7aa", borderRadius: 8, marginBottom: 12, fontSize: "0.8rem", color: "#92400e" }}>
             <div style={{ width: 14, height: 14, border: "2px solid #f97316", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.7s linear infinite", flexShrink: 0 }} />
             Obteniendo tu ubicación actual para mostrarte los productos disponibles en tu zona…
@@ -962,4 +965,5 @@ export default function NegocioPublicoPage() {
     </MainLayout>
   );
 }
+
 

@@ -1,5 +1,5 @@
 "use client";
-import {OfficialBadge,OfficialBusinessLink,OfficialStoreSpotlight,isOfficialSearch} from "./OfficialIdentity";
+import {OfficialBadge,OfficialBusinessLink,OfficialStoreSpotlight,isOfficialSearch,useOfficialBusiness} from "./OfficialIdentity";
 import MarketImage from "./MarketImage";
 import StoreAction, {StoreLink} from "./StoreAction";
 import { WantedBanner } from "../busquedas/Entry";
@@ -126,6 +126,7 @@ interface NearbyHomeBusiness {
   totalRatings?: number;
   verified?: boolean;
   categories?: string[];
+  virtualStore?: boolean;
   distanceMeters: number;
   distanceLabel: string;
   location?: { type: string; coordinates: [number, number] };
@@ -460,7 +461,9 @@ function FlashOfferOverlay({ products }: { products: Product[] }) {
 }
 
 function NearbyBusinessCard({ biz }: { biz: NearbyHomeBusiness }) {
-  const coords = biz.location?.coordinates;
+  const identifiedOfficial = useOfficialBusiness(biz._id);
+  const official = identifiedOfficial || biz.virtualStore === true;
+  const coords = official ? undefined : biz.location?.coordinates;
   const routeHref = coords
     ? `/recorrido/${biz._id}?lat=${coords[1]}&lng=${coords[0]}&name=${encodeURIComponent(biz.name)}`
     : null;
@@ -469,10 +472,10 @@ function NearbyBusinessCard({ biz }: { biz: NearbyHomeBusiness }) {
     <Link href={href} className={near.info}>
       <MarketImage framing="adaptive" className={near.logo} src={logoUrl(biz.name, biz.logo)} alt="" decoding="async" loading="lazy" />
       <div className={near.copy}>
-        <span className={near.distance}><Navigation size={15} aria-hidden /> A {biz.distanceLabel}</span>
+        {!official && <span className={near.distance}><Navigation size={15} aria-hidden /> A {biz.distanceLabel}</span>}
         <h3 className={near.name}>{biz.name}{biz.verified && <CheckCircle size={18} aria-label="Negocio verificado" />}<OfficialBadge businessId={biz._id}/></h3>
         {!!biz.categories?.length && <p className={near.category}>{biz.categories.slice(0, 2).join(" · ")}</p>}
-        {biz.address && <p className={near.address}><MapPin size={16} aria-hidden />{biz.address}</p>}
+        {(official || biz.address) && <p className={near.address}><MapPin size={16} aria-hidden />{official ? "Rosario" : biz.address}</p>}
       </div>
     </Link>
     <div className={near.actions}>
@@ -1301,3 +1304,4 @@ function ProductCard({ product, currentUserId }: { product: Product; currentUser
 export default function HomeContent() {
   return <Suspense fallback={<MainLayout><HomeHero /></MainLayout>}><HomePageBody /></Suspense>;
 }
+

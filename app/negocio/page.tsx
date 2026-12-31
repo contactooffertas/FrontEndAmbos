@@ -67,7 +67,7 @@ interface Business {
   _id?: string; name: string; description: string; city: string; phone: string;
   logo?: string; logoPublicId?: string; rating?: number; totalRatings?: number;
   totalProducts?: number; verified?: boolean; identityOfficial?: boolean; owner?: string; followers?: string[];
-  categories?: string[]; location?: { type: string; coordinates: [number, number] }; address?: string;
+  categories?: string[]; virtualStore?: boolean; location?: { type: string; coordinates: [number, number] }; address?: string;
   // ── Bloqueo de negocio ──
   blocked?: boolean;
   blockedReason?: string;
@@ -375,7 +375,7 @@ export default function NegocioPage() {
   const [isOwner, setIsOwner]                 = useState(false);
   const verifiedOfficial = useOfficialBusiness(business._id);
   const certified = useCertifiedIdentity("business",business._id);
-  const official = verifiedOfficial || Boolean(isOwner && user?.adminCommerce && (!business._id || user.businessId===business._id));
+  const official = business.virtualStore === true || verifiedOfficial || Boolean(isOwner && user?.adminCommerce && (!business._id || user.businessId===business._id));
   const [products, setProducts]               = useState<ProductWithBlock[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [modalOpen, setModalOpen]             = useState(false);
@@ -402,8 +402,12 @@ export default function NegocioPage() {
 
   useEffect(() => {
     setToken(localStorage.getItem("marketplace_token"));
-    if (!(user as any)?.lat) requestLocation().catch(() => {});
+
   }, []);
+
+  useEffect(() => {
+    if (!loading && !official && !(user as any)?.lat) requestLocation().catch(() => {});
+  }, [loading, official]);
 
   useEffect(() => {
     if (token === undefined) return;
@@ -483,7 +487,7 @@ export default function NegocioPage() {
   }, [token, isOwner]);
 
   const handleStartEditing = () => {
-    if (!userCoords && !bizLocation) { setShowLocationModal(true); return; }
+    if (!official && !userCoords && !bizLocation) { setShowLocationModal(true); return; }
     setEditing(true);
   };
 
@@ -504,19 +508,21 @@ export default function NegocioPage() {
       showToast("error", "El contenido contiene palabras o expresiones no permitidas.");
       return;
     }
-    if (!bizLocation?.lat || !bizLocation?.lng) { setLocationError("La ubicacion del negocio es obligatoria."); return; }
+    if (!official && (!bizLocation?.lat || !bizLocation?.lng)) { setLocationError("La ubicacion del negocio es obligatoria."); return; }
     try {
       setSaving(true);
       const esNuevo = !business._id;
       const fd = new FormData();
       fd.append("name", official ? OFFICIAL_NAME : business.name);
       fd.append("description", business.description);
-      fd.append("city", business.city);
+      fd.append("city", official ? "Rosario" : business.city);
       fd.append("phone", business.phone.trim());
       fd.append("categories", JSON.stringify(selectedCategories));
-      fd.append("lat", bizLocation.lat.toString());
-      fd.append("lng", bizLocation.lng.toString());
-      fd.append("address", bizLocation.address);
+      if (!official && bizLocation) {
+        fd.append("lat", bizLocation.lat.toString());
+        fd.append("lng", bizLocation.lng.toString());
+        fd.append("address", bizLocation.address);
+      }
       if (selectedFile && !official) fd.append("logo", selectedFile);
       const res = await fetch(`${API}/business`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
       const data = await res.json();
@@ -644,7 +650,7 @@ export default function NegocioPage() {
   const displayRating  = isOwner ? (business.rating ?? 0) : social.rating;
   const displayTotal   = isOwner ? (business.totalRatings ?? 0) : social.totalRatings;
   const rankInfo       = getRankInfo(displayRating, displayTotal);
-  const hasLocation    = !!(business.location?.coordinates?.length);
+  const hasLocation    = !official && !!(business.location?.coordinates?.length);
   const blockedCount   = products.filter(p => p.blocked).length;
   const underReviewCount = products.filter(p => p.underReview).length;
 
@@ -667,7 +673,7 @@ export default function NegocioPage() {
 
   return (
     <MainLayout>
-      <LocationPermissionModal open={showLocationModal} onAllow={() => { setShowLocationModal(false); setEditing(true); }} businessName={business.name || undefined} />
+      <LocationPermissionModal open={!official && showLocationModal} onAllow={() => { setShowLocationModal(false); setEditing(true); }} businessName={business.name || undefined} />
 
       {/* Modal re-revision producto */}
       {reviewModal && token && (
@@ -811,7 +817,7 @@ export default function NegocioPage() {
       )}
 
       {/* Banner: ubicacion faltante */}
-      {isOwner && !editing && !hasLocation && !isBusinessBlocked && (
+      {isOwner && !official && !editing && !hasLocation && !isBusinessBlocked && (
         <div style={{ maxWidth: 960, margin: "1rem auto 0", padding: "0 1.5rem" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "linear-gradient(135deg,rgba(239,68,68,0.12),rgba(239,68,68,0.06))", border: "1.5px solid rgba(239,68,68,0.35)", borderRadius: 14, padding: "0.85rem 1.25rem", gap: "0.75rem", flexWrap: "wrap" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -857,9 +863,9 @@ export default function NegocioPage() {
               <div className="negocio-edit-fields">
                 {official?<label className={officialCss.lockedName}><OfficialAdminLabel/><input className="negocio-input" aria-label="Nombre oficial del negocio" value={OFFICIAL_NAME} readOnly/>Nombre exclusivo reservado a tu cuenta administradora.</label>:<input className="negocio-input" placeholder="Nombre del negocio" value={business.name} readOnly={business.identityOfficial===true} onChange={e => setBusiness({ ...business, name: e.target.value })} />}{!official&&business.identityOfficial&&<small>Nombre protegido. Solicitá al administrador retirar la certificación para cambiarlo.</small>}
                 <textarea className="negocio-textarea" placeholder="Descripcion" value={business.description} onChange={e => setBusiness({ ...business, description: e.target.value })} />
-                <input className="negocio-input" placeholder="Ciudad" value={business.city} onChange={e => setBusiness({ ...business, city: e.target.value })} />
+                <input className="negocio-input" placeholder="Ciudad" readOnly={official} value={official ? "Rosario" : business.city} onChange={e => setBusiness({ ...business, city: e.target.value })} />
                 <input className="negocio-input" placeholder="Numero de celular" value={business.phone} onChange={e => setBusiness({ ...business, phone: e.target.value })} />
-                <LocationPicker value={bizLocation} onChange={(loc: any) => { setBizLocation(loc); setLocationError(""); }} userLat={userCoords?.lat} userLng={userCoords?.lng} userCity={userCity} error={locationError} />
+                {!official && <LocationPicker value={bizLocation} onChange={(loc: any) => { setBizLocation(loc); setLocationError(""); }} userLat={userCoords?.lat} userLng={userCoords?.lng} userCity={userCity} error={locationError} />}
                 {official&&<div style={{color:"#ffe3bd",fontSize:12}}>Categoría visible: Oficial. Los rubros elegidos ayudan al buscador.</div>}<CategorySelector selected={selectedCategories} onChange={setSelectedCategories} categoryDefs={businessCategoryDefs} />
               </div>
             ) : (
@@ -881,7 +887,7 @@ export default function NegocioPage() {
                 {official?<OfficialCategory/>:<CategoryBadges categories={business.categories} categoryDefs={businessCategoryDefs} />}
                 <p className="negocio-description">{business.description || "Agrega una descripcion de tu negocio."}</p>
                 <div className="negocio-meta">
-                  <span><MapPin size={13} />{business.address || business.city || "Direccion no definida"}</span>
+                  <span><MapPin size={13} />{official ? "Rosario" : business.address || business.city || "Direccion no definida"}</span>
                   {hasLocation && <span style={{ display: "flex", alignItems: "center", gap: 3, color: "#4ade80", fontSize: "0.78rem", fontWeight: 600 }}><Navigation size={12} /> Abrir Maps</span>}
                   <span style={{ display: "flex", alignItems: "center", gap: 4 }}><Phone size={13} /><a href={`https://wa.me/${(business.phone || "").replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "#4ade80", fontWeight: 600, textDecoration: "none" }}>{business.phone || "Sin telefono"}</a></span>
                   <span style={{ display: "flex", alignItems: "center", gap: 4, fontWeight: 600 }}><Users size={13} />{followersCount} {followersCount === 1 ? "seguidor" : "seguidores"}</span>
@@ -1036,4 +1042,5 @@ export default function NegocioPage() {
     </MainLayout>
   );
 }
+
 
