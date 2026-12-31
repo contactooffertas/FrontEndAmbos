@@ -36,6 +36,11 @@ export default function Page() {
         <p style={{marginTop:8}}>No solicitamos ni recopilamos datos sensibles de salud ni credenciales financieras como claves bancarias, números completos de tarjeta o códigos de seguridad. No los incluyas en mensajes ni publicaciones. Si elegís un pago externo, podemos registrar el medio, importe, referencia y estado del pago. Al vincular un comercio con Mercado Pago, guardamos los permisos de conexión necesarios para gestionar ese cobro.</p>
       </section>
       <section style={{marginTop:24}}>
+        <h2 style={{fontSize:21,fontWeight:700}}>Inscripciones de hospedaje</h2>
+        <p>Para publicar un alojamiento, solicitamos datos del establecimiento y comprobantes limitados de domicilio, autorización y seguridad. Se conservan cifrados, con acceso restringido a la administración oficial, y vencen a los 90 días; los comprobantes sustituidos y los asociados a cuentas eliminadas se eliminan. Conservamos el resultado, fecha y referencias de la revisión de la ficha mientras exista. No adjuntes documentación de menores, DNI completo, datos bancarios ni datos de terceros ajenos.</p>
+        <p>Al solicitar una vacante, compartimos con la cuenta responsable del alojamiento tu nombre de cuenta, motivo de interés y mes previsto de ingreso para coordinar contacto directo. No pedimos datos de estudiantes menores. La solicitud vence a los 180 días y puede retirarse o eliminarse al dar de baja la cuenta. Los mensajes enviados por chat siguen las reglas generales del chat.</p>
+      </section>
+      <section style={{marginTop:24}}>
         <h2 style={{fontSize:21,fontWeight:700}}>Cookies y datos de uso</h2>
         <p style={{marginTop:8}}>Usamos almacenamiento local para mantener la sesión, recordar preferencias y retomar acciones. El navegador también puede enviar cookies. Consultá <Link style={{textDecoration:"underline"}} href="/cookies">cómo administrar los datos del sitio</Link>.</p>
         <p style={{marginTop:8}}>Usamos la IP y datos técnicos de conexión para proteger el sitio. Si aceptás las estadísticas, asignamos identificadores aleatorios de navegador y sesión para medir visitas, productos vistos, tiempo e interacciones. El titular del negocio puede ver indicadores de interés en sus publicaciones, sin recibir tu correo ni tu teléfono a través de ese informe. Las estadísticas anteriores a este cambio pueden incluir identificadores de cuenta y valores derivados de la IP y el navegador. Podés pedir que eliminemos esos datos. Tus búsquedas y favoritos también permiten ordenar los resultados.</p>
@@ -70,4 +75,5 @@ export default function Page() {
     </main>
   );
 }
+
 

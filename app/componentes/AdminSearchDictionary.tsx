@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, ShieldAlert, Tag, Trash2, Pencil, Save, X } from "lucide-react";
 import CategoryIcon from "./cateroryicon";
+import CategoryStatusModal from "./CategoryStatusModal";
+import AdminLodgingPanel from "./AdminLodgingPanel";
 
 const API = "https://new-backend-lovat.vercel.app/api";
 
@@ -13,6 +15,7 @@ type Category = {
   iconName: string;
   active: boolean;
   order?: number;
+  subcategories?: {slug:string;name:string}[];
 };
 
 type Keyword = {
@@ -45,6 +48,7 @@ const ICON_OPTIONS = [
   "PawPrint",
   "Tag",
   "Package",
+  "BedDouble",
 ];
 
 function token() {
@@ -66,6 +70,10 @@ async function adminFetch(path: string, options: RequestInit = {}) {
 }
 
 export default function AdminSearchDictionary() {
+  const [statusCategory,setStatusCategory]=useState<Category|null>(null);
+  const [categoryError,setCategoryError]=useState("");
+  const [subcategoriesInput,setSubcategoriesInput]=useState("");
+  const [subEdit,setSubEdit]=useState("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [keywords, setKeywords] = useState<Keyword[]>([]);
   const [forbidden, setForbidden] = useState<Forbidden[]>([]);
@@ -110,12 +118,13 @@ export default function AdminSearchDictionary() {
 
   const createCategory = async () => {
     if (!newCategory.name.trim()) return;
-    await adminFetch("/categories", {
+    try{await adminFetch("/categories", {
       method: "POST",
       body: JSON.stringify({
         name: newCategory.name,
         slug: newCategory.slug,
         iconName: newCategory.iconName,
+        subcategories:subcategoriesInput.split(",").map(x=>x.trim()).filter(Boolean),
         keywords: newCategory.keywords
           .split(",")
           .map((value) => value.trim())
@@ -123,22 +132,16 @@ export default function AdminSearchDictionary() {
       }),
     });
     setNewCategory({ name: "", slug: "", iconName: "Tag", keywords: "" });
-    await load();
+    setSubcategoriesInput("");await load();notifyCategories();}catch(e){setCategoryError(e instanceof Error?e.message:"Error");}
   };
 
   const updateCategory = async (category: Category) => {
-    await adminFetch(`/categories/${category._id}`, {
-      method: "PUT",
-      body: JSON.stringify(category),
-    });
-    setEditingCategory(null);
-    await load();
+    try{const names=subEdit.split(",").map(x=>x.trim()).filter(Boolean);const subcategories=names.map(name=>category.subcategories?.find(s=>s.name===name)||name);
+    await adminFetch(`/categories/${category._id}`, {method:"PUT",body:JSON.stringify({...category,subcategories})});setEditingCategory(null);await load();notifyCategories();}catch(e){setCategoryError(e instanceof Error?e.message:"Error");}
   };
 
-  const disableCategory = async (id: string) => {
-    await adminFetch(`/categories/${id}`, { method: "DELETE" });
-    await load();
-  };
+  const notifyCategories=()=>{localStorage.setItem("rm-category-revision",String(Date.now()));window.dispatchEvent(new Event("rm-categories-updated"));};
+  const activateCategory=async(id:string)=>{try{await adminFetch(`/categories/${id}/status`,{method:"PATCH",body:JSON.stringify({isActive:true})});await load();notifyCategories();}catch(e){setCategoryError(e instanceof Error?e.message:"Error");}};
 
   const createKeyword = async () => {
     if (!newKeyword.keyword.trim() || !newKeyword.category) return;
@@ -265,6 +268,8 @@ export default function AdminSearchDictionary() {
           />
         </div>
 
+        <input style={input} placeholder="Subcategorías separadas por coma" value={subcategoriesInput} onChange={e=>setSubcategoriesInput(e.target.value)} />
+        {categoryError&&<p role="alert" style={{color:"#fca5a5"}}>{categoryError}</p>}
         <button
           onClick={createCategory}
           style={{ border: 0, borderRadius: 9, padding: "9px 12px", background: "#f97316", color: "#fff", fontWeight: 800, cursor: "pointer" }}
@@ -279,7 +284,7 @@ export default function AdminSearchDictionary() {
               {editingCategory === category._id ? (
                 <>
                   <input style={input} value={category.name} onChange={(e) => setCategories((prev) => prev.map((item) => item._id === category._id ? { ...item, name: e.target.value } : item))} />
-                  <input style={input} value={category.slug} onChange={(e) => setCategories((prev) => prev.map((item) => item._id === category._id ? { ...item, slug: e.target.value } : item))} />
+                  <input style={input} value={category.slug} readOnly />
                   <select style={input} value={category.iconName} onChange={(e) => setCategories((prev) => prev.map((item) => item._id === category._id ? { ...item, iconName: e.target.value } : item))}>
                     {ICON_OPTIONS.map((icon) => <option key={icon} value={icon}>{icon}</option>)}
                   </select>
@@ -298,14 +303,17 @@ export default function AdminSearchDictionary() {
                     <button onClick={() => setEditingCategory(null)} title="Cancelar"><X size={14} /></button>
                   </>
                 ) : (
-                  <button onClick={() => setEditingCategory(category._id)} title="Editar"><Pencil size={14} /></button>
+                  <button onClick={() => {setEditingCategory(category._id);setSubEdit((category.subcategories||[]).map(s=>s.name).join(", "));}} title="Editar"><Pencil size={14} /></button>
                 )}
-                <button onClick={() => disableCategory(category._id)} title="Desactivar"><Trash2 size={14} /></button>
+                {category.active?<button onClick={()=>setStatusCategory(category)} title="Desactivar"><Trash2 size={14}/></button>:<button onClick={()=>void activateCategory(category._id)}>Reactivar</button>}
               </div>
+              <div style={{gridColumn:"1 / -1",fontSize:12}}>{category.active?"Activa":"Inactiva"} · {editingCategory===category._id?<input style={input} value={subEdit} onChange={e=>setSubEdit(e.target.value)} placeholder="Subcategorías separadas por coma"/>:category.subcategories?.map(s=>s.name).join(" · ")}</div>
             </div>
           ))}
         </div>
       </section>
+      {statusCategory&&<CategoryStatusModal category={statusCategory} categories={categories} request={adminFetch} onClose={()=>setStatusCategory(null)} onDone={()=>{setStatusCategory(null);notifyCategories();void load();}}/>}
+      <AdminLodgingPanel/>
 
       <section style={card}>
         <h3 style={{ margin: "0 0 12px", display: "flex", alignItems: "center", gap: 7 }}>

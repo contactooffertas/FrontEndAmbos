@@ -315,6 +315,12 @@ function Terminos({ onAccept }: Props) {
           <p>Durante la convocatoria y la cuenta regresiva, se pueden retirar productos adheridos; durante el evento activo no se pueden aumentar precios, retirar productos o desactivar el descuento, salvo marcar falta real de stock. Al finalizar se recupera el precio anterior. La administración puede pausar o finalizar campañas; debe comunicar cambios y respetar los derechos y compromisos ya asumidos. La aceptación de estas reglas queda registrada al adherirse.</p>
           <p>Los avisos generales se muestran dentro de Rosario Market; los avisos externos se envían según los permisos y preferencias de notificaciones de cada cuenta.</p>
         </section>
+        <section style={{marginTop:24}}>
+          <h2 style={{fontSize:19,fontWeight:800}}>Hospedaje y solicitudes de vacante</h2>
+          <p>Los establecimientos deben inscribirse mediante una cuenta verificada de una persona mayor de edad autorizada a ofrecer el alojamiento, declarar datos reales y aportar constancias de domicilio, habilitación o excepción aplicable y seguridad. Deben cumplir y mantener vigentes las normas que correspondan a su actividad. Rosario Market puede rechazar, suspender o retirar fichas y exigir nueva documentación si cambian los datos o vencen las constancias.</p>
+          <p>La revisión de documentos por Rosario Market no reemplaza las inspecciones ni certificaciones de las autoridades competentes, ni garantiza la seguridad física, disponibilidad o calidad del alojamiento. Las solicitudes de vacante son consultas sin compromiso; la eventual contratación y sus condiciones se acuerdan directamente entre las partes. La plataforma no cobra reservas, depósitos ni comisiones. Antes de contratar, verificá el establecimiento, su responsable y las condiciones; reportá irregularidades.</p>
+          <p>Las solicitudes deben realizarlas personas mayores de edad, incluyendo madres, padres o responsables de estudiantes menores. No se deben enviar documentos de menores, datos bancarios ni información sensible mediante el formulario. Las valoraciones se moderan y no certifican que existió una estadía.</p>
+        </section>
         <section style={{padding:18,marginBottom:18,background:"#fff4e9",color:"#17344d",borderRadius:16,lineHeight:1.55}}>
           <h2 style={{fontSize:19,fontWeight:800}}>Normas de los videos de comercios</h2>
           <p>Cualquier persona puede ver y compartir videos. Para publicar o editar se requiere una tienda activa con suscripción Plus vigente. El comercio autoriza a Rosario Market a procesar y mostrar su video y debe contar con derechos sobre la imagen y el audio. Se prohíben el fraude, la violencia, el acoso, el contenido sexual, el spam, la exposición de datos privados y las infracciones de derechos de terceros.</p>
@@ -437,3 +443,4 @@ function Terminos({ onAccept }: Props) {
     </div>
   );
 }
+

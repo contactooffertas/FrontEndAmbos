@@ -689,6 +689,7 @@ function localSearchSuggestions(query: string, limit = 8) {
 }
 function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
   const router = useRouter();
+  const {categories:searchCategories}=useMarketCategories();
   const [value, setValue] = useState(initialValue);
   const [cursor,setCursor]=useState(-1);
   const focused=useRef(false);
@@ -718,7 +719,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
       return;
     }
 
-    const local = localSearchSuggestions(q, 8);
+    const local = localSearchSuggestions(q, 8).filter(item=>!item.category||searchCategories.some(c=>c.slug===item.category));
     setSuggestions(local);
     setOpen(focused.current && local.length > 0);
 
@@ -734,7 +735,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
           const remote = Array.isArray(data?.suggestions) ? data.suggestions : [];
           if(controller.signal.aborted)return;
           const merged = [...remote,...local].filter(
-            (item,index,all)=>item.text && all.findIndex(other=>normalizeSearchText(other.text)===normalizeSearchText(item.text))===index
+            (item,index,all)=>item.text && (!item.category||searchCategories.some(c=>c.slug===item.category)) && all.findIndex(other=>normalizeSearchText(other.text)===normalizeSearchText(item.text))===index
           ).slice(0,8);
           setSuggestions(merged);
           setOpen(focused.current && merged.length > 0);
@@ -748,7 +749,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
       window.clearTimeout(abortTimer);
       controller.abort();
     };
-  }, [value]);
+  }, [value,searchCategories]);
   const submit = (term?: string) => {
     const q = String(term ?? value).trim();
     if (!q) return;
@@ -765,6 +766,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
     setValue(q);
     setSuggestions([]);
     setOpen(false);
+    if(searchCategories.some(c=>c.slug==="hospedaje")&&/\b(hospedaje|hotel|hoteles|apart|pension|pensiones|residencia|residencias|alquiler estudiantes|alquiler temporario|habitacion|habitaciones)\b/i.test(normalizeSearchText(q))){router.push(`/hospedaje-en-rosario?q=${encodeURIComponent(q)}`);return;}
     router.push(`/?search=${encodeURIComponent(q)}#offers`);
   };
 
@@ -984,6 +986,7 @@ function HomePageBody() {
   const handleNearbyRadiusChange = (value: number) => { setSearchRadiusInfo(null); setNearbyBizRadius(value); localStorage.setItem("nearbyRadius", String(value)); lastFetchedNearbyCoordsRef.current = null; };
 
   const selectCategory = (slug: string) => {
+    if(slug==="hospedaje"){router.push("/hospedaje-en-rosario");return;}
     // Categoría y búsqueda de texto son modos excluyentes.
     // Al elegir cualquier categoría (incluida "Todas"), limpiamos ?search=.
     if (searchParam) router.replace("/#offers", { scroll: false });
