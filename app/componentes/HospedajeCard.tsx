@@ -23,7 +23,7 @@ export default function HospedajeCard({item,typeName,favorite,onFavorite,referen
    <button type="button" aria-label={favorite?"Quitar de favoritos":"Guardar en favoritos"} aria-pressed={favorite} onClick={onFavorite} className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-white text-[#EA580C] shadow"><Heart size={22} fill={favorite?"currentColor":"none"}/></button>
   </div>
   <div className="grid min-w-0 gap-3 p-4">
-   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold"><span className="rounded-full bg-orange-50 px-2.5 py-1 text-orange-800">{typeName}</span>{item.addressVerified&&<span className="inline-flex items-center gap-1 text-emerald-800"><ShieldCheck size={16}/> Domicilio verificado</span>}</div>
+   <div className="flex flex-wrap items-center gap-2 text-xs font-semibold"><span className="rounded-full bg-orange-50 px-2.5 py-1 text-orange-800">{typeName}</span>{item.addressVerified&&<span className="inline-flex items-center gap-1 text-emerald-800"><ShieldCheck size={16}/> Domicilio y documentos revisados</span>}</div>
    <Link href={href} className="break-words text-xl font-bold leading-tight text-[#12344d]">{item.name}</Link>
    <p className="flex flex-wrap items-center gap-1.5 text-sm text-slate-600"><MapPin size={16} className="shrink-0 text-[#EA580C]"/>{item.neighborhood||item.address}</p>
    {typeof item.distanceMeters==="number"&&<p className="text-sm font-semibold text-[#12344d]">A {distanceLabel(item.distanceMeters)} {reference?`de ${reference}`:"de vos"} <span className="font-normal text-slate-500">(línea recta)</span></p>}
@@ -35,7 +35,9 @@ export default function HospedajeCard({item,typeName,favorite,onFavorite,referen
     <button type="button" aria-label="Compartir alojamiento" title="Compartir" onClick={()=>void share()} className="flex items-center justify-center rounded-xl border border-slate-300 text-[#12344d]"><Share2 size={20}/></button>
    </div>
    {number&&<button onClick={()=>void chat()} disabled={contactBusy} className="min-h-10 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-[#12344d]">{contactBusy?"Abriendo chat…":"Chat de Rosario Market"}</button>}
+   <Link href={href+"#inscripcion"} className="min-h-11 rounded-xl border border-orange-300 bg-orange-50 px-3 py-2.5 text-center font-bold text-orange-900">Solicitar vacante</Link>
    {notice&&<p role="status" className="break-all text-xs text-slate-700">{notice}</p>}
   </div>
  </article>
 }
+
