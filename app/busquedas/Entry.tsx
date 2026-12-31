@@ -25,7 +25,7 @@ export function useWantedCount(signedIn:boolean){
 
 export function WantedLink({count,dock=false,current=false}:{count:number;dock?:boolean;current?:boolean}){
   return <Link aria-current={current?"page":undefined} href="/busquedas" title="Estoy buscando" aria-label={"Estoy buscando"+(count?", "+count+" avisos sin leer":"")} className={dock?"rmWanted":"category-item"} style={{position:"relative"}}>
-    <Megaphone size={24}/>{count>0&&<b className={dock?undefined:styles.badge}>{count>99?"99+":count}</b>}
+    {dock?<Megaphone size={24}/>:<img src="/assets/cadeteria/wanted.webp" className="rm-brand-nav-icon" alt="" aria-hidden="true"/>}{count>0&&<b className={dock?undefined:styles.badge}>{count>99?"99+":count}</b>}
     {dock&&<span>Estoy buscando</span>}
   </Link>;
 }
@@ -35,3 +35,4 @@ export function WantedBanner(){
     <b>Estoy buscando →</b>
   </Link>;
 }
+

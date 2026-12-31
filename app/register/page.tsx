@@ -35,7 +35,7 @@ export default function RegisterPage() {
   const [loading,      setLoading]      = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm,  setShowConfirm]  = useState(false);
-  useEffect(()=>{if(new URLSearchParams(window.location.search).get("intent")==="lodging")setForm(f=>({...f,role:"lodging"}));},[]);
+  useEffect(()=>{const intent=new URLSearchParams(window.location.search).get("intent");if(intent==="lodging"||intent==="courier")setForm(f=>({...f,role:intent}));},[]);
   const [terminosAceptados, setTerminosAceptados] = useState(false);
 
   const set = (field: string, value: string) =>
@@ -91,7 +91,7 @@ export default function RegisterPage() {
           name:              form.name,
           email:             form.email,
           password:          form.password,
-          role:              ["service","lodging"].includes(form.role) ? "user" : form.role,
+          role:              ["service","lodging","courier"].includes(form.role) ? "user" : form.role,
           terminosAceptados: true,
         }),
       });
@@ -106,7 +106,7 @@ export default function RegisterPage() {
           confirmButtonText:  "Verificar ahora",
           confirmButtonColor: "#2563eb",
         });
-        router.replace(`/verify?email=${encodeURIComponent(form.email)}${form.role === "lodging" ? "&intent=lodging" : form.role === "service" ? "&intent=service" : ""}`);
+        router.replace(`/verify?email=${encodeURIComponent(form.email)}${form.role === "courier" ? "&intent=courier" : form.role === "lodging" ? "&intent=lodging" : form.role === "service" ? "&intent=service" : ""}`);
       } else {
         Swal.fire({
           icon:  "error",
@@ -158,9 +158,9 @@ export default function RegisterPage() {
           <div className="form-group">
             <label>Tipo de cuenta</label>
             <div className="role-selector" role="group" aria-label="Tipo de cuenta">
-              {([{role:"user",label:"Comprador",Icon:ShoppingBag},{role:"seller",label:"Negocio",Icon:Store},{role:"service",label:"Prestador de servicio",Icon:Wrench},{role:"lodging",label:"Hospedaje",Icon:Hotel}]).map(({role,label,Icon})=><button key={role} type="button" aria-pressed={form.role===role} className={`role-option ${form.role===role?"selected":""}`} onClick={()=>set("role",role)}><div className="role-option-icon"><Icon size={22}/></div>{label}</button>)}
+              {([{role:"user",label:"Comprador",Icon:ShoppingBag},{role:"seller",label:"Negocio",Icon:Store},{role:"service",label:"Prestador de servicio",Icon:Wrench},{role:"lodging",label:"Hospedaje",Icon:Hotel},{role:"courier",label:"Cadete",Icon:Package}]).map(({role,label,Icon})=><button key={role} type="button" aria-pressed={form.role===role} className={`role-option ${form.role===role?"selected":""}`} onClick={()=>set("role",role)}><div className="role-option-icon"><Icon size={22}/></div>{label}</button>)}
             </div>
-            {form.role==="lodging"&&<p style={{fontSize:".84rem",lineHeight:1.5,color:"#12344d",marginTop:8}}>Verificá tu correo, completá la ficha del lugar y subí las fotos. Se publica únicamente tras la aprobación de Rosario Market.</p>}
+            {form.role==="courier"&&<p style={{fontSize:".84rem",color:"#12344d"}}>Verificá tu correo y completá identidad, vehículo y documentación para revisión. Cuota mensual: $10.000.</p>}{form.role==="lodging"&&<p style={{fontSize:".84rem",lineHeight:1.5,color:"#12344d",marginTop:8}}>Verificá tu correo, completá la ficha del lugar y subí las fotos. Se publica únicamente tras la aprobación de Rosario Market.</p>}
           </div>
           {/* Nombre */}
           <div className="form-group">
@@ -321,5 +321,6 @@ export default function RegisterPage() {
     </div>
   );
 }
+
 
 
