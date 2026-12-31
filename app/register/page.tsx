@@ -17,6 +17,7 @@ import {
   Eye,
   EyeOff,
   Wrench,
+  Hotel,
 } from "lucide-react";
 
 export default function RegisterPage() {
@@ -34,8 +35,7 @@ export default function RegisterPage() {
   const [loading,      setLoading]      = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm,  setShowConfirm]  = useState(false);
-  const [lodgingIntent,setLodgingIntent]=useState(false);
-  useEffect(()=>{if(new URLSearchParams(window.location.search).get("intent")==="lodging")setLodgingIntent(true);},[]);
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get("intent")==="lodging")setForm(f=>({...f,role:"lodging"}));},[]);
   const [terminosAceptados, setTerminosAceptados] = useState(false);
 
   const set = (field: string, value: string) =>
@@ -91,7 +91,7 @@ export default function RegisterPage() {
           name:              form.name,
           email:             form.email,
           password:          form.password,
-          role:              form.role === "service" ? "user" : form.role,
+          role:              ["service","lodging"].includes(form.role) ? "user" : form.role,
           terminosAceptados: true,
         }),
       });
@@ -106,7 +106,7 @@ export default function RegisterPage() {
           confirmButtonText:  "Verificar ahora",
           confirmButtonColor: "#2563eb",
         });
-        router.replace(`/verify?email=${encodeURIComponent(form.email)}${lodgingIntent ? "&intent=lodging" : form.role === "service" ? "&intent=service" : ""}`);
+        router.replace(`/verify?email=${encodeURIComponent(form.email)}${form.role === "lodging" ? "&intent=lodging" : form.role === "service" ? "&intent=service" : ""}`);
       } else {
         Swal.fire({
           icon:  "error",
@@ -155,38 +155,13 @@ export default function RegisterPage() {
 
         <form className="auth-form" onSubmit={handleSubmit}>
 
-          {/* Tipo de cuenta */}
           <div className="form-group">
             <label>Tipo de cuenta</label>
-            <div className="role-selector">
-              <div
-                className={`role-option ${form.role === "user"   ? "selected" : ""}`}
-                onClick={() => set("role", "user")}
-              >
-                <div className="role-option-icon"><ShoppingBag size={18} /></div>
-                Comprador
-              </div>
-              <div
-                className={`role-option ${form.role === "seller" ? "selected" : ""}`}
-                onClick={() => set("role", "seller")}
-              >
-                <div className="role-option-icon"><Store size={18} /></div>
-                Negocio
-              </div>
-              <div
-                className={`role-option ${form.role === "service" ? "selected" : ""}`}
-                onClick={() => set("role", "service")}
-              >
-                <div className="role-option-icon"><Wrench size={18} /></div>
-                Prestador de servicio
-              </div>
+            <div className="role-selector" role="group" aria-label="Tipo de cuenta">
+              {([{role:"user",label:"Comprador",Icon:ShoppingBag},{role:"seller",label:"Negocio",Icon:Store},{role:"service",label:"Prestador de servicio",Icon:Wrench},{role:"lodging",label:"Hospedaje",Icon:Hotel}]).map(({role,label,Icon})=><button key={role} type="button" aria-pressed={form.role===role} className={`role-option ${form.role===role?"selected":""}`} onClick={()=>set("role",role)}><div className="role-option-icon"><Icon size={22}/></div>{label}</button>)}
             </div>
+            {form.role==="lodging"&&<p style={{fontSize:".84rem",lineHeight:1.5,color:"#12344d",marginTop:8}}>Verificá tu correo, completá la ficha del lugar y subí las fotos. Se publica únicamente tras la aprobación de Rosario Market.</p>}
           </div>
-
-          <label style={{display:"flex",alignItems:"flex-start",gap:10,padding:12,border:"1px solid #fed7aa",borderRadius:12,background:"#fff7ed",color:"#17344d",fontSize:"0.92rem"}}>
-            <input type="checkbox" checked={lodgingIntent} onChange={e=>setLodgingIntent(e.target.checked)} style={{accentColor:"#ea580c",marginTop:4}}/>
-            <span><strong>Quiero ofrecer hospedaje</strong><br/>Después de verificar tu correo, completá el domicilio exacto, las tres fotos y comprobantes. Disponible para particulares, negocios y profesionales.</span>
-          </label>
           {/* Nombre */}
           <div className="form-group">
             <label htmlFor="name">Nombre completo</label>

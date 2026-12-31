@@ -26,9 +26,10 @@ export async function LodgingPage({slug,query=""}:{slug?:string;query?:string}){
  const result=resolve(config,slug);if(!result)notFound();
  const seo=lodgingSeo();
  return <MainLayout><HospedajeDirectory config={config} title={result.seo.title} initialInstitution={result.institution} initialQuery={query}/>
- <section className="mx-auto max-w-5xl px-4 pb-24 text-slate-900"><h2 className="text-xl font-bold text-[#12344d]">Preguntas frecuentes</h2>{faq.map(x=><details key={x.q} className="mt-3 rounded-xl border border-slate-200 bg-white p-4"><summary className="font-bold">{x.q}</summary><p className="mt-2 text-sm">{x.a}</p></details>)}
+ <section className="rm-lodging mx-auto max-w-5xl px-4 pb-24 text-slate-900"><h2 className="text-xl font-bold text-[#12344d]">Preguntas frecuentes</h2>{faq.map(x=><details key={x.q} className="mt-3 rounded-xl border border-slate-200 bg-white p-4"><summary className="font-bold">{x.q}</summary><p className="mt-2 text-sm">{x.a}</p></details>)}
  <h2 className="mt-6 text-xl font-bold text-[#12344d]">Buscá por institución</h2><div className="mt-3 flex flex-wrap gap-2">{config.institutions.map(i=><Link className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#12344d]" key={i.slug} href={"/"+institutionSlug(i.slug)}>{i.name}</Link>)}</div>
  <p className="mt-4 text-sm"><Link className="underline" href={"/"+seo.studentSlug}>Alquiler estudiantes {seo.targetYear}</Link> · <Link className="underline" href={"/"+seo.secondarySlug}>Alquiler estudiantes {seo.secondaryYear}</Link></p></section>
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd({"@context":"https://schema.org","@type":"FAQPage",mainEntity:faq.map(x=>({"@type":"Question",name:x.q,acceptedAnswer:{"@type":"Answer",text:x.a}}))})}}/>
  </MainLayout>
 }
+
