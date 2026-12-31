@@ -1,8 +1,9 @@
 "use client";
 import {useState} from "react";
+import {CheckCircle2, Clock3, FileCheck2, AlertCircle, Upload, Send} from "lucide-react";
 import {LODGING_API,lodgingFetch} from "../lib/lodging";
 export type ProofKind="address"|"authorization"|"safety"|"front"|"room"|"common";
-export type Verification={verificationStatus?:"draft"|"pending"|"approved"|"rejected";reviewNote?:string;verifiedUntil?:string;proofs?:ProofKind[]};
+export type Verification={verificationStatus?:"draft"|"pending"|"approved"|"rejected";reviewNote?:string;verifiedUntil?:string;proofs?:ProofKind[];proofDetails?:{kind:ProofKind;createdAt:string;expiresAt:string}[];reviewSubmittedAt?:string;reviewedAt?:string};
 const photoTypes:[ProofKind,string,string][]=[
  ["front","1. Frente y entrada","Foto propia del frente o acceso del lugar, idealmente con numeración visible."],
  ["room","2. Habitación","Mostrá una habitación real disponible, sin personas ni pertenencias privadas."],
@@ -30,27 +31,49 @@ const proofTypes:[ProofKind,string,string][]=[
  ["authorization","Habilitación o constancia aplicable","Habilitación de la actividad o documento que acredite por qué no corresponde."],
  ["safety","Condiciones de seguridad","Informe de seguridad, inspección o constancia técnica aplicable al tipo de alojamiento."]
 ];
-export default function LodgingVerificationForm({id,item,onRefresh}:{id:string;item:Verification;onRefresh:()=>Promise<void>}){
- const [accepted,setAccepted]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
- const status=item.verificationStatus||"draft";
- async function upload(kind:ProofKind,file:File){setBusy(true);setMessage("");try{
-  const prepared=await resizePhoto(file,photoTypes.some(p=>p[0]===kind));
-  const body=new FormData();body.append("proof",prepared);
-  const response=await fetch(LODGING_API+"/lodging/mine/"+id+"/evidence/"+kind,{method:"POST",headers:{Authorization:"Bearer "+localStorage.getItem("marketplace_token")},body});
-  if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.message||"No se pudo adjuntar el documento.");}
-  await onRefresh();setMessage("Comprobante guardado.");
- }catch(e){setMessage(e instanceof Error?e.message:"No se pudo adjuntar.");}finally{setBusy(false);}}
- async function submit(){setBusy(true);setMessage("");try{await lodgingFetch("/lodging/mine/"+id+"/submit",{method:"POST",body:JSON.stringify({accepted})},true);await onRefresh();setMessage("Inscripción enviada al administrador. Te avisaremos al aprobarla.");}catch(e){setMessage(e instanceof Error?e.message:"No se pudo enviar.");}finally{setBusy(false);}}
- if(status==="pending")return <p className="text-sm font-semibold text-amber-800">En revisión por Rosario Market. Todavía no está publicado. Te avisaremos por correo y notificación cuando se habilite.</p>;
- if(status==="approved")return <p className="text-sm font-semibold text-emerald-800">Verificación documental {item.verifiedUntil&&new Date(item.verifiedUntil)>new Date()?"vigente hasta "+new Date(item.verifiedUntil).toLocaleDateString("es-AR"):"vencida. Editá la ficha para renovarla."}</p>;
- return <div className="grid w-full gap-3 rounded-xl border border-orange-200 bg-orange-50 p-3">
-  <strong>Inscripción · tres fotografías reales</strong>{item.reviewNote&&<p className="text-sm text-red-800">{item.reviewNote}</p>}
-  <p className="text-sm">Sacá o seleccioná tres fotos diferentes del alojamiento. Se mostrarán en la tarjeta solo si son aprobadas. No uses fotos de internet, renders ni imágenes de otras propiedades.</p>
-  {photoTypes.map(([kind,label,help])=><label key={kind} className="grid min-w-0 gap-1 rounded-lg bg-white p-3 text-sm"><span className="font-bold">{label}</span><span className="text-slate-600">{help}</span>{item.proofs?.includes(kind)?<span className="font-semibold text-emerald-800">Foto adjuntada</span>:<input aria-label={label} className="w-full min-w-0 text-sm" type="file" accept="image/*" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(kind,file);e.target.value="";}}/>}</label>)}
-  <strong>Documentación privada</strong><p className="text-sm">Adjuntá solo lo necesario. Ocultá DNI, cuentas bancarias y datos de terceros. No incluyas datos de estudiantes ni menores. Las imágenes se ajustan automáticamente.</p>
-  {proofTypes.map(([kind,label,help])=><label key={kind} className="grid min-w-0 gap-1 rounded-lg bg-white p-3 text-sm"><span className="font-bold">{label}</span><span className="text-slate-600">{help}</span>{item.proofs?.includes(kind)?<span className="font-semibold text-emerald-800">Adjuntado</span>:<input className="w-full min-w-0 text-sm" type="file" accept="image/*" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(kind,file);e.target.value="";}}/>}</label>)}
-  <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>Soy mayor de edad, tengo derecho a ofrecer el alojamiento, la información y las fotos son auténticas, autorizo mostrar el domicilio y las fotos aprobadas, y cumpliré las normas aplicables. Acepto la revisión privada y las <a className="underline" href="/terminos" target="_blank" rel="noreferrer">condiciones</a>.</span></label>
-  <button disabled={busy||!accepted||item.proofs?.length!==6} onClick={()=>void submit()} className="min-h-12 rounded-xl bg-[#EA580C] px-3 py-2 font-bold text-white disabled:opacity-50">Enviar inscripción a revisión</button>
-  {message&&<p role="status" className="break-words text-sm">{message}</p>}
- </div>;
+export const lodgingDate=(date?:string)=>date&&Number.isFinite(new Date(date).getTime())?new Date(date).toLocaleString("es-AR",{timeZone:"America/Argentina/Cordoba",dateStyle:"medium",timeStyle:"short"}):"";
+export function LodgingFeedback({title,body,tone="success"}:{title:string;body?:string;tone?:"success"|"error"|"info"}){
+ const Icon=tone==="success"?CheckCircle2:tone==="error"?AlertCircle:Clock3;
+ return <div className={"ld-feedback ld-"+tone} role={tone==="error"?"alert":"status"}><Icon size={24}/><div><strong>{title}</strong>{body&&<p>{body}</p>}</div></div>;
+}
+export default function LodgingVerificationForm({id,item,onRefresh,onSubmitted}:{id:string;item:Verification;onRefresh:()=>Promise<void>;onSubmitted:(date?:string)=>void}){
+ const [accepted,setAccepted]=useState(false),[busy,setBusy]=useState<ProofKind|"submit"|null>(null),[feedback,setFeedback]=useState<{title:string;body?:string;tone:"success"|"error"|"info"}|null>(null),[localProofs,setLocalProofs]=useState<ProofKind[]>([]);
+ const proofs=new Set([...(item.proofs||[]),...localProofs]);
+ async function upload(kind:ProofKind,file:File){
+  setBusy(kind);setFeedback(null);
+  try{
+   const prepared=await resizePhoto(file,photoTypes.some(p=>p[0]===kind));
+   const body=new FormData();body.append("proof",prepared);
+   const response=await fetch(LODGING_API+"/lodging/mine/"+id+"/evidence/"+kind,{method:"POST",headers:{Authorization:"Bearer "+localStorage.getItem("marketplace_token")},body});
+   if(!response.ok){const r=await response.json().catch(()=>({}));throw new Error(r.message||"No se pudo adjuntar el documento.");}
+   setLocalProofs(old=>[...old,kind]);setFeedback({title:"Archivo recibido",body:"El archivo fue guardado correctamente en Rosario Market.",tone:"success"});
+   try{await onRefresh();}catch{setFeedback({title:"Archivo recibido",body:"Guardamos el archivo. Actualizá el listado para ver todos los comprobantes.",tone:"success"});}
+  }catch(e){setFeedback({title:"No se pudo confirmar la carga",body:e instanceof Error?e.message:"Probá nuevamente.",tone:"error"});}finally{setBusy(null);}
+ }
+ async function submit(){
+  setBusy("submit");setFeedback(null);
+  try{
+   const result=await lodgingFetch<{reviewSubmittedAt?:string}>("/lodging/mine/"+id+"/submit",{method:"POST",body:JSON.stringify({accepted})},true);
+   onSubmitted(result.reviewSubmittedAt);
+   window.dispatchEvent(new Event("rm-lodging-notice-read"));
+   try{await onRefresh();}catch{/* The confirmed submission remains visible; use refresh. */}
+  }catch(e){setFeedback({title:"No se pudo confirmar el envío",body:e instanceof Error?e.message:"Actualizá el estado antes de volver a intentar.",tone:"error"});}finally{setBusy(null);}
+ }
+ function fileRow([kind,label,help]:[ProofKind,string,string]){
+  const detail=item.proofDetails?.find(p=>p.kind===kind);
+  return <div key={kind} className="ld-file"><div className="ld-file-heading"><FileCheck2 size={21}/><strong>{label}</strong>{proofs.has(kind)&&<span className="ld-pill ld-ok"><CheckCircle2 size={14}/> Recibido</span>}</div><p>{help}</p>{proofs.has(kind)?<small className="ld-valid">{detail?.createdAt?"Guardado: "+lodgingDate(detail.createdAt):"Archivo guardado en el servidor."}</small>:<label className="ld-upload"><Upload size={17}/>{busy===kind?"Subiendo archivo…":"Seleccionar imagen"}<input aria-label={label} type="file" accept="image/*" disabled={!!busy} onChange={e=>{const file=e.target.files?.[0];if(file)void upload(kind,file);e.target.value="";}}/></label>}</div>;
+ }
+ if(item.verificationStatus==="pending"||item.verificationStatus==="approved"||item.verificationStatus==="rejected")return null;
+ return <section className="ld-stack ld-proof-section">
+  <div><h3>Fotos y comprobantes</h3><p className="ld-muted">Completá los 6 archivos requeridos para solicitar la revisión.</p></div>
+  <div className="ld-progress-label"><strong>{proofs.size} de 6 archivos recibidos</strong><span>{Math.round(proofs.size/6*100)}%</span></div><progress max={6} value={proofs.size} aria-label="Archivos recibidos"/>
+  <h4>Tres fotografías reales</h4><p className="ld-muted">Mostrá tres vistas distintas del lugar, sin personas ni datos privados. Se publicarán únicamente después de su aprobación.</p>
+  {photoTypes.map(fileRow)}
+  <h4>Documentación privada</h4><p className="ld-muted">Ocultá DNI, cuentas bancarias y datos de terceros. No incluyas información de menores.</p>
+  {proofTypes.map(fileRow)}
+  {feedback&&<LodgingFeedback {...feedback}/>}
+  <label className="ld-check"><input type="checkbox" checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>Soy mayor de edad, tengo derecho a ofrecer el alojamiento, la información y las fotos son auténticas, autorizo mostrar el domicilio y las fotos aprobadas, y cumpliré las normas aplicables. Acepto la revisión privada y las <a className="underline" href="/terminos" target="_blank" rel="noreferrer">condiciones</a>.</span></label>
+  {proofs.size!==6||!accepted?<p className="ld-muted">Para enviar: {proofs.size!==6?"faltan "+(6-proofs.size)+" archivos. ":""}{!accepted?"Confirmá las condiciones.":""}</p>:null}
+  <button type="button" className="ld-primary" disabled={!!busy||!accepted||proofs.size!==6} onClick={()=>void submit()}><Send size={18}/>{busy==="submit"?"Enviando inscripción…":"Enviar a revisión"}</button>
+ </section>;
 }
