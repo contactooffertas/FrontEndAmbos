@@ -48,7 +48,9 @@ function VerifyContent() {
         setMessage(data.message ?? "Error al verificar");
       } else {
         setMessage("Cuenta verificada correctamente ✅");
-        if (searchParams?.get("intent") === "service") {
+        if (searchParams?.get("intent") === "lodging") {
+          localStorage.setItem("post_login_redirect", "/hospedaje/gestion");
+        } else if (searchParams?.get("intent") === "service") {
           localStorage.setItem("post_login_redirect", "/servicios?panel=1");
         }
         setTimeout(() => {
@@ -138,3 +140,4 @@ export default function VerifyPage() {
     </Suspense>
   );
 }
+
