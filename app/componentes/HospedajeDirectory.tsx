@@ -6,6 +6,7 @@ import { GraduationCap, MapPin, Heart, Search, BriefcaseBusiness, SlidersHorizon
 import {useAuth} from "../context/authContext";
 import LodgingDestinationPicker from "./LodgingDestinationPicker";
 import {lodgingFetch,lodgingConfig,type Lodging,type LodgingConfig,type LodgingResult,type DestinationChoice,type LodgingReference} from "../lib/lodging";
+import LodgingSectionTabs from "./LodgingSectionTabs";
 import HospedajeCard from "./HospedajeCard";
 const field="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
 export default function HospedajeDirectory({config:initial,title,initialInstitution="",initialStudent=true,initialQuery=""}:{config:LodgingConfig;title:string;initialInstitution?:string;initialStudent?:boolean;initialQuery?:string}){
@@ -39,8 +40,9 @@ export default function HospedajeDirectory({config:initial,title,initialInstitut
  const waiting=!student&&!destination&&!onlyFavorites;
  if(!config.active)return <section className="rm-lodging mx-auto max-w-xl px-4 py-12 text-center"><h1 className="text-2xl font-bold">Hospedaje no disponible</h1><Link href="/" className="text-orange-700">Volver a Inicio</Link></section>;
  return <div className="rm-lodging ld-directory mx-auto max-w-6xl px-4 pb-24 pt-5 text-slate-900 sm:px-6">
+  <LodgingSectionTabs active="directory"/>
   <header className="rm-lodging-hero rounded-3xl border border-orange-200 bg-white p-5 shadow-sm sm:p-8">
-   <div className="flex flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 text-sm font-bold text-[#EA580C]"><LodgingIcon size={20}/> Hospedaje</span><Link href="/hospedaje/gestion" className="rounded-lg border border-orange-300 bg-white px-3 py-2 text-sm font-bold text-orange-800">Inscribir alojamiento</Link></div>
+   <div className="flex flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 text-sm font-bold text-[#EA580C]"><LodgingIcon size={20}/> Hospedaje</span></div>
    <h1 className="mt-2 text-3xl font-extrabold leading-tight text-[#12344d] sm:text-4xl">{title}</h1>
    <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-700">Si venís del interior o de las localidades cercanas para estudiar, encontrá un lugar donde empezar tu nueva etapa. También hay opciones para trabajar o visitar Rosario.</p>
    <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -72,7 +74,7 @@ export default function HospedajeDirectory({config:initial,title,initialInstitut
   </section>
   <section className="mt-8 rounded-2xl bg-orange-50 p-5"><h2 className="text-lg font-bold text-[#12344d]">Antes de mudarte</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-800"><li>Consultá el precio mensual, depósito, servicios incluidos y reglas de convivencia.</li><li>Visitá el lugar con tu familia o una persona de confianza antes de entregar dinero.</li><li>Confirmá condiciones y disponibilidad directamente con el alojamiento.</li></ul><p className="mt-3 text-sm font-semibold">Rosario Market facilita el contacto; no cobra reservas ni comisiones.</p></section>
   <p className="mt-3 text-xs text-slate-500">Referencias educativas: <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> y GeoNames.</p>
-  <div className="mt-4 flex flex-wrap gap-3"><Link href="/hospedaje/gestion" className="rounded-xl bg-[#EA580C] px-4 py-3 font-bold text-white">Inscribir mi hospedaje</Link>{user&&<Link href="/hospedaje/solicitudes" className="rounded-xl border border-orange-300 px-4 py-3 font-semibold text-orange-800">Mis solicitudes</Link>}</div>
+  <div className="mt-4 flex flex-wrap gap-3"><Link href="/hospedaje/gestion" className="rounded-xl bg-[#EA580C] px-4 py-3 font-bold text-white">Inscribir mi hospedaje</Link></div>
  </div>
 }
 

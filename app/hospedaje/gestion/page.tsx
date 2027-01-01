@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import LodgingSectionTabs from "../../componentes/LodgingSectionTabs";
 import LodgingIcon from "../../componentes/LodgingIcon";
 import { CheckCircle2, Clock3, FileCheck2, Plus, RefreshCw } from "lucide-react";
 import LodgingVerificationForm,{LodgingFeedback,lodgingDate,type Verification} from "../../componentes/LodgingVerificationForm";
@@ -33,8 +34,9 @@ export default function Page(){
  async function toggle(item:Mine){setBusy(true);setMessage("");setSuccess(false);try{await lodgingFetch("/lodging/mine/"+item._id+(item.active?"/pause":"/resume"),{method:"PATCH"},true);setItems(old=>old.map(i=>i._id===item._id?{...i,active:!item.active}:i));setMessage(item.active?"Publicación pausada.":"Publicación activada.");setSuccess(true);await load().catch(()=>{});}catch(e){setMessage(e instanceof Error?e.message:"No se pudo cambiar el estado.");}finally{setBusy(false);}}
  function submitted(item:Mine,date?:string){setItems(old=>old.map(i=>i._id===item._id?{...i,verificationStatus:"pending",reviewSubmittedAt:date||i.reviewSubmittedAt}:i));setFocusId(item._id);setFormOpen(false);}
  return <MainLayout><div className="rm-lodging ld-workflow mx-auto max-w-3xl px-4 pb-24 pt-5 text-slate-900">
+ <LodgingSectionTabs active="mine"/>
  <div className="ld-page-heading"><LodgingIcon size={36}/><div><h1>{ready&&items.length?"Mis hospedajes":"Inscribir hospedaje"}</h1><p>Gestioná tus alojamientos, documentación y estado de revisión.</p></div></div>
- <div className="ld-actions mt-4"><Link href="/hospedaje/solicitudes" className="ld-secondary">Solicitudes de vacante</Link>{user&&<button onClick={()=>void load().catch(()=>{})}><RefreshCw size={17}/> Actualizar</button>}</div>
+ <div className="ld-actions mt-4">{user&&<button onClick={()=>void load().catch(()=>{})}><RefreshCw size={17}/> Actualizar</button>}</div>
  {loadError&&<LodgingFeedback tone="error" title="No pudimos actualizar el estado" body={loadError}/>}
  {message&&<LodgingFeedback title={success?"Cambios guardados":"Revisá los datos"} body={message} tone={success?"success":"error"}/>}
  {loading?<p>Cargando…</p>:!user?<div className="ld-stack mt-4"><Link href="/register?intent=lodging" className="ld-primary">Crear cuenta e inscribir alojamiento</Link><Link href="/login" onClick={()=>localStorage.setItem("post_login_redirect","/hospedaje/gestion")} className="ld-secondary">Ya tengo cuenta · Iniciar sesión</Link></div>:!ready?<p className="mt-4">{loadError?"Volvé a intentar con Actualizar.":"Cargando tus inscripciones…"}</p>:<>
