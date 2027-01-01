@@ -786,6 +786,7 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
 
   return (
     <div
+      className="rmLandingSearch"
       style={{
         position: "relative",
         marginTop: 16,
@@ -926,7 +927,27 @@ function HeroSmartSearch({ initialValue = "" }: { initialValue?: string }) {
 }
 
 function HomeHero({ showRegister = true, children, searchValue = "" }: { showRegister?: boolean; children?: React.ReactNode; searchValue?: string }) {
-  return (<section className="hero"><div className="hero-inner"><div className="hero-copy"><div className="hero-tag"><MapPin size={14} /> Rosario, Santa Fe</div><h1>Descubrí lo que hay<br /><em>cerca de vos</em></h1><p className="hero-desc">Explorá productos, ofertas y servicios de los negocios de tu barrio.</p><div className="hero-actions"><button className="btn btn-primary" style={{ fontSize: "0.95rem", padding: "0.75rem 1.75rem" }} onClick={() => document.getElementById("negocios-cerca")?.scrollIntoView({ behavior: "smooth" })}><Navigation size={16} /> Ver negocios cerca</button>{showRegister && <a href="/register" className="btn btn-outline" style={{ color: "white", borderColor: "rgba(255,255,255,0.4)" }}>Registrarse gratis</a>}</div><HeroSmartSearch initialValue={searchValue} />{/* Estadísticas futuras: productos, negocios y 98% satisfacción. Mantener comentado hasta tener volumen real. */}</div>{children}</div></section>);
+  return (
+    <section className="hero rmLandingHero">
+      <div className="hero-inner">
+        <div className="hero-copy">
+          <h1><span>Todo Rosario,</span><em>en un solo lugar</em></h1>
+          <div className="rmLandingIntro">
+            <div className="rmLandingLead">
+              <p className="hero-desc">Explorá productos, ofertas y servicios de los negocios de tu barrio.</p>
+              <div className="hero-actions">
+                <button type="button" className="btn btn-primary" onClick={() => document.getElementById("negocios-cerca")?.scrollIntoView({ behavior: "smooth" })}><Navigation size={20} aria-hidden="true" /> Ver negocios cerca</button>
+                {showRegister && <a href="/register" className="btn btn-outline">Registrarse gratis</a>}
+              </div>
+            </div>
+            <img className="rmLandingCapi" src="/assets/capi-landing.webp" width={339} height={780} alt="" aria-hidden="true" decoding="async" />
+          </div>
+          <HeroSmartSearch initialValue={searchValue} />
+        </div>
+        {children}
+      </div>
+    </section>
+  );
 }
 
 function HomePageBody() {
@@ -1342,5 +1363,6 @@ function ProductCard({ product, currentUserId }: { product: Product; currentUser
 export default function HomeContent() {
   return <Suspense fallback={<MainLayout><HomeHero /></MainLayout>}><HomePageBody /></Suspense>;
 }
+
 
 
