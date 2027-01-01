@@ -3,7 +3,7 @@ import {useEffect,useState,useRef} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {Bike,Star,ShieldCheck,MessageCircle,MapPin,Package,ArrowRight,UserRound,RefreshCw} from "lucide-react";
-import {COURIER_API,courier,courierMoney,openChat,post,type Profile} from "../lib/courier";
+import {COURIER_API,courier,courierMoney,openChat,post,courierDate,type Availability,type Profile} from "../lib/courier";
 export function CourierHomeLink(){return <section className="rm-courier rm-courier-home"><img src="/assets/cadeteria/courier.webp" alt="" width={100} height={100}/><div><strong>Cadetería de Rosario Market</strong><p>Conectá con cadetes de tu zona y coordiná el traslado directamente.</p><Link href="/cadeteria" className="rm-courier-btn">Conocer Cadetería <ArrowRight size={16}/></Link></div></section>}
 export function CourierLink({businessId,orderId,seller=false,mode}:{businessId?:string;orderId?:string;seller?:boolean;mode?:string|null}){
  if(!businessId&&!orderId)return null;
@@ -34,13 +34,30 @@ export function DestinationPicker({value,onChange}:{value:Place|null;onChange:(v
  return <div className="rm-courier-location"><label>Dirección exacta de entrega<input value={query} placeholder="Calle y altura, Rosario" autoComplete="off" onChange={e=>{seq.current++;onChange(null);setQuery(e.target.value)}}/></label>{busy&&<p>Buscando dirección…</p>}{items.length>0&&<div className="rm-courier-suggestions">{items.map((i,n)=><button type="button" key={i.placeId||n} onClick={()=>void choose(i)}><MapPin size={16}/>{i.label||i.address}</button>)}</div>}{value&&<p className="rm-courier-verified"><ShieldCheck size={17}/>Dirección seleccionada: {value.address}</p>}{message&&<p role="alert">{message}</p>}</div>;
 }
 export function getPosition():Promise<[number,number]>{return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(Error("Ubicación no disponible."));navigator.geolocation.getCurrentPosition(p=>resolve([p.coords.longitude,p.coords.latitude]),()=>reject(Error("No pudimos obtener la ubicación. Revisá el permiso.")),{enableHighAccuracy:true,timeout:12000,maximumAge:30000})})}
-export function CourierPresence({profile,enabled,onChanged}:{profile:Profile;enabled:boolean;onChanged:()=>void}){
- const [active,setActive]=useState(false),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
- const can=enabled&&profile.status==="approved"&&!!profile.paidUntil&&new Date(profile.paidUntil)>new Date()&&!!profile.approvedUntil&&new Date(profile.approvedUntil)>new Date();
+export function CourierPresence({state,uncertain,onChanged}:{state:Availability;uncertain:boolean;onChanged:()=>void}){
+ const [active,setActive]=useState(false),[message,setMessage]=useState(""),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
+ const can=state.canActivate&&!uncertain;
  const generation=useRef(0),presenceToken=useRef("");
- useEffect(()=>{if(!active)return;const refresh=async()=>{if(document.hidden)return;const run=generation.current;try{const coords=await getPosition();if(run!==generation.current)return;await courier("/availability",post({available:true,action:"heartbeat",coords,token:presenceToken.current},"PATCH"));if(run===generation.current)setMessage("Disponible en tu zona.");}catch(e){if(run===generation.current){setMessage((e as Error).message);setActive(false);onChanged();}}};const timer=setInterval(refresh,60000);document.addEventListener("visibilitychange",refresh);return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",refresh)}},[active]);
+ useEffect(()=>{if(!active)return;const refresh=async()=>{if(document.hidden)return;const run=generation.current;try{const coords=await getPosition();if(run!==generation.current)return;await courier("/availability",post({available:true,action:"heartbeat",coords,token:presenceToken.current},"PATCH"));if(run===generation.current){setMessage("");onChanged();}}catch(e){if(run===generation.current){setFailed(true);setMessage((e as Error).message);setActive(false);onChanged();}}};const timer=setInterval(refresh,60000);document.addEventListener("visibilitychange",refresh);return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",refresh)}},[active]);
  useEffect(()=>()=>{generation.current++},[]);
- useEffect(()=>{if(!can){generation.current++;setActive(false)}},[can]);
- async function toggle(){setBusy(true);const run=++generation.current;try{if(active||profile.available){await courier("/availability",post({available:false},"PATCH"));presenceToken.current="";setActive(false);setMessage("No disponible.");}else{const coords=await getPosition();if(run!==generation.current)return;const activated=await courier<{token:string}>("/availability",post({available:true,action:"start",coords},"PATCH"));presenceToken.current=activated.token;setActive(true);setMessage("Disponible. Mantené este panel abierto para renovar tu ubicación.");}onChanged();}catch(e){setMessage((e as Error).message)}finally{setBusy(false)}}
- return <section className="rm-courier-panel"><h2>Mi disponibilidad</h2><p>{can?"Compartí tu ubicación únicamente mientras buscás viajes. Los clientes ven cantidad de cadetes, no tu posición exacta.":"Necesitás identidad aprobada, cuota mensual y documentación vigentes, y la función habilitada."}</p><button className={active||profile.available?"rm-courier-secondary":"rm-courier-btn"} disabled={busy||(!can&&!active&&!profile.available)} onClick={()=>void toggle()}>{active||profile.available?"Pausar mi tarjeta · fuera de servicio":"Activarme en mi zona"}</button><small>{active?"La disponibilidad caduca si no podemos actualizar tu posición.":"No se activa automáticamente sin tu permiso."}</small>{message&&<p role="status">{message}</p>}</section>;
+ useEffect(()=>{if(!state.canActivate){generation.current++;setActive(false)}},[state.canActivate]);
+ async function toggle(start:boolean){
+  setBusy(true);setMessage("");setFailed(false);const run=++generation.current;
+  try{
+   if(!start){await courier("/availability",post({available:false},"PATCH"));presenceToken.current="";setActive(false);setMessage("Pausaste tu disponibilidad. No recibirás nuevas solicitudes.");}
+   else{const coords=await getPosition();if(run!==generation.current)return;const activated=await courier<{token:string}>("/availability",post({available:true,action:"start",coords},"PATCH"));presenceToken.current=activated.token;setActive(true);setMessage("¡Estás disponible! Ya podés recibir solicitudes de tu zona.");}
+   onChanged();
+  }catch(e){setFailed(true);setMessage((e as Error).message);onChanged();}finally{setBusy(false)}
+ }
+ const online=can&&(active||state.active),stopped=!online&&!active;
+ const requirements=[{ok:state.enabled,label:"Servicio habilitado",detail:state.enabled?"Activo":"Administración debe habilitarlo"},{ok:state.identity,label:"Identidad",detail:state.identity?"Aprobada":state.status==="pending"?"Pendiente de revisión":"Requiere aprobación"},{ok:state.documents,label:"Documentación",detail:state.documents?"Vigente hasta "+courierDate(state.approvedUntil):"Falta aprobar o renovar"},{ok:state.payment==="current",label:"Cuota mensual",detail:state.payment==="current"?"Al día hasta "+courierDate(state.paidUntil):state.payment==="overdue"?"Venció el "+courierDate(state.paidUntil):"Sin pago confirmado"},{ok:state.consent,label:"Condiciones",detail:state.consent?"Aceptadas":"Pendientes"}];
+ return <section className="rm-courier-panel"><div className="rm-courier-job-head"><h2>Mi disponibilidad</h2><span className={"rm-courier-status "+(online?"rm-courier-paid":"rm-courier-pending")}>{uncertain?"Estado sin actualizar":online?"Disponible":"Fuera de servicio"}</span></div>
+ {can?<p>{online?"Podés recibir solicitudes de tu zona.":"Activá tu disponibilidad cuando quieras recibir viajes."} Solo compartimos tu ubicación mientras estés disponible.</p>:<p>Revisá qué falta para recibir viajes:</p>}
+ {!can&&<ul className="rm-courier-checklist">{requirements.map(r=><li key={r.label}><span className={r.ok?"rm-courier-paid":"rm-courier-pending"} aria-label={r.ok?"Correcto":"Pendiente"}>{r.ok?"✓":"!"}</span><div><strong>{r.label}</strong><small>{r.detail}</small></div></li>)}</ul>}
+ {(stopped||(!active&&online))&&<button className="rm-courier-btn" disabled={busy||!can} onClick={()=>void toggle(true)}>{busy?"Consultando ubicación…":online?"Renovar mi disponibilidad":"Activarme en mi zona"}</button>}
+ {(active||state.registeredAvailable)&&<button className="rm-courier-secondary" disabled={busy} onClick={()=>void toggle(false)}>Pausarme · fuera de servicio</button>}
+ {!can&&<button className="rm-courier-secondary" disabled={busy} onClick={onChanged}>Actualizar mi estado</button>}
+ {!can&&(!state.identity||!state.documents||!state.consent)&&<Link href="/cadeteria/inscripcion" className="rm-courier-secondary">Ver mi inscripción</Link>}
+ <small>{online?"Mantené esta pantalla abierta para actualizar tu ubicación. Si deja de actualizarse, la disponibilidad caduca.":"No se activa automáticamente sin tu permiso."}</small>
+ {message&&<p role={failed?"alert":"status"} className={"rm-courier-message "+(!failed?"rm-courier-success":"")}>{message}</p>}</section>;
 }

@@ -30,3 +30,17 @@
 .rm-courier-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
 .rm-courier-levels>span{display:grid;gap:3px;padding:7px 5px;background:#fff;border:1px solid #d9e1e7;border-radius:8px;text-align:center;font-size:.8rem}
 .rm-courier-levels>span.rm-courier-level-achieved{border-color:#eaa46f;background:#fff4e6}
+
+.rm-courier-admin-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rm-courier-payment-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rm-courier-payment-filter{display:grid;gap:5px;text-align:center;min-width:0;min-height:74px;padding:9px 5px;border:1px solid transparent;border-radius:10px;font:inherit;font-size:clamp(.73rem,2.7vw,.9rem);line-height:1.25;cursor:pointer}
+.rm-courier-payment-filter strong{font-size:1.45rem}
+.rm-courier-payment-filter[aria-pressed=true]{outline:2px solid #12344d;outline-offset:1px}
+.rm-courier-paid{background:#e5f5eb!important;color:#166534!important}
+.rm-courier-overdue{background:#ffe8e8!important;color:#992b2b!important}
+.rm-courier-checklist{list-style:none;padding:0!important;margin:0!important;display:grid;gap:6px}
+.rm-courier-checklist li{display:flex;gap:9px;align-items:center;padding:9px;background:#f6f9fb;border-radius:10px;min-width:0}
+.rm-courier-checklist li>span{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none}
+.rm-courier-checklist li>div{display:grid;gap:3px;min-width:0}
+.rm-courier-checklist li small{overflow-wrap:anywhere}
+@media(max-width:360px){.rm-courier-admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
