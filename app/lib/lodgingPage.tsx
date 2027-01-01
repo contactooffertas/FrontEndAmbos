@@ -4,12 +4,12 @@ import Link from "next/link";
 import MainLayout from "../componentes/MainLayout";
 import HospedajeDirectory from "../componentes/HospedajeDirectory";
 import {lodgingConfig,type LodgingConfig} from "./lodging";
-import {lodgingSeo,institutionSlug,jsonLd,HOSPEDAJE_PATH,HOSPEDAJE_SITE} from "./hospedajeSeo";
+import {lodgingSeo,generalLodgingSeo,institutionSlug,jsonLd,HOSPEDAJE_PATH,HOSPEDAJE_SITE} from "./hospedajeSeo";
 export async function getConfig():Promise<LodgingConfig>{return lodgingConfig();}
 function resolve(config:LodgingConfig,slug?:string){
  const seo=lodgingSeo();
  if(!config.active)return null;
- if(!slug)return {seo,path:HOSPEDAJE_PATH,institution:""};
+ if(!slug)return {seo:generalLodgingSeo,path:HOSPEDAJE_PATH,institution:""};
  const year=slug.match(/^alquiler-estudiantes-rosario-(\d{4})$/);
  if(year&&[seo.targetYear,seo.secondaryYear].includes(Number(year[1])))return {seo:lodgingSeo(new Date(),undefined,Number(year[1])),path:"/"+slug,institution:""};
  const institution=config.institutions.find(i=>institutionSlug(i.slug)===slug);
@@ -25,10 +25,10 @@ export async function LodgingPage({slug,query=""}:{slug?:string;query?:string}){
  const config=await getConfig();
  const result=resolve(config,slug);if(!result)notFound();
  const seo=lodgingSeo();
- return <MainLayout><HospedajeDirectory config={config} title={result.seo.title} initialInstitution={result.institution} initialQuery={query}/>
+ return <MainLayout><HospedajeDirectory config={config} title={slug?result.seo.title:seo.title} initialStudent={Boolean(slug)||/\b(estudiante[s]?|unr|utn|facultad|universidad|universitaria[s]?)\b/i.test(query)} initialInstitution={result.institution} initialQuery={query}/>
  <section className="rm-lodging mx-auto max-w-5xl px-4 pb-24 text-slate-900"><h2 className="text-xl font-bold text-[#12344d]">Preguntas frecuentes</h2>{faq.map(x=><details key={x.q} className="mt-3 rounded-xl border border-slate-200 bg-white p-4"><summary className="font-bold">{x.q}</summary><p className="mt-2 text-sm">{x.a}</p></details>)}
- <h2 className="mt-6 text-xl font-bold text-[#12344d]">Buscá por institución</h2><div className="mt-3 flex flex-wrap gap-2">{config.institutions.map(i=><Link className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#12344d]" key={i.slug} href={"/"+institutionSlug(i.slug)}>{i.name}</Link>)}</div>
- <p className="mt-4 text-sm"><Link className="underline" href={"/"+seo.studentSlug}>Alquiler estudiantes {seo.targetYear}</Link> · <Link className="underline" href={"/"+seo.secondarySlug}>Alquiler estudiantes {seo.secondaryYear}</Link></p></section>
+ <details className="mt-4 rounded-xl border border-slate-200 bg-white p-4"><summary className="font-bold text-[#12344d]">Hospedajes para estudiantes por institución</summary><div className="mt-3 flex flex-wrap gap-2">{config.institutions.map(i=><Link className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#12344d]" key={i.slug} href={"/"+institutionSlug(i.slug)}>{i.name}</Link>)}</div>
+ <p className="mt-4 text-sm"><Link className="underline" href={"/"+seo.studentSlug}>Alquiler estudiantes {seo.targetYear}</Link> · <Link className="underline" href={"/"+seo.secondarySlug}>Alquiler estudiantes {seo.secondaryYear}</Link></p></details></section>
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd({"@context":"https://schema.org","@type":"FAQPage",mainEntity:faq.map(x=>({"@type":"Question",name:x.q,acceptedAnswer:{"@type":"Answer",text:x.a}}))})}}/>
  </MainLayout>
 }

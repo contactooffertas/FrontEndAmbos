@@ -3,6 +3,7 @@ import {OfficialBadge} from "../componentes/OfficialIdentity";
 import MarketImage from "../componentes/MarketImage";
 import StoreAction, {StoreLink} from "../componentes/StoreAction";
 import {VideoManager} from "../videos/Manager";
+import LodgingFavoritesSection from "../componentes/LodgingFavoritesSection";
 import {CourierLink} from "../componentes/CourierUI";
 import OrderTicket from "../componentes/OrderTicket";
 import { removeHistory } from "../componentes/removeHistory";
@@ -1188,6 +1189,7 @@ function PanelContent() {
 
         {tab === "favorites" && (
           <div className="panel-anim">
+            <LodgingFavoritesSection/>
             <VideoManager favorites/>
             <h3>Tus negocios favoritos</h3>
             {favoritesError && <p role="alert" className="panel-favorites-error">{favoritesError}</p>}

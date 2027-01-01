@@ -1,5 +1,6 @@
 export const HOSPEDAJE_SITE = "https://www.rosariomarket.com.ar";
 export const HOSPEDAJE_PATH = "/hospedaje-en-rosario";
+export const generalLodgingSeo={title:"Hospedajes en Rosario",description:"Encontrá hoteles, aparts, pensiones, habitaciones y alquileres temporarios en Rosario. Compará alojamientos cerca de tu destino y contactá directamente, sin comisiones.",keywords:["hospedaje en Rosario","hoteles en Rosario","alquiler temporario Rosario","habitaciones en Rosario","pensiones Rosario"]};
 export function lodgingSeo(date = new Date(), institution?: string, requestedYear?: number) {
   const parts = new Intl.DateTimeFormat("en", {timeZone:"America/Argentina/Cordoba",year:"numeric",month:"numeric"}).formatToParts(date);
   const year=Number(parts.find(p=>p.type==="year")?.value);
@@ -13,3 +14,4 @@ export function lodgingSeo(date = new Date(), institution?: string, requestedYea
 }
 export const institutionSlug=(slug:string)=>`pensiones-y-residencias-cerca-de-${slug}`;
 export const jsonLd=(data:unknown)=>JSON.stringify(data).replace(/</g,"\\u003c");
+
