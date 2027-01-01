@@ -34,4 +34,5 @@ export async function imageFile(file:File):Promise<Blob>{
 export type CourierReview={rating:number;comment:string;createdAt?:string};
 export type SenderReputation={rating:number;reviewCount:number;reviews:CourierReview[]};
 export type Coordinates=[number,number];
-export type TripTracking={job:Job;points:{pickup:Coordinates;destination:Coordinates;pickupAddress:string;destinationAddress:string}|null;courier:{name:string;vehicle:"motorcycle"|"bicycle";publicId:string}|null;location:{coords:Coordinates;accuracy:number;at:string;route:{coordinates:Coordinates[];origin:Coordinates;distanceKm:number;durationMinutes:number}|null}|null;lastUpdate:string|null;near:boolean};
+export type StreetRoute={coordinates:Coordinates[];origin:Coordinates;distanceKm:number;durationMinutes:number;method:"osm-road";profile?:"motorcycle"|"bicycle"};
+export type TripTracking={job:Job;points:{pickup:Coordinates;destination:Coordinates;pickupAddress:string;destinationAddress:string}|null;courier:{name:string;vehicle:"motorcycle"|"bicycle";publicId:string}|null;location:{coords:Coordinates;accuracy:number;at:string;route:StreetRoute|null}|null;lastUpdate:string|null;near:boolean;plannedRoute?:StreetRoute|null};
