@@ -13,3 +13,20 @@
 @media(max-width:380px){.rm-courier-page{padding:12px 10px 96px}.rm-courier-hero{grid-template-columns:minmax(0,1fr) 84px}.rm-courier-cart{grid-template-columns:55px minmax(0,1fr);padding:9px}.rm-courier-cart img{width:55px;height:70px}.rm-courier-actions>*{flex-basis:100%}}
 
 .rm-courier-home{display:grid;grid-template-columns:minmax(65px,105px) minmax(0,1fr);gap:12px;align-items:center;max-width:1000px;margin:14px auto;padding:14px;border:1px solid #f4c395;border-radius:18px;background:#fff7ee;width:calc(100% - 32px)}.rm-courier-home img{width:100%;height:auto;max-height:100px;object-fit:contain}.rm-courier-home>div{display:grid;gap:7px}.rm-courier-home .rm-courier-btn{justify-self:start}
+
+.rm-courier-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;background:#fff;border:1px solid #dbe5eb;border-radius:14px}
+.rm-courier-tabs button{background:#fff;border:1px solid transparent;border-radius:10px;min-height:48px;font:inherit;font-size:clamp(.73rem,3vw,.92rem);font-weight:750;color:#12344d;padding:7px 3px;white-space:normal;word-break:normal}
+.rm-courier-tabs button[aria-pressed=true]{background:#12344d;color:white;box-shadow:inset 0 -3px #f97316}
+.rm-courier-admin-card{border-top:3px solid #f97316;scroll-margin-top:125px}
+.rm-courier-admin-card:target{outline:2px solid #f97316;outline-offset:3px}
+.rm-courier-pending{background:#fff0dd;color:#8e3508}
+.rm-courier-confirm{display:grid;gap:9px;padding:12px;border:1px solid #f2bf92;border-radius:12px;background:#fff7ed}
+.rm-courier .rm-courier-success{color:#166534!important;border-color:#bbdfc6;background:#effbf1!important}
+.rm-courier-reputation{display:grid;gap:9px;padding:12px;border:1px solid #dce5ed;border-radius:12px;background:#f6f9fb}
+.rm-courier-reputation-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:.88rem}
+.rm-courier-rank{display:inline-flex;padding:5px 11px;border-radius:999px;font-weight:800;line-height:1.25;background:#e3ebef;color:#23445b}
+.rm-rank-silver{background:#e1e6ec;color:#36465b}.rm-rank-gold{background:#fff1bd;color:#755200}.rm-rank-ruby{background:#fce2e9;color:#982042}.rm-rank-sapphire{background:#e0ebff;color:#1b459a}.rm-rank-diamond{background:#daf6f7;color:#155d6b}
+.rm-courier-reputation progress{width:100%;height:12px;accent-color:#f97316}
+.rm-courier-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
+.rm-courier-levels>span{display:grid;gap:3px;padding:7px 5px;background:#fff;border:1px solid #d9e1e7;border-radius:8px;text-align:center;font-size:.8rem}
+.rm-courier-levels>span.rm-courier-level-achieved{border-color:#eaa46f;background:#fff4e6}
