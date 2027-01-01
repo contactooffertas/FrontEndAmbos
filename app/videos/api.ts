@@ -12,7 +12,7 @@ export async function call(path:string,method="GET",data?:object,signal?:AbortSi
     if(guest.ok)return guest.json();
   }
   const json=await res.json().catch(()=>null);
-  if(!res.ok||!json)throw Error(json?.message||(res.status===401?"Iniciá sesión para continuar.":"No se pudo completar la solicitud. Volvé a intentar."));
+  if(!res.ok||!json)throw Object.assign(Error(json?.message||(res.status===401?"Iniciá sesión para continuar.":"No se pudo completar la solicitud. Volvé a intentar.")),{status:res.status});
   return json;
 }
 export async function share(c:Clip){
@@ -22,3 +22,4 @@ export async function share(c:Clip){
   await navigator.clipboard.writeText(text+"\n"+url);return "Enlace copiado";
 }
 export const message=(e:unknown)=>e instanceof Error?e.name==="AbortError"?"":e.message:"No se pudo completar la acción.";
+

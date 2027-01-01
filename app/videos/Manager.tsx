@@ -6,6 +6,8 @@ import {Eye,Trophy,Clapperboard,Pause,Play,Plus,Share2,Heart,Trash2,Upload} from
 import {useAuth} from "../context/authContext";
 import {api,call,Clip,List,message,share,token} from "./api";
 import css from "./videos.module.css";
+import {prepare} from "./prepare";
+import {PART_BYTES,shouldRetryUpload} from "./uploadFormat";
 
 function ReviewPlayer({id}:{id:string}){
   const [src,setSrc]=useState(""),[error,setError]=useState(false);
@@ -22,43 +24,59 @@ function ReviewPlayer({id}:{id:string}){
   return src?<video controls playsInline src={src}/>:<p>{error?"Vista previa no disponible":"Cargando…"}</p>;
 }
 function UploadForm({done}:{done:()=>void}){
-  const [title,setTitle]=useState(""),[terms,setTerms]=useState(false),[clip,setClip]=useState<File|null>(null),[url,setUrl]=useState("");
-  const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[error,setError]=useState("");
+  const [title,setTitle]=useState(""),[terms,setTerms]=useState(false),[source,setSource]=useState<File|null>(null),[clip,setClip]=useState<File|null>(null),[url,setUrl]=useState("");
+  const [busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[error,setError]=useState(""),[previewError,setPreviewError]=useState(false);
   const ctrl=useRef<AbortController|null>(null),fileRef=useRef<HTMLInputElement>(null);
-  useEffect(()=>()=>ctrl.current?.abort(),[]);
-  useEffect(()=>{if(!clip){setUrl("");return}const src=URL.createObjectURL(clip);setUrl(src);return ()=>URL.revokeObjectURL(src)},[clip]);
+  const batchRef=useRef<{id:string;title:string}|null>(null),mounted=useRef(true);
+  useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;ctrl.current?.abort()}},[]);
+  useEffect(()=>{setPreviewError(false);if(!clip){setUrl("");return}const src=URL.createObjectURL(clip);setUrl(src);return ()=>URL.revokeObjectURL(src)},[clip]);
   async function choose(file:File){
+    if(ctrl.current)return;
     const control=new AbortController();ctrl.current=control;
-    setClip(null);setError("");setBusy(true);setProgress(0);
+    setSource(file);setClip(null);setError("");setBusy(true);setProgress(0);batchRef.current=null;
     try{
-      const {prepare}=await import("./prepare");
-      const result=await prepare(file,setProgress,control.signal);
-      if(!control.signal.aborted)setClip(result)
-    }catch(e){setError(message(e))}finally{setBusy(false);if(fileRef.current)fileRef.current.value=""}
+      const result=await prepare(file,n=>{if(mounted.current)setProgress(n)},control.signal);
+      if(mounted.current&&!control.signal.aborted)setClip(result);
+    }catch(e){if(mounted.current)setError(control.signal.aborted?"Preparación detenida. Podés retomarla sin elegir el archivo otra vez.":message(e)||"No se pudo preparar el archivo. Podés intentarlo de nuevo.")}
+    finally{ctrl.current=null;if(mounted.current){setBusy(false);if(fileRef.current)fileRef.current.value=""}}
   }
   async function publish(){
-    if(!clip||!terms||busy)return;
-    setBusy(true);setError("");
+    if(!clip||!terms||busy||ctrl.current)return;
+    const control=new AbortController();ctrl.current=control;
+    setBusy(true);setError("");setProgress(0);
     try{
-      const batch=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
-      const size=3500000,count=Math.ceil(clip.size/size);
+      if(!batchRef.current||batchRef.current.title!==title)batchRef.current={id:Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join(""),title};
+      const batch=batchRef.current.id,count=Math.ceil(clip.size/PART_BYTES);
+      let result;
       for(let i=0;i<count;i++){
-      setProgress(Math.round(i/count*100));
-      const body=new FormData();
-      body.append("batch",batch);body.append("part",String(i));body.append("count",String(count));body.append("title",title);body.append("terms","v1");body.append("clip",clip.slice(i*size,(i+1)*size,clip.type),clip.name);
-      await call("","POST",body)}setClip(null);setTitle("");setTerms(false);done();
-    }catch(e){setError(message(e))}finally{setBusy(false)}
+        if(control.signal.aborted)throw new DOMException("","AbortError");
+        if(mounted.current)setProgress(Math.round(i/count*100));
+        const body=new FormData();
+        body.append("batch",batch);body.append("part",String(i));body.append("count",String(count));body.append("title",title);body.append("terms","v1");body.append("clip",clip.slice(i*PART_BYTES,(i+1)*PART_BYTES,clip.type),clip.name);
+        for(let attempt=0;;attempt++){
+          try{result=await call("","POST",body,control.signal);break}
+          catch(e){if(control.signal.aborted||attempt>=2||!shouldRetryUpload(e))throw e;await new Promise(r=>setTimeout(r,1000*(attempt+1)))}
+        }
+        if(result?.id)break; // A prior attempt already finished on the server.
+      }
+      if(!result?.id)throw Error("La carga no se confirmó. Volvé a intentar.");
+      if(mounted.current){setProgress(100);setClip(null);setSource(null);setTitle("");setTerms(false);batchRef.current=null;done()}
+    }catch(e){if(mounted.current&&!control.signal.aborted)setError((message(e)||"No se pudo completar la subida.")+" Tu video sigue seleccionado; podés volver a publicar.")}
+    finally{ctrl.current=null;if(mounted.current)setBusy(false)}
   }
   return <div className={css.form}>
-    <div><h3>Nuevo video</h3><p>Se preparan los primeros 90 segundos en vertical (9:16). La imagen completa se conserva. Mantené la pantalla abierta hasta que termine.</p>
-    <label>Título del producto<input value={title} maxLength={100} onChange={e=>setTitle(e.target.value)} placeholder="Ej. Jarro de acero térmico"/></label>
-    <label className={css.pick}><Upload size={19}/>{clip?"Elegir otro video":"Elegir video del dispositivo"}<input ref={fileRef} type="file" accept="video/*" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void choose(file)}}/></label>
-    {busy&&!clip&&<div role="status"><progress max={100} value={progress}/> Preparando {progress}% <button onClick={()=>ctrl.current?.abort()}>Cancelar</button></div>}
+    <div><h3>Nuevo video</h3><p>Publicá videos de hasta 90 segundos en vertical. Los archivos compatibles se preparan sin conversión en el celular; si son más pesados, se comprimen antes de subirlos.</p>
+    <label>Título del producto<input value={title} disabled={busy} maxLength={100} onChange={e=>setTitle(e.target.value)} placeholder="Ej. Jarro de acero térmico"/></label>
+    <label className={css.pick}><Upload size={19}/>{source?"Elegir otro video":"Elegir video del dispositivo"}<input ref={fileRef} type="file" accept="video/*" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void choose(file)}}/></label>
+    {source&&<p role="status" style={{overflowWrap:"anywhere"}}><strong>{clip?"Listo para publicar":"Video seleccionado"}</strong> · {source.name} · {(source.size/1000000).toLocaleString("es-AR",{maximumFractionDigits:1})} MB</p>}
+    {busy&&<div role="status"><progress max={100} value={progress}/> {clip?(progress>=80?"Procesando publicación…":"Subiendo video…")+" "+progress+"%":"Preparando "+progress+"%"} {!clip&&<button type="button" onClick={()=>ctrl.current?.abort()}>Detener preparación</button>}</div>}
+    {source&&!clip&&!busy&&<button type="button" onClick={()=>choose(source)}>Preparar de nuevo</button>}
     <p>Publicá solo productos del negocio con imágenes y audio autorizados. Se prohíben fraude, acoso, violencia, contenido sexual, spam y exposición de datos personales. Las denuncias ocultan el video hasta su revisión.</p>
-    <label className={css.check}><input type="checkbox" checked={terms} onChange={e=>setTerms(e.target.checked)}/>Acepto estas normas y confirmo que tengo los derechos del contenido.</label>
-    {error&&<p role="alert">{error}</p>}
-    <button className={css.primary} disabled={!terms||!clip||title.trim().length<3||busy} onClick={publish}><Plus size={17}/>{busy&&clip?"Publicando… "+progress+"%":"Publicar video"}</button></div>
-    {url&&<video controls playsInline src={url} aria-label="Vista previa antes de publicar"/>}
+    <label className={css.check}><input type="checkbox" checked={terms} disabled={busy} onChange={e=>setTerms(e.target.checked)}/>Acepto estas normas y confirmo que tengo los derechos del contenido.</label>
+    {error&&<p role="alert" style={{color:"#8f3809",background:"#fff3e7",padding:12,borderRadius:10}}>{error}</p>}
+    <button className={css.primary} disabled={!terms||!clip||title.trim().length<3||busy} onClick={publish}><Plus size={17}/>{busy&&clip?"Publicando… "+progress+"%":error&&clip?"Volver a publicar":"Publicar video"}</button></div>
+    {url&&!previewError&&<video controls playsInline src={url} onError={()=>setPreviewError(true)} aria-label="Vista previa antes de publicar"/>}
+    {previewError&&<p>La vista previa no está disponible en este dispositivo. Podés publicar igualmente; el servidor prepara el formato final.</p>}
   </div>
 }
 
@@ -172,4 +190,5 @@ export function VideoManager({admin=false,favorites=false}:{admin?:boolean;favor
     {data?.next&&<button disabled={busy} onClick={async()=>{setBusy(true);try{const page=await call(query+"&before="+data.next);setData({...data,items:data.items.concat((page.items as Clip[]).filter(c=>!data.items.some(item=>item.id===c.id))),next:page.next})}catch(e){setError(message(e))}finally{setBusy(false)}}}>Ver más</button>}
   </section>
 }
+
 
