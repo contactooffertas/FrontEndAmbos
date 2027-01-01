@@ -285,3 +285,53 @@
 .rm-lodging .ld-campus-distances li strong {display:flex;align-items:center;gap:3px;flex:none;font-size:.87rem;white-space:nowrap;}
 .rm-lodging .ld-campus-distances>p {margin:4px 0 0;font-size:.72rem;color:#536b7c;}
 @media(max-width:420px){.rm-lodging.ld-directory .ld-destination .ld-search-form {grid-template-columns:minmax(0,1fr);}.rm-lodging .ld-destination-change{width:100%;}}
+
+/* Unified lodging navigation and responsive request inbox. */
+.rm-lodging .ld-section-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:5px;margin:0 0 20px;border:1px solid #dbe4eb;border-radius:15px;background:#fff;box-shadow:0 3px 12px #12344d0a;min-width:0;}
+.rm-lodging .ld-section-tabs a {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:62px;padding:8px 3px;border-radius:10px;color:#12344d;text-align:center;font-size:clamp(.72rem,3.1vw,.9rem);line-height:1.2;font-weight:700;text-decoration:none;overflow-wrap:normal;white-space:normal;}
+.rm-lodging .ld-section-tabs a[aria-current=page] {background:#12344d;color:#fff;box-shadow:inset 0 -3px #f97316;}
+.rm-lodging .ld-section-tabs a[aria-current=page] svg {color:#ffc18b;}
+.rm-lodging .ld-inbox-toolbar {display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;margin:18px 0 12px;align-items:stretch;min-width:0;}
+.rm-lodging .ld-inbox-switch {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0;padding:4px;background:#eaf0f5;border-radius:13px;}
+.rm-lodging .ld-inbox-switch button {display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid transparent;background:transparent;min-width:0;padding:8px 4px;line-height:1.2;white-space:normal;overflow-wrap:normal;font-size:.84rem;font-weight:700;}
+.rm-lodging .ld-inbox-switch button[aria-pressed=true] {background:#fff;color:#8f3609;border-color:#efb27e;box-shadow:0 1px 5px #12344d14;}
+.rm-lodging .ld-inbox-refresh {display:grid;place-items:center;padding:0;align-self:stretch;}
+.rm-lodging .ld-inbox-info {display:flex;align-items:center;gap:8px;padding:10px 12px;margin:10px 0;color:#12344d;background:#eef4f8;border-radius:10px;font-size:.87rem;}
+.rm-lodging .ld-request-list {display:grid;gap:12px;min-width:0;}
+.rm-lodging .ld-request-card {display:grid;gap:14px;background:#fff;border:1px solid #dce4eb;border-radius:18px;border-top:3px solid #f97316;padding:15px;min-width:0;box-shadow:0 5px 18px #12344d0b;scroll-margin-top:130px;}
+.rm-lodging .ld-request-card:target {outline:2px solid #f97316;outline-offset:3px;}
+.rm-lodging .ld-request-head {display:flex;align-items:center;flex-wrap:wrap;gap:9px;min-width:0;}
+.rm-lodging .ld-request-icon {display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:12px;background:#fff4e9;color:#ba470a;}
+.rm-lodging .ld-request-head>div {flex:1 1 110px;min-width:0;}
+.rm-lodging .ld-request-head h2 {font-size:1.12rem;line-height:1.25;font-weight:800;overflow-wrap:break-word;}
+.rm-lodging .ld-request-head p {font-size:.78rem;color:#526578;}
+.rm-lodging .ld-request-status {flex:none;border-radius:999px;padding:5px 9px;font-size:.74rem;font-weight:750;background:#edf1f5;color:#405363;}
+.rm-lodging .ld-status-pending {background:#fff0dc;color:#8e3609;}
+.rm-lodging .ld-status-contacted {background:#e3f5e9;color:#17643e;}
+.rm-lodging .ld-status-unavailable {background:#fff0ef;color:#8c2922;}
+.rm-lodging .ld-request-details {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding:13px;background:#f4f7fa;border:1px solid #e4ebf1;border-radius:12px;}
+.rm-lodging .ld-request-details>div {display:flex;align-items:flex-start;gap:7px;min-width:0;}
+.rm-lodging .ld-request-details svg {color:#bd4d0e;margin-top:2px;}
+.rm-lodging .ld-request-details span {min-width:0;}
+.rm-lodging .ld-request-details small,.rm-lodging .ld-request-details strong {display:block;overflow-wrap:break-word;line-height:1.4;}
+.rm-lodging .ld-request-details small {color:#536578;font-size:.74rem;}
+.rm-lodging .ld-request-details strong {color:#12344d;font-size:.87rem;font-weight:700;}
+.rm-lodging .ld-request-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;}
+.rm-lodging .ld-request-actions>* {display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:46px;font-size:.86rem;padding:9px 6px;white-space:normal;overflow-wrap:normal;word-break:normal;text-align:center;}
+.rm-lodging .ld-request-actions .ld-request-main {grid-column:1/-1;font-size:.98rem;}
+.rm-lodging .ld-request-quiet {border-color:#d7e0e8;color:#45596b;background:white;font-weight:600;}
+.rm-lodging .ld-request-feedback {display:flex;align-items:flex-start;gap:7px;padding:11px;border-radius:10px;font-size:.86rem;overflow-wrap:break-word;}
+.rm-lodging .ld-request-success {background:#e7f6ec;color:#17643e;border:1px solid #c1e5ce;}
+.rm-lodging .ld-request-error {background:#fff0ef;color:#8c2922;border:1px solid #f0c0bd;}
+.rm-lodging .ld-request-confirm {display:grid;gap:10px;padding:12px;border-radius:10px;background:#fff4e9;color:#713b17;font-size:.88rem;}
+.rm-lodging .ld-request-empty {display:grid;justify-items:center;gap:9px;padding:24px 15px;text-align:center;background:white;border:1px solid #dce4eb;border-radius:15px;color:#536578;}
+.rm-lodging .ld-request-empty svg {color:#e36d20;}
+.rm-lodging .ld-request-empty h2 {font-size:1rem;}
+.rm-lodging .ld-request-empty p,.rm-lodging .ld-direct-list>p,.rm-lodging .ld-inbox-disclaimer {font-size:.86rem;color:#526578;}
+.rm-lodging .ld-direct-list {margin-top:24px;}
+.rm-lodging .ld-direct-list>h2 {font-size:1.15rem;font-weight:800;}
+.rm-lodging .ld-inbox-disclaimer {margin:20px 0 0;padding:12px;border-left:3px solid #f97316;background:#fff8f1;border-radius:8px;}
+@media(max-width:380px){.rm-lodging .ld-request-details,.rm-lodging .ld-request-actions{grid-template-columns:minmax(0,1fr);}.rm-lodging .ld-request-head{gap:7px;}.rm-lodging .ld-inbox-switch button{flex-direction:column;}.rm-lodging .ld-request-card{padding:12px;}}
+.rm-lodging.ld-inbox .ld-primary {background:#ea580c;color:white;border-color:#c54c0b;font-weight:750;}
+.rm-lodging.ld-inbox .ld-primary:disabled {opacity:.55;}
+.rm-lodging.ld-inbox .ld-request-card>.ld-primary {width:100%;}
