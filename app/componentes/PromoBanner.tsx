@@ -4,7 +4,7 @@ import Link from "next/link";
 import {Clock,ArrowRight} from "lucide-react";
 import {Campaign,promoFetch,titleOf,money} from "../lib/promo";
 import CampaignShareButton from "./CampaignShareButton";
-import {campaignMascot,secondsRemaining} from "../lib/promoVisual";
+import {campaignMascot,campaignUrgency,secondsRemaining} from "../lib/promoVisual";
 
 export function CampaignDisplay({campaign:c}:{campaign:Campaign}){
  const [now,setNow]=useState(()=>Date.now());
@@ -16,18 +16,18 @@ export function CampaignDisplay({campaign:c}:{campaign:Campaign}){
  const parts=[Math.floor(sec/86400),Math.floor(sec/3600)%24,Math.floor(sec/60)%60,sec%60];
  const live=c.status==="LIVE";
  const mascot=campaignMascot(c,serverNow);
- const urgent=mascot.endsWith("cyber-clock.webp")||(c.status==="COUNTDOWN_24H"&&sec>0&&sec<7200);
+ const urgent=campaignUrgency(c,serverNow);
  return <section id={c.test?undefined:"campana-destacada"} className={"rm-promo-banner "+(c.type==="BLACK"?"rm-black":"rm-cyber")+(urgent?" rm-promo-urgent":"")}>
    {c.test&&<p className="rm-promo-preview">PRUEBA PRIVADA · SIN COMPRAS</p>}
    <div className="rm-promo-hero">
      <div className="rm-promo-copy">
        <span className="rm-promo-kicker">{c.status==="ENDED"?"Evento finalizado":live?"¡Ya llegó el":"¡Llega el"}</span>
        <h2>{titleOf(c)}{c.status!=="ENDED"?"!":""}</h2>
-       <p>{live?"Encontrá oportunidades en tus comercios de Rosario.":urgent?"¡Falta muy poco! Prepará tus compras.":c.status==="COUNTDOWN_24H"?"Las mejores ofertas de los negocios de Rosario llegan en:":c.status==="RECRUITING"?"Estamos preparando los comercios participantes.":"Gracias por acompañarnos."}</p>
+       <p>{urgent==="end"?"¡Últimas horas! Aprovechá las ofertas antes de que termine.":live?"Encontrá oportunidades en tus comercios de Rosario.":urgent==="start"?"¡Falta muy poco! Prepará tus compras.":c.status==="COUNTDOWN_24H"?"Las mejores ofertas de los negocios de Rosario llegan en:":c.status==="RECRUITING"?"Estamos preparando los comercios participantes.":"Gracias por acompañarnos."}</p>
      </div>
      <div className="rm-promo-mascot"><img src={mascot} alt="Carpincho de la campaña" width={615} height={820}/></div>
    </div>
-   {(live||c.status==="COUNTDOWN_24H")&&<><div className="rm-counter" aria-label={live?"Tiempo restante":"Tiempo hasta el inicio"}>{parts.map((v,i)=><div key={i}><strong>{String(v).padStart(2,"0")}</strong><small>{["DÍAS","HORAS","MIN","SEG"][i]}</small></div>)}</div><span className="rm-promo-note"><Clock size={16}/>{live?"Hasta el cierre":urgent?"¡Menos de 2 horas para comenzar!":"Cuenta regresiva"}</span></>}
+   {(live||c.status==="COUNTDOWN_24H")&&<><div className="rm-counter" aria-label={live?"Tiempo restante":"Tiempo hasta el inicio"}>{parts.map((v,i)=><div key={i}><strong>{String(v).padStart(2,"0")}</strong><small>{["DÍAS","HORAS","MIN","SEG"][i]}</small></div>)}</div><span className="rm-promo-note"><Clock size={16}/>{urgent==="end"?"¡Últimas 2 horas!":live?"Hasta el cierre":urgent==="start"?"¡Menos de 2 horas para comenzar!":"Cuenta regresiva"}</span></>}
    {live&&c.test&&<div className="rm-promo-products">{c.entries.map(e=><article key={e.product}>
      <img src={e.image||"/assets/navbarbolsa.png"} alt={e.name} loading="lazy"/>
      <span className="rm-promo-label">-{e.discount}% · {titleOf(c)}</span><strong>{e.name}</strong><del>{money(e.reference)}</del><b>{money(e.promoPrice)}</b>
@@ -65,3 +65,4 @@ export default function PromoBanner(){
  const campaign=usePublicCampaign();
  return campaign?<CampaignDisplay campaign={campaign}/>:null;
 }
+

@@ -1,6 +1,8 @@
 export const API="https://new-backend-lovat.vercel.app/api/promo";
 export type CampaignEntry={product:string;business:string;name:string;image?:string;stock?:number;category?:string;businessName?:string;businessCity?:string;businessLogo?:string;businessVerified?:boolean;reference:number;discount:number;promoPrice:number;soldOut?:boolean};
-export type Campaign={id:string;type:"CYBER"|"BLACK";status:"IDLE"|"RECRUITING"|"COUNTDOWN_24H"|"LIVE"|"ENDED";test:boolean;count:number;participantCount?:number;pausedAt?:string;createdAt?:string;updatedAt?:string;min_products_trigger:number;live_starts_at?:string;ends_at:string;entries:CampaignEntry[];serverNow:number};
+export type CampaignImage="capi-celebra"|"capi-black"|"capi-cyber"|"capi-reloj";
+export type CampaignVisuals={normal:CampaignImage;urgent:CampaignImage;window:"start"|"end"|"both"};
+export type Campaign={id:string;type:"CYBER"|"BLACK";status:"IDLE"|"RECRUITING"|"COUNTDOWN_24H"|"LIVE"|"ENDED";test:boolean;count:number;participantCount?:number;pausedAt?:string;createdAt?:string;updatedAt?:string;archivedAt?:string;min_products_trigger:number;live_starts_at?:string;ends_at:string;visuals?:Partial<CampaignVisuals>;entries:CampaignEntry[];serverNow:number};
 export const titleOf=(c:Campaign)=>c.type==="CYBER"?"Cyber Monday":"Black Friday";
 export const money=(n:number)=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:2}).format(n);
 export const themes=[
@@ -25,3 +27,4 @@ export async function promoFetch<T>(path:string,opts:RequestInit={}):Promise<T>{
  if(!r.ok)throw new Error(data.message||"No se pudo completar la operación.");
  return data;
 }
+
