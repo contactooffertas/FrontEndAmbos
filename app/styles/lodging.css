@@ -265,3 +265,23 @@
  .rm-lodging.ld-directory .ld-search-form button {width:100%;}
  .rm-lodging.ld-directory .ld-card-actions {grid-template-columns:minmax(0,1fr) 44px;}
 }
+
+/* Destination-first search and campus comparisons. */
+.rm-lodging .ld-destination {min-width:0;}
+.rm-lodging .ld-destination-selected {display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px;background:#edf6fb;border:1px solid #cce1ea;border-radius:12px;color:#12344d;min-width:0;}
+.rm-lodging .ld-destination-selected>div {flex:1 1 150px;min-width:0;overflow-wrap:break-word;}
+.rm-lodging .ld-destination-selected small,.rm-lodging .ld-destination-selected strong {display:block;}
+.rm-lodging .ld-destination-selected small {color:#52697a;font-size:.76rem;}
+.rm-lodging .ld-destination-change,.rm-lodging .ld-campus-choice {display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;min-height:44px;max-width:100%;border:1px solid #e8b48f;border-radius:10px;background:#fff;color:#8e3208;font-size:.86rem;font-weight:700;white-space:normal;text-align:left;}
+.rm-lodging .ld-destination-option {display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 12px;border:1px solid #dce4eb;border-radius:10px;background:white;text-align:left;color:#12344d;}
+.rm-lodging .ld-destination-option span {min-width:0;overflow-wrap:anywhere;}
+.rm-lodging .ld-campus-distances {min-width:0;padding:12px;border-radius:12px;background:#f2f7fa;border:1px solid #dae7ee;color:#12344d;}
+.rm-lodging .ld-campus-distances h3 {display:flex;align-items:center;gap:6px;font-size:.9rem;font-weight:800;margin:0 0 5px;}
+.rm-lodging .ld-campus-distances ul {list-style:none;padding:0;margin:0;}
+.rm-lodging .ld-campus-distances li+li {border-top:1px solid #dbe6ed;}
+.rm-lodging .ld-campus-distances li a {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;text-decoration:none;color:#12344d;min-height:48px;}
+.rm-lodging .ld-campus-distances li span {flex:1;min-width:0;overflow-wrap:break-word;font-size:.83rem;font-weight:600;}
+.rm-lodging .ld-campus-distances li small {display:block;font-size:.72rem;font-weight:500;color:#9a4112;margin-top:3px;}
+.rm-lodging .ld-campus-distances li strong {display:flex;align-items:center;gap:3px;flex:none;font-size:.87rem;white-space:nowrap;}
+.rm-lodging .ld-campus-distances>p {margin:4px 0 0;font-size:.72rem;color:#536b7c;}
+@media(max-width:420px){.rm-lodging.ld-directory .ld-destination .ld-search-form {grid-template-columns:minmax(0,1fr);}.rm-lodging .ld-destination-change{width:100%;}}

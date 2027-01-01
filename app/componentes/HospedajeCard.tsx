@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
+import LodgingInstitutionDistances from "./LodgingInstitutionDistances";
 import LodgingIcon from "./LodgingIcon";
 import { Heart, Share2, MapPin, Star, ShieldCheck, MessageCircle, GraduationCap } from "lucide-react";
 import {useState} from "react";
 import {type Lodging,money,distanceLabel,whatsapp,lodgingFetch} from "../lib/lodging";
 import {HOSPEDAJE_PATH,HOSPEDAJE_SITE} from "../lib/hospedajeSeo";
-export default function HospedajeCard({item,typeName,favorite,onFavorite,reference}:{item:Lodging;typeName:string;favorite:boolean;onFavorite:()=>void;reference?:string}){
+export default function HospedajeCard({item,typeName,favorite,onFavorite,reference,showInstitutions=true}:{item:Lodging;typeName:string;favorite:boolean;onFavorite:()=>void;reference?:string;showInstitutions?:boolean}){
  const [notice,setNotice]=useState("");
  const [contactBusy,setContactBusy]=useState(false);const router=useRouter();
  async function chat(){if(!localStorage.getItem("marketplace_token")){router.push("/login");return;}setContactBusy(true);try{const {participantId}=await lodgingFetch<{participantId:string}>(`/lodging/${item._id}/contact`,{},true);if(!participantId)throw new Error("Contacto no disponible");const conv=await lodgingFetch<{_id:string}>("/chat/start",{method:"POST",body:JSON.stringify({participantId})},true);if(!conv._id)throw new Error("No se pudo abrir el chat");router.push("/chatpage?conversationId="+encodeURIComponent(conv._id));}catch(e){setNotice(e instanceof Error?e.message:"No se pudo abrir el chat.");}finally{setContactBusy(false);}}
@@ -28,7 +29,8 @@ export default function HospedajeCard({item,typeName,favorite,onFavorite,referen
    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold"><span className="rounded-full bg-orange-50 px-2.5 py-1 text-orange-800">{typeName}</span>{item.addressVerified&&<span className="inline-flex items-center gap-1 text-emerald-800"><ShieldCheck size={16}/> Domicilio, fotos y documentos revisados</span>}</div>
    <Link href={href} className="break-words text-xl font-bold leading-tight text-[#12344d]">{item.name}</Link>
    <p className="flex flex-wrap items-center gap-1.5 text-sm text-slate-600"><MapPin size={16} className="shrink-0 text-[#EA580C]"/>{item.neighborhood||item.address}</p>
-   {typeof item.distanceMeters==="number"&&<p className="text-sm font-semibold text-[#12344d]">A {distanceLabel(item.distanceMeters)} {reference?`de ${reference}`:"de vos"} <span className="font-normal text-slate-500">(línea recta)</span></p>}
+   {typeof item.distanceMeters==="number"&&reference&&<p className="text-sm font-semibold text-[#12344d]">A {distanceLabel(item.distanceMeters)} de {reference} <span className="font-normal text-slate-500">(línea recta)</span></p>}
+   {showInstitutions&&<LodgingInstitutionDistances item={item}/>}
    <div className="flex flex-wrap items-center gap-1 text-sm">{item.reviewCount>0?<><Star size={17} className="fill-amber-400 text-amber-700"/><strong>{item.rating.toFixed(1)}</strong><span className="text-slate-600">({item.reviewCount} {item.reviewCount===1?"valoración":"valoraciones"})</span></>:<span className="text-slate-600">Sin valoraciones todavía</span>}</div>
    <div className="flex flex-wrap gap-2 text-xs font-semibold text-[#12344d]">{item.isStudentFriendly&&<span className="inline-flex items-center gap-1"><GraduationCap size={17}/> Estudiantes</span>}{item.flexible&&<span>Trato flexible</span>}</div>
    <div className="text-xl font-extrabold text-[#12344d]">{item.price?<>{money(item.price.amount)}<span className="text-sm font-medium text-slate-600"> / {item.price.unit==="month"?"mes":"noche"}</span></>:"Consultar precio"}</div>
