@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {campaignMascot,campaignUrgency,campaignVisuals,secondsRemaining} from '../app/lib/promoVisual.ts';
+import {campaignClosed,campaignMascot,campaignUrgency,campaignVisuals,secondsRemaining} from '../app/lib/promoVisual.ts';
 const now=Date.parse('2027-01-01T00:00:00Z'),hour=3600000;
 const campaign=(type,status,time,visuals)=>({id:'test',type,status,test:false,visuals,serverNow:now,live_starts_at:new Date(time).toISOString(),ends_at:new Date(time).toISOString()});
 for(const type of ['BLACK','CYBER']){
@@ -12,7 +12,7 @@ for(const type of ['BLACK','CYBER']){
   assert.equal(campaignMascot(c,now),'/assets/campaigns/capi-reloj.webp');
   assert.equal(campaignUrgency(c,now+2*hour),null);
   assert.equal(campaignUrgency({...c,pausedAt:new Date(now).toISOString()},now),null);
-  assert.equal(secondsRemaining({...c,pausedAt:new Date(now).toISOString()},now+hour),7200);
+  assert.equal(secondsRemaining({...c,pausedAt:new Date(now).toISOString()},now+hour),3600);
  });
  }
 }
@@ -29,4 +29,20 @@ test('legacy campaign defaults and no invalid duplicates',()=>{
  const v=campaignVisuals({type:'BLACK',visuals:{normal:'capi-reloj',urgent:'capi-reloj',window:'end'}});
  assert.equal(v.urgent,'capi-celebra');
  assert.equal(campaignUrgency(campaign('CYBER','ENDED',now+hour),now),null);
+});
+
+test('the final zero clamps permanently instead of wrapping to another day',()=>{
+ const c=campaign('CYBER','LIVE',now+hour);
+ assert.equal(secondsRemaining(c,now+hour-1),1);
+ assert.equal(secondsRemaining(c,now+hour),0);
+ assert.equal(secondsRemaining(c,now+hour+24*hour),0);
+ assert.equal(campaignClosed(c,now+hour),true);
+ assert.equal(campaignClosed({...c,pausedAt:new Date(now).toISOString()},now+hour),true);
+});
+test('zero before launch is not the final zero; a real future deadline remains separate',()=>{
+ const c={...campaign('BLACK','COUNTDOWN_24H',now+hour),ends_at:new Date(now+2*hour).toISOString()};
+ assert.equal(secondsRemaining(c,now+hour),0);
+ assert.equal(campaignClosed(c,now+hour),false);
+ assert.equal(secondsRemaining({...c,status:'LIVE'},now+hour),3600);
+ assert.equal(campaignClosed(c,now+2*hour),true);
 });

@@ -945,6 +945,19 @@ function HomePageBody() {
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [publicHeroProducts, setPublicHeroProducts] = useState<Product[]>([]);
   const campaign=usePublicCampaign();
+  const prevLiveCampaign=useRef<Campaign|null>(null);
+  const [promoRefresh,setPromoRefresh]=useState(0);
+  useEffect(()=>{
+    const previous=prevLiveCampaign.current;
+    const next=campaign?.status==="LIVE"?campaign:null;
+    prevLiveCampaign.current=next;
+    if(!previous||previous.id===next?.id)return;
+    const oldIds=new Set(previous.entries.map(e=>e.product));
+    setAllProducts(list=>list.filter(p=>!oldIds.has(p._id)));
+    setPublicHeroProducts(list=>list.filter(p=>!oldIds.has(p._id)));
+    setPromoRefresh(n=>n+1);
+  },[campaign]);
+
   const campaignOnly=searchParams?.get("campana")==="1";
   useEffect(()=>{if(campaignOnly&&campaign?.status==="LIVE")document.getElementById("offers")?.scrollIntoView({block:"start"});},[campaignOnly,campaign?.status]);
   const [featuredBusinesses, setFeaturedBusinesses] = useState<FeaturedBusiness[]>([]);
@@ -1130,7 +1143,7 @@ function HomePageBody() {
     const readProducts = async (kind: string, limit: string): Promise<Product[]> => {
       const response = await fetch(
         `${API}/products/${kind}?${buildLocationParams({ ...filters, limit })}`,
-        { signal: controller.signal }
+        { signal: controller.signal, cache:"no-store" }
       );
       if (!response.ok) throw new Error(`Products: ${response.status}`);
       const data = await response.json();
@@ -1141,7 +1154,7 @@ function HomePageBody() {
     const randomRequest = readProducts("random", "40");
     const genericRequest = fetch(
       `${API}/products?${buildLocationParams({ ...filters, limit: "50" })}`,
-      { signal: controller.signal }
+      { signal: controller.signal, cache:"no-store" }
     )
       .then((response) => response.ok ? response.json() : null)
       .then((data) => Array.isArray(data?.products) ? data.products as Product[] : []);
@@ -1156,7 +1169,7 @@ function HomePageBody() {
       setLoading(false);
     }).finally(() => clearTimeout(timeout));
     return () => { active = false; clearTimeout(timeout); controller.abort(); };
-  }, [currentUserId, userHasLoc, userRadius, activeCategory, searchParam, retry, searchParam ? nearbyBizRadius : 0, nearbyLat?.toFixed(3), nearbyLng?.toFixed(3)]);
+  }, [currentUserId, userHasLoc, userRadius, activeCategory, searchParam, retry, promoRefresh, searchParam ? nearbyBizRadius : 0, nearbyLat?.toFixed(3), nearbyLng?.toFixed(3)]);
   useEffect(() => { if (!allProducts.length) return; const token = typeof window !== "undefined" ? localStorage.getItem("marketplace_token") : null; if (!token) { setReportedProductIds(new Set()); return; } const productIds = allProducts.filter((p) => !p._isFeatured).map((p) => p._id); if (!productIds.length) return; fetch(`${API}/reports/batch-check`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ productIds }) }).then((r) => (r.ok ? r.json() : null)).then((data) => { if (data?.reportedIds) setReportedProductIds(new Set(data.reportedIds as string[])); }).catch(() => {}); }, [allProducts]);
   useEffect(() => {
     let active = true;
@@ -1203,7 +1216,7 @@ function HomePageBody() {
       controllers.forEach((controller) => controller.abort());
       controllers.clear();
     };
-  }, []);
+  }, [promoRefresh]);
 
   useEffect(() => { fetch(`${API}/products/featured-businesses`).then((r) => r.json()).then((data) => setFeaturedBusinesses(Array.isArray(data) ? data : [])).catch(() => setFeaturedBusinesses([])); }, []);
 
