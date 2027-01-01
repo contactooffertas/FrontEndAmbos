@@ -43,18 +43,17 @@ export default function LodgingDestinationPicker({config,student,value,onChange}
   }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"No pudimos confirmar la dirección.")}
   finally{if(!controller.signal.aborted)setBusy(false);}
  }
- return <section className="ld-destination mt-5 grid gap-3 rounded-2xl border border-orange-200 bg-white p-3 sm:p-4">
-  <h2 className="flex items-center gap-2 text-lg font-bold text-[#12344d]"><MapPin size={21} className="shrink-0 text-[#EA580C]"/>{student?"¿Dónde vas a estudiar?":"¿A dónde vas?"}</h2>
+ return <section className={`ld-destination ${student?"ld-study-destination":"ld-simple-destination"} grid gap-2`}>
+  <h2 className="flex items-center gap-2 text-base font-bold text-[#12344d]"><MapPin size={20} className="shrink-0 text-[#EA580C]"/>{student?"¿Dónde vas a estudiar?":"Ingresá la dirección de tu destino"}</h2>
   {value?<div className="ld-destination-selected"><div><small>Destino elegido</small><strong>{value.label}</strong></div><button type="button" className="ld-destination-change" onClick={()=>{cancel();onChange(null);setQuery("");}}><X size={17}/> Cambiar</button></div>:<>
-   <p className="text-sm text-slate-600">{student?"Buscá una universidad, facultad, calle y altura o esquina.":"Ingresá la dirección de tu trabajo, visita o actividad para encontrar alojamientos cerca."}</p>
    <form className="ld-search-form" onSubmit={e=>{e.preventDefault();void search();}}>
     <input aria-label="Buscar destino" className={field} placeholder={student?"Ej.: UNR, Francia y Santa Fe":"Ej.: Córdoba 1200, Rosario"} value={query} maxLength={150} onChange={e=>{cancel();setQuery(e.target.value);}}/>
-    <button disabled={busy} type="submit" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-3 font-bold text-white"><Search size={18}/><span>{busy?"Buscando…":"Buscar destino"}</span></button>
+    <button disabled={busy} type="submit" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-3 font-bold text-white"><Search size={18}/><span>{busy?"Buscando…":"Buscar"}</span></button>
    </form>
    {options.length>0&&<div aria-label="Direcciones encontradas" className="grid gap-2">{options.map((item,i)=><button key={item.placeId||i} type="button" onClick={()=>void select(item)} className="ld-destination-option"><MapPin size={18} className="shrink-0 text-[#EA580C]"/><span>{item.label||item.address||"Elegir punto"}</span></button>)}</div>}
    {student&&<label className="grid min-w-0 gap-1 text-sm font-semibold">O elegí una institución<select className={field} value="" onChange={e=>{const i=config.institutions.find(x=>x.slug===e.target.value);const g=config.groups?.find(x=>x.slug===e.target.value);if(i)choose({kind:"institution",slug:i.slug,label:i.name});else if(g)choose({kind:"group",slug:g.slug,label:g.name});}}><option value="">Universidades, facultades y colegios</option>{config.groups?.map(g=><option key={g.slug} value={g.slug}>{g.name}</option>)}{config.institutions.map(i=><option key={i.slug} value={i.slug}>{i.name}</option>)}</select></label>}
   </>}
   {error&&<p role="status" className="rounded-xl bg-orange-50 p-3 text-sm font-medium text-orange-900">{error}</p>}
-  <p className="text-xs text-slate-600">Calculamos desde el hospedaje hasta tu destino, no desde tu ubicación actual.</p>
+  {!value&&<p className="text-xs text-slate-600">{student?"Buscá una facultad o dirección de referencia.":"Opcional: ordená los alojamientos cerca del lugar al que vas."}</p>}
  </section>;
 }
