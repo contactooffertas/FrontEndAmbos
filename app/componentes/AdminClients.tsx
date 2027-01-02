@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {UserPlus,Users,Eye,EyeOff,Copy,Search,Store,CheckCircle,RefreshCw} from "lucide-react";
+import {confirmAdminRemoval} from "../lib/adminRemoval";
+import {Trash2,UserPlus,Users,Eye,EyeOff,Copy,Search,Store,CheckCircle,RefreshCw} from "lucide-react";
 type Client={_id:string;name:string;email:string;whatsapp:string;contactAddress:string;role:string;businessId?:string|null;pendingPassword:boolean;blocked:boolean;createdAt:string};
 type Result={clients:Client[];total:number;registered:number;pending:number;pages:number};
 type Request=(path:string,options?:RequestInit)=>Promise<any>;
@@ -53,7 +54,14 @@ export default function AdminClients({request}:{request:Request}){
  }
  async function seller(c:Client){
    setBusy(c._id);setError("");
-   try{await request("/clients/"+c._id+"/seller",{method:"PATCH"});setStatus("Perfil habilitado como negocio. Podés iniciar sesión con su clave temporal para preparar la tienda.");refresh();}catch(err){setError(err instanceof Error?err.message:"No se pudo habilitar.");}finally{setBusy("");}
+   try{await request("/clients/"+c._id+"/seller",{method:"PATCH"});setStatus("Perfil habilitado como negocio. Ya tiene los mismos accesos comerciales que los demás negocios.");refresh();}catch(err){setError(err instanceof Error?err.message:"No se pudo habilitar.");}finally{setBusy("");}
+ }
+ async function remove(c:Client){
+   if(busy)return;
+   setBusy(c._id);setError("");setStatus("");setVisible(null);setCreated(null);
+   try{if(await confirmAdminRemoval(request,"users",c._id,c.name)){setStatus("Cliente y cuenta eliminados.");refresh();}}
+   catch(err){setError(err instanceof Error?err.message:"No se pudo confirmar la baja.");refresh();}
+   finally{setBusy("");}
  }
  return <>
    <section className="adm-card" style={{display:"grid",gap:16,minWidth:0}}>
@@ -92,7 +100,8 @@ export default function AdminClients({request}:{request:Request}){
        {visible?.id===c._id&&c.pendingPassword&&<div style={{padding:10,borderRadius:8,background:"var(--adm-border)",display:"grid",gap:8}}><strong>{visible.password}</strong><button type="button" className="adm-btn-sm" style={actionStyle} onClick={()=>copy("Correo: "+c.email+"\nContraseña temporal: "+visible.password)}><Copy size={15}/> Copiar acceso</button></div>}
        {c.pendingPassword&&<button type="button" className="adm-btn-sm orange" style={actionStyle} disabled={!!busy} onClick={()=>reveal(c)}>{visible?.id===c._id?<EyeOff size={16}/>:<Eye size={16}/>} {visible?.id===c._id?"Ocultar clave":"Ver contraseña temporal"}</button>}
        {!c.pendingPassword&&<span className="adm-muted">La clave personal del titular no es accesible.</span>}
-       {c.pendingPassword&&!c.blocked&&c.role==="user"&&<button type="button" className="adm-btn-sm green" style={actionStyle} disabled={!!busy} onClick={()=>seller(c)}><Store size={16}/> Habilitar perfil de negocio</button>}
+       {!c.blocked&&c.role==="user"&&<button type="button" className="adm-btn-sm green" style={actionStyle} disabled={!!busy} onClick={()=>seller(c)}><Store size={16}/> Habilitar perfil de negocio</button>}
+       <button type="button" className="adm-btn-sm adm-remove-action red" disabled={!!busy||c.role==="admin"} onClick={()=>remove(c)}><Trash2 size={16}/> Eliminar cliente y cuenta</button>
      </article>)}
      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><button className="adm-btn-sm" disabled={page<=1||loading} onClick={()=>{setVisible(null);setPage(v=>v-1)}}>Anterior</button><span>Página {page} de {data.pages}</span><button className="adm-btn-sm" disabled={page>=data.pages||loading} onClick={()=>{setVisible(null);setPage(v=>v+1)}}>Siguiente</button></div>
    </section>

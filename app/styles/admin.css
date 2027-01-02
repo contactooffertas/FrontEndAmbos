@@ -1192,3 +1192,16 @@
     font-size: 0.95rem !important;
   }
 }
+
+/* Dashboard shortcuts use the same permissions and destinations as the sidebar. */
+.adm-quick-section{margin:0 0 18px;padding:16px}
+.adm-quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr));gap:10px;margin-top:12px}
+.adm-root .adm-quick-link{display:flex;align-items:center;gap:9px;min-width:0;min-height:54px;height:auto;padding:10px 12px;border:1px solid var(--adm-border2);border-radius:12px;color:var(--adm-text);background:var(--adm-surface);font:650 .84rem/1.25 system-ui,sans-serif;text-decoration:none;text-align:left;cursor:pointer}
+.adm-quick-link:hover,.adm-quick-link:focus-visible{border-color:#f97316;outline-color:#f97316}
+.adm-quick-link>svg{flex-shrink:0;color:#d65b0c}
+.adm-quick-link>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.adm-quick-link>small{font-weight:800;background:#ffead6;color:#9a3500;border-radius:8px;padding:3px 6px}
+.adm-quick-link .adm-quick-arrow{color:var(--adm-muted2)}
+.adm-root .adm-remove-action{min-width:0;min-height:42px;height:auto;flex:0 1 auto;justify-content:center;white-space:normal;line-height:1.2}
+@media(max-width:700px){.adm-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adm-root .adm-quick-link{padding:10px 8px;min-height:52px;font-size:.79rem}.adm-quick-link .adm-quick-arrow{display:none}}
+@media(max-width:340px){.adm-quick-grid{grid-template-columns:1fr}}

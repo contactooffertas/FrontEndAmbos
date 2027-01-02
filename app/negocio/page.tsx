@@ -6,7 +6,7 @@ import MarketImage from "../componentes/MarketImage";
 // app/negocio/[id]/page.tsx
 
 import { useAuth } from "../context/authContext";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import MainLayout from "../componentes/MainLayout";
 import "../styles/negocio.css";
 import "../styles/negocio-products.css";
@@ -55,11 +55,11 @@ const LEGACY_BUSINESS_CATEGORY_ALIASES: Record<string, string> = {
   automotor: "automotriz",
 };
 
-function normalizeBusinessCategories(values?: string[], definitions = MARKET_CATEGORIES): string[] {
-  const valid = new Set(definitions.map((category) => category.slug));
+function normalizeBusinessCategories(values?: string[], definitions?: typeof MARKET_CATEGORIES): string[] {
+  const valid = definitions ? new Set(definitions.map((category) => category.slug)) : null;
   return (values || [])
     .map((value) => LEGACY_BUSINESS_CATEGORY_ALIASES[value] || value)
-    .filter((value, index, list) => valid.has(value) && list.indexOf(value) === index)
+    .filter((value, index, list) => (!valid || valid.has(value)) && list.indexOf(value) === index)
     .slice(0, 2);
 }
 
@@ -129,6 +129,7 @@ function CategorySelector({ selected, onChange, categoryDefs }: { selected: stri
         Categorias del negocio <span style={{ fontWeight: 400, marginLeft: 4 }}>({selected.length}/2)</span>
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.45rem" }}>
+        {selected.filter(slug => !categoryDefs.some(c => c.slug === slug)).map(slug => <button key={slug} type="button" onClick={() => toggle(slug)} style={{padding:"8px",borderRadius:12}}>Quitar categoría no disponible: {slug}</button>)}
         {categoryDefs.map(({ slug, name, iconName }) => {
           const active   = selected.includes(slug);
           const disabled = !active && selected.length >= 2;
@@ -353,7 +354,8 @@ function ReviewSubmitModal({
 // ─────────────────────────────────────────────────────────────────────────────
 export default function NegocioPage() {
   const { user } = useAuth();
-  const { categories: marketCategories } = useMarketCategories();
+  const userId = user?.id;
+  const { categories: marketCategories, loading: categoryLoading } = useMarketCategories();
   const businessCategoryDefs = useMemo(
     () => marketCategories.some((category) => category.slug === SUPERMARKET_SLUG)
       ? marketCategories
@@ -365,6 +367,8 @@ export default function NegocioPage() {
   const bizIdParam = params?.id as string | undefined;
 
   const [business, setBusiness]               = useState<Business>(negocioVacio);
+  const savedBusiness = useRef<Business>(negocioVacio);
+  const logoReader = useRef<FileReader | null>(null);
   const [editing, setEditing]                 = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [token, setToken]                     = useState<string | null | undefined>(undefined);
@@ -410,39 +414,44 @@ export default function NegocioPage() {
   }, [loading, official]);
 
   useEffect(() => {
-    if (token === undefined) return;
-    if (!bizIdParam && !token) return;
+    if (token === undefined || (token && !userId)) return;
+    if (!bizIdParam && !token) { setLoading(false); return; }
+    const ctrl = new AbortController();
+    setLoading(true);
+    setEditing(false);
+    logoReader.current?.abort();
+    setSelectedFile(null); setLogoPreview(null); setBizLocation(null);
     const fetchBusiness = async () => {
       try {
-        if (bizIdParam) {
-          const res = await fetch(`${API}/business/${bizIdParam}`);
-          if (res.ok) {
-            const data = await res.json();
-            setBusiness(data);
-            setSelectedCategories(normalizeBusinessCategories(data.categories, businessCategoryDefs));
-            const userId = (user as any)?._id || (user as any)?.id;
-            setIsOwner(data.owner === userId || data.owner?._id === userId);
-            if (data.location?.coordinates?.length)
-              setBizLocation({ lat: data.location.coordinates[1], lng: data.location.coordinates[0], address: data.address || "" });
-          }
+        const res = await fetch(bizIdParam ? `${API}/business/${bizIdParam}` : `${API}/business/my-business`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          signal: ctrl.signal,
+        });
+        if (ctrl.signal.aborted) return;
+        if (res.ok) {
+          const data = await res.json();
+          if (ctrl.signal.aborted) return;
+          savedBusiness.current = data;
+          setBusiness(data);
+          setSelectedCategories(normalizeBusinessCategories(data.categories));
+          setIsOwner(!bizIdParam || data.owner === userId || data.owner?._id === userId);
+          if (data.location?.coordinates?.length)
+            setBizLocation({ lat: data.location.coordinates[1], lng: data.location.coordinates[0], address: data.address || "" });
+        } else if (!bizIdParam && res.status === 404) {
+          savedBusiness.current = negocioVacio;
+          setIsOwner(true); setBusiness(negocioVacio); setSelectedCategories([]); setEditing(true);
         } else {
-          setIsOwner(true);
-          const res = await fetch(`${API}/business/my-business`, { headers: { Authorization: `Bearer ${token}` } });
-          if (res.ok) {
-            const data = await res.json();
-            setBusiness(data);
-            setSelectedCategories(normalizeBusinessCategories(data.categories, businessCategoryDefs));
-            if (data.location?.coordinates?.length)
-              setBizLocation({ lat: data.location.coordinates[1], lng: data.location.coordinates[0], address: data.address || "" });
-          } else if (res.status === 404) {
-            setBusiness(negocioVacio); setSelectedCategories([]); setEditing(true);
-          }
+          savedBusiness.current = negocioVacio;
+          setBusiness(negocioVacio); setSelectedCategories([]); setIsOwner(false);
+          showToast("error", "No se pudo cargar el negocio. Volvé a intentar.");
         }
-      } catch (e) { console.error(e); }
-      finally { setLoading(false); }
+      } catch (e) {
+        if (!ctrl.signal.aborted) { setIsOwner(false); showToast("error", "No se pudo cargar el negocio."); }
+      } finally { if (!ctrl.signal.aborted) setLoading(false); }
     };
-    fetchBusiness();
-  }, [token, bizIdParam, user, businessCategoryDefs]);
+    void fetchBusiness();
+    return () => ctrl.abort();
+  }, [token, bizIdParam, userId]);
 
   useEffect(() => {
     if (!bizIdParam || !token) return;
@@ -495,14 +504,18 @@ export default function NegocioPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setSelectedFile(file);
+    logoReader.current?.abort();
     const reader = new FileReader();
+    logoReader.current = reader;
     reader.onload = () => setLogoPreview(reader.result as string);
     reader.readAsDataURL(file);
   };
 
   const handleSave = async () => {
-    if (!token) return;
+    if (!token || saving) return;
     setLocationError("");
+    if (!official && !business.name.trim()) { showToast("error", "Ingresá el nombre del negocio."); return; }
+    if (categoryLoading || selectedCategories.some(slug => !businessCategoryDefs.some(c => c.slug === slug))) { showToast("error", "Revisá las categorías vigentes antes de guardar."); return; }
     if (!business.phone.trim()) { showToast("error", "El numero de celular es obligatorio."); return; }
     if (containsForbiddenContent(business.name, business.description, business.city, bizLocation?.address)) {
       showToast("error", "El contenido contiene palabras o expresiones no permitidas.");
@@ -527,7 +540,8 @@ export default function NegocioPage() {
       const res = await fetch(`${API}/business`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Error guardando");
-      setBusiness(data); setSelectedCategories(normalizeBusinessCategories(data.categories, businessCategoryDefs));
+      savedBusiness.current = data;
+      setBusiness(data); setSelectedCategories(normalizeBusinessCategories(data.categories));
       window.dispatchEvent(new Event("rm-business-updated"));
       setEditing(false); setSelectedFile(null); setLogoPreview(null);
       showToast("success", esNuevo ? "Negocio creado!" : "Negocio actualizado!");
@@ -536,10 +550,12 @@ export default function NegocioPage() {
   };
 
   const handleCancelEdit = () => {
+    const original = savedBusiness.current;
+    logoReader.current?.abort();
+    setBusiness(original);
     setEditing(false); setSelectedFile(null); setLogoPreview(null); setLocationError("");
-    setSelectedCategories(normalizeBusinessCategories(business.categories, businessCategoryDefs));
-    if (business.location?.coordinates?.length)
-      setBizLocation({ lat: business.location.coordinates[1], lng: business.location.coordinates[0], address: business.address || "" });
+    setSelectedCategories(normalizeBusinessCategories(original.categories));
+    setBizLocation(original.location?.coordinates?.length ? { lat: original.location.coordinates[1], lng: original.location.coordinates[0], address: original.address || "" } : null);
   };
 
   const requireAuth = async () => {

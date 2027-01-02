@@ -135,16 +135,18 @@ export default function MisProductosPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
+    let active = true;
     fetchProducts();
     const token = localStorage.getItem("marketplace_token");
     fetch(`${API}/business/my-business`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
       .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((business) => setBusinessCategories(Array.isArray(business.categories) ? business.categories : []))
-      .catch(() => setBusinessCategories([]));
-  }, [user, fetchProducts]);
+      .then((business) => { if (active) setBusinessCategories(Array.isArray(business.categories) ? business.categories : []); })
+      .catch(() => { if (active) setBusinessCategories(prev => prev ?? []); });
+    return () => { active = false; };
+  }, [user?.id, user?.businessId, fetchProducts]);
 
   const openCreate = () => { setEditTarget(null); setModalOpen(true); };
   const openEdit   = (p: Product) => { setEditTarget(p); setModalOpen(true); };

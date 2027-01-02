@@ -4,6 +4,7 @@ import type {Category} from "../lib/db";
 const API=process.env.NEXT_PUBLIC_API_URL||"https://new-backend-lovat.vercel.app/api";
 let cached:Category[]|null=null;
 let cacheAt=0;
+const emptyCategories:Category[]=[];
 let pending:Promise<void>|null=null;
 const listeners=new Set<(categories:Category[])=>void>();
 let interval:ReturnType<typeof setInterval>|undefined;
@@ -13,15 +14,17 @@ function refresh(force=false){
  pending=fetch(API+"/search/categories",{cache:"no-store"}).then(async res=>{
   if(!res.ok)throw Error("categorías");
   const data=await res.json();if(!Array.isArray(data.categories))throw Error("categorías");
-  cached=data.categories.map((item:{_id?:string;id?:string;name:string;slug:string;iconName:string},i:number)=>({id:String(item._id||item.id||i),name:item.name,slug:item.slug,iconName:({electronica:"Electronica",tecnologia:"Monitor",lavanderia:"Lavanderia",hospedaje:"Hotel"} as Record<string,string>)[item.slug]||item.iconName||"Tag"}));cacheAt=Date.now();listeners.forEach(fn=>fn(cached!));
- }).catch(()=>{cached=[];cacheAt=0;listeners.forEach(fn=>fn([]));}).finally(()=>{pending=null;});
+  const next:Category[]=data.categories.map((item:{_id?:string;id?:string;name:string;slug:string;iconName:string},i:number)=>({id:String(item._id||item.id||i),name:item.name,slug:item.slug,iconName:({electronica:"Electronica",tecnologia:"Monitor",lavanderia:"Lavanderia",hospedaje:"Hotel"} as Record<string,string>)[item.slug]||item.iconName||"Tag"}));
+  if(!cached||JSON.stringify(cached)!==JSON.stringify(next))cached=next;
+  cacheAt=Date.now();listeners.forEach(fn=>fn(cached!));
+ }).catch(()=>{cacheAt=0;listeners.forEach(fn=>fn(cached||emptyCategories));}).finally(()=>{pending=null;});
  return pending;
 }
 function visibleRefresh(){if(document.visibilityState==="visible")void refresh();}
 function invalidate(){cacheAt=0;void refresh(true);}
 function storage(e:StorageEvent){if(e.key==="rm-category-revision")invalidate();}
 export function useMarketCategories(){
- const [categories,setCategories]=useState<Category[]>(()=>cached||[]);
+ const [categories,setCategories]=useState<Category[]>(()=>cached||emptyCategories);
  const [loading,setLoading]=useState(!cached);
  useEffect(()=>{
   const listener=(items:Category[])=>{setCategories(items);setLoading(false);};

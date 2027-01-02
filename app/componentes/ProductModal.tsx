@@ -37,7 +37,7 @@ export default function ProductModal({
   loading,
   allowedCategorySlugs,
 }: Props) {
-  const { categories } = useMarketCategories();
+  const { categories, loading: categoriesLoading } = useMarketCategories();
   const allowedCategories = allowedCategorySlugs === undefined
     ? categories
     : categories.filter((category) => allowedCategorySlugs.includes(category.slug));
@@ -45,7 +45,7 @@ export default function ProductModal({
     name: "",
     price: "",
     discount: "0",
-    category: "electronica",
+    category: "",
     description: "",
     stock: "10",
     deliveryRadius: "0", // ✅ default: sin límite
@@ -54,15 +54,21 @@ export default function ProductModal({
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Initialize only when opening a different product, never on background refreshes.
+  const initialized = useRef<string | null>(null);
+  const imageReader = useRef<FileReader | null>(null);
   useEffect(() => {
+    if (!open) { initialized.current = null; imageReader.current?.abort(); return; }
+    const key = initial?._id || "new";
+    if (initialized.current === key) return;
+    initialized.current = key;
+    imageReader.current?.abort();
     if (initial) {
       setForm({
         name: initial.name,
         price: String(initial.price),
         discount: String(initial.discount ?? 0),
-        category: allowedCategories.some((category) => category.slug === initial.category)
-          ? initial.category
-          : (allowedCategories[0]?.slug || ""),
+        category: initial.category || "",
         description: initial.description || "",
         stock: String(initial.stock),
         deliveryRadius: String(initial.deliveryRadius ?? 0), // ✅ carga el valor real al editar
@@ -76,7 +82,7 @@ export default function ProductModal({
         name: "",
         price: "",
         discount: "0",
-        category: allowedCategories[0]?.slug || "",
+        category: "",
         description: "",
         stock: "10",
         deliveryRadius: "0",
@@ -84,13 +90,22 @@ export default function ProductModal({
       setImagePreview(null);
     }
     setImageFile(null);
-  }, [initial, open, allowedCategorySlugs, categories]);
+  }, [initial, open]);
+
+  const firstCategory = allowedCategories[0]?.slug;
+  useEffect(() => {
+    if (open && firstCategory) setForm(previous => previous.category ? previous : {...previous, category: firstCategory});
+  }, [open, firstCategory, initial?._id]);
+  const validCategory = allowedCategories.some(category => category.slug === form.category);
+  useEffect(() => () => imageReader.current?.abort(), []);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setImageFile(file);
+    imageReader.current?.abort();
     const reader = new FileReader();
+    imageReader.current = reader;
     reader.onload = () => setImagePreview(reader.result as string);
     reader.readAsDataURL(file);
   };
@@ -106,6 +121,7 @@ export default function ProductModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
 
     if (!initial && !imageFile) {
       const Swal = (await import("sweetalert2")).default;
@@ -129,7 +145,7 @@ export default function ProductModal({
       return;
     }
 
-    if (!form.category) {
+    if (!validCategory) {
       const Swal = (await import("sweetalert2")).default;
       await Swal.fire({
         icon: "warning",
@@ -155,16 +171,17 @@ export default function ProductModal({
   if (!open) return null;
 
   return (
-    <div className="mp-modal-overlay" onClick={onClose}>
-      <div className="mp-modal" onClick={(e) => e.stopPropagation()}>
+    <div className="mp-modal-overlay" onClick={() => { if (!loading) onClose(); }}>
+      <div className="mp-modal" role="dialog" aria-modal="true" aria-labelledby="mp-dialog-title" onClick={(e) => e.stopPropagation()}>
         <div className="mp-modal-header">
-          <h2>{initial ? "Editar producto" : "Nuevo producto"}</h2>
-          <button className="mp-modal-close" onClick={onClose}>
+          <h2 id="mp-dialog-title">{initial ? "Editar producto" : "Nuevo producto"}</h2>
+          <button type="button" aria-label="Cerrar" disabled={loading} className="mp-modal-close" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="mp-modal-form">
+          <div className="mp-modal-fields">
           {/* Image Upload */}
           <div
             className="mp-image-upload"
@@ -346,6 +363,8 @@ export default function ProductModal({
                 );
               })}
             </div>
+            {categoriesLoading && <small role="status">Cargando categorías…</small>}
+            {!categoriesLoading && !validCategory && <small role="status" className="mp-field-hint">Elegí una categoría disponible de tu negocio para guardar. Los otros datos se conservan.</small>}
             {allowedCategorySlugs === undefined ? (
               <small className="mp-field-hint">Como supermercado, podés publicar productos en cualquier categoría.</small>
             ) : (
@@ -367,6 +386,7 @@ export default function ProductModal({
             />
           </div>
 
+          </div>
           <div className="mp-modal-footer">
             <button
               type="button"
@@ -376,7 +396,7 @@ export default function ProductModal({
             >
               Cancelar
             </button>
-            <button type="submit" className="mp-btn-submit" disabled={loading}>
+            <button type="submit" className="mp-btn-submit" disabled={loading || !validCategory || categoriesLoading}>
               {loading
                 ? "Guardando..."
                 : initial

@@ -1,5 +1,6 @@
 'use client';
 import AdminClients from '../componentes/AdminClients';
+import { confirmAdminRemoval } from '../lib/adminRemoval';
 import MarketImage from "../componentes/MarketImage";
 import { LicenseAdmin } from "../servicios/License";
 
@@ -70,7 +71,7 @@ interface DeliveryReviewRow { _id: string; businessName?: string; shippedAt?: st
 
 interface Stats { totalUsers: number; totalBusinesses: number; totalProducts: number; activeFeaturedBiz: number; activeFeaturedProducts: number; blockedUsers: number; blockedBusinesses: number; recentUsers: any[]; }
 interface UserRow { _id: string; name: string; email: string; role: string; blocked?: boolean; createdAt: string; }
-interface BusinessRow { _id: string; name: string; city: string; logo?: string; verified: boolean; blocked: boolean; blockedReason?: string; owner: { name: string; email: string }; featuredInfo?: any; featuredProductsCount?: number; strikeCount?: number; suspended?: boolean; cuotaSuscriptor?: boolean; fechaPago?: string; fechaFinaliza?: string; }
+interface BusinessRow { _id: string; name: string; city: string; logo?: string; verified: boolean; blocked: boolean; blockedReason?: string; owner: { name: string; email: string; role?: string }; virtualStore?: boolean; featuredInfo?: any; featuredProductsCount?: number; strikeCount?: number; suspended?: boolean; cuotaSuscriptor?: boolean; fechaPago?: string; fechaFinaliza?: string; }
 interface FeaturedBizRow { _id: string; business: { _id: string; name: string; city: string; logo?: string; owner: { name: string } }; type: string; startDate: string; endDate: string; note?: string; addedBy?: { name: string }; paid: boolean; days: number; }
 interface FeaturedProductRow { _id: string; name: string; price: number; image?: string; category?: string; featured: boolean; featuredPaid: boolean; featuredDays: number; featuredUntil?: string; businessId?: { _id: string; name: string; city: string; logo?: string; blocked?: boolean; }; }
 interface BizProduct { _id: string; name: string; price: number; image?: string; category?: string; featured: boolean; featuredPaid: boolean; featuredDays: number; featuredUntil?: string; isActivelyFeatured?: boolean; }
@@ -265,6 +266,7 @@ export default function AdminPage() {
   }, []);
 
   const [failure,setFailure]=useState('');
+  const [removing,setRemoving]=useState('');
   const [revision,refreshPanel]=useState(0);
   const reloadPanel=()=>refreshPanel(n=>n+1);
   const completeDelivery = async (orderId: string) => {
@@ -338,6 +340,31 @@ export default function AdminPage() {
     },400);
     return ()=>{clearTimeout(timer);ctrl.abort()};
   },[prodSearch,toast]);
+
+  const removeEntry = async (kind: "users" | "businesses", id: string, name: string) => {
+    if (removing) return;
+    setRemoving(id);
+    try {
+      if (!await confirmAdminRemoval(apiFetch, kind, id, name)) return;
+      if (kind === "users") {
+        setUsers(prev => prev.filter(u => u._id !== id));
+        setUserDetail(null); setRecentUserDetail(null);
+      } else {
+        setBusinesses(prev => prev.filter(b => b._id !== id));
+        setBizDetail(null);
+      }
+      reloadPanel();
+      toast("success", kind === "users" ? "Cuenta eliminada" : "Negocio eliminado. La cuenta sigue activa.");
+    } catch (e: any) {
+      const Swal = (await import("sweetalert2")).default;
+      await Swal.fire({icon:"error",title:"No se pudo confirmar la baja",text:e.message,confirmButtonText:"Entendido",confirmButtonColor:"#f97316"});
+      reloadPanel();
+    } finally { setRemoving(""); }
+  };
+  const removeButton = (kind: "users" | "businesses", id: string, name: string, protectedEntry: boolean) =>
+    <button type="button" className="adm-btn-sm adm-remove-action red" disabled={protectedEntry || !!removing}
+      title={protectedEntry ? "Cuenta o negocio administrativo protegido" : undefined}
+      onClick={() => removeEntry(kind,id,name)}><Trash2 size={15}/>{removing === id ? "Procesando…" : "Eliminar"}</button>;
 
   // Usuarios
   const blockUser = async (id: string, name: string, cur: boolean) => {
@@ -673,6 +700,10 @@ export default function AdminPage() {
     { id: 'announcements',    icon: Bell,              label: 'Anuncios' },
   ];
 
+  const openSection = (id: Tab) => {
+    if (id === 'campaigns') router.push('/campanas');
+    else { setTab(id); window.scrollTo({top:0, behavior:'auto'}); }
+  };
   const badgeColor = (id: Tab) => id === 'product-reviews' ? '#f59e0b' : id === 'subscribers' ? '#f97316' : '#ef4444';
 
   const statusInfo = (s: string) => {
@@ -701,7 +732,7 @@ export default function AdminPage() {
         </div>
         <nav className="adm-nav">
           {navItems.map(({ id, icon: Icon, label, badge }) => (
-            <button key={id} className={`adm-nav-item ${tab === id ? 'active' : ''}`} onClick={() => id === 'campaigns' ? router.push('/campanas') : setTab(id)} style={{ position: 'relative' }}>
+            <button key={id} className={`adm-nav-item ${tab === id ? 'active' : ''}`} onClick={() => openSection(id)} style={{ position: 'relative' }}>
               <Icon size={17} /><span>{label}</span>
               {badge !== undefined && badge > 0 && (
                 <span style={{ position: 'absolute', top: 6, right: 8, background: badgeColor(id), color: '#fff', borderRadius: '50%', width: 17, height: 17, fontSize: '0.65rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -747,7 +778,7 @@ export default function AdminPage() {
           {navItems.map(({ id, icon: Icon, label, badge }) => (
             <button
               key={id}
-              onClick={() => id === 'campaigns' ? router.push('/campanas') : setTab(id)}
+              onClick={() => openSection(id)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0,
                 padding: '0.5rem 0.9rem', borderRadius: 999, whiteSpace: 'nowrap',
@@ -778,6 +809,18 @@ export default function AdminPage() {
         {tab === 'identities' && <AdminIdentities/>}
 
         {/* ════ DASHBOARD ════ */}
+        {tab === 'dashboard' && <section className="adm-card adm-quick-section">
+          <h2 className="adm-card-title"><LayoutDashboard size={19}/> Accesos rápidos</h2>
+          <div className="adm-quick-grid">
+            {navItems.filter(item => item.id !== 'dashboard').map(({id,icon:Icon,label,badge}) =>
+              <button type="button" key={id} className="adm-quick-link" onClick={() => openSection(id)}>
+                <Icon size={21}/><span>{label}</span>{!!badge && <small>{badge}</small>}<ChevronRight size={15} className="adm-quick-arrow"/>
+              </button>
+            )}
+            <Link className="adm-quick-link" href="/hospedaje/admin"><Store size={21}/><span>Revisar hospedajes</span><ChevronRight size={15} className="adm-quick-arrow"/></Link>
+            <Link className="adm-quick-link" href="/cadeteria/admin"><Truck size={21}/><span>Administrar cadetería</span><ChevronRight size={15} className="adm-quick-arrow"/></Link>
+          </div>
+        </section>}
         {(tab === 'dashboard' || tab === 'funnel') && <CookieMetrics />}
         {tab === 'dashboard' && stats && (
           <div className="adm-content">
@@ -856,7 +899,7 @@ export default function AdminPage() {
                             <td className="adm-muted">{u.email}</td>
                             <td><select className={`adm-role-select adm-role-${u.role}`} value={u.role} onChange={e => changeRole(u._id, e.target.value)} disabled={u.role === 'admin'}><option value="user">user</option><option value="seller">seller</option><option value="admin">admin</option></select></td>
                             <td>{u.blocked ? <span className="adm-status blocked"><Ban size={12} /> Bloqueado</span> : <span className="adm-status active"><CheckCircle size={12} /> Activo</span>}</td>
-                            <td><button className={`adm-btn-sm ${u.blocked ? 'green' : 'red'}`} onClick={() => blockUser(u._id, u.name, !!u.blocked)} disabled={u.role === 'admin'}>{u.blocked ? <><CheckCircle size={13} /> Desbloquear</> : <><Ban size={13} /> Bloquear</>}</button></td>
+                            <td><div className="adm-action-group"><button className={`adm-btn-sm ${u.blocked ? 'green' : 'red'}`} onClick={() => blockUser(u._id, u.name, !!u.blocked)} disabled={u.role === 'admin'}>{u.blocked ? <><CheckCircle size={13} /> Desbloquear</> : <><Ban size={13} /> Bloquear</>}</button>{removeButton("users",u._id,u.name,u.role === "admin")}</div></td>
                           </tr>
                         ))}
                       </tbody>
@@ -897,6 +940,7 @@ export default function AdminPage() {
                           >
                             {u.blocked ? <><CheckCircle size={13} /> Desbloquear</> : <><Ban size={13} /> Bloquear</>}
                           </button>
+                          {removeButton('users',u._id,u.name,u.role === 'admin')}
                         </div>
                       </div>
                     ))}
@@ -944,6 +988,7 @@ export default function AdminPage() {
                               <button className="adm-btn-sm gold" onClick={() => openBizProdModal(b)}><Tag size={12} /> Dest. productos</button>
                               <button className="adm-btn-sm" style={{background:'rgba(249,115,22,0.12)',color:'#f97316',border:'1px solid rgba(249,115,22,0.3)'}} onClick={() => openFeatBiz(b)}><Crown size={12} /> Plan negocio</button>
                               <button className={`adm-btn-sm ${b.blocked ? 'green' : 'red'}`} onClick={() => openBlockBiz(b._id)}>{b.blocked ? <><CheckCircle size={12}/> Desbloquear</> : <><Ban size={12}/> Bloquear</>}</button>
+                              {removeButton('businesses',b._id,b.name,!!b.virtualStore || b.owner?.role === 'admin')}
                             </div></td>
                           </tr>
                         ))}
@@ -993,6 +1038,7 @@ export default function AdminPage() {
                           <button className={`adm-btn-sm ${b.blocked ? 'green' : 'red'}`} style={{ justifyContent: 'center' }} onClick={() => openBlockBiz(b._id)}>
                             {b.blocked ? <><CheckCircle size={11} /> Desbloquear</> : <><Ban size={11} /> Bloquear</>}
                           </button>
+                          {removeButton('businesses',b._id,b.name,!!b.virtualStore || b.owner?.role === 'admin')}
                         </div>
                       </div>
                     ))}
@@ -1593,6 +1639,7 @@ export default function AdminPage() {
           <div className="adm-detail-row"><span className="adm-detail-label">Estado</span><span className="adm-detail-val">{userDetail.blocked ? <span className="adm-status blocked"><Ban size={12} /> Bloqueado</span> : <span className="adm-status active"><CheckCircle size={12} /> Activo</span>}</span></div>
           <div className="adm-detail-row"><span className="adm-detail-label">Rol</span><span className="adm-detail-val"><select className={`adm-role-select adm-role-${userDetail.role}`} value={userDetail.role} onChange={e => changeRole(userDetail._id, e.target.value)} disabled={userDetail.role === 'admin'} style={{fontSize:'0.85rem',padding:'0.35rem 0.7rem'}}><option value="user">user</option><option value="seller">seller</option><option value="admin">admin</option></select></span></div>
           <div className="adm-modal-footer" style={{paddingTop:'0.75rem'}}>
+            {removeButton("users",userDetail._id,userDetail.name,userDetail.role === "admin")}
             <button className="adm-btn-cancel" onClick={() => setUserDetail(null)}>Cerrar</button>
             <button className={`adm-btn-confirm ${userDetail.blocked ? 'green' : 'red'}`} onClick={() => blockUser(userDetail._id, userDetail.name, !!userDetail.blocked)} disabled={userDetail.role === 'admin'}>{userDetail.blocked ? <><CheckCircle size={14} /> Desbloquear</> : <><Ban size={14} /> Bloquear</>}</button>
           </div>
@@ -1608,6 +1655,7 @@ export default function AdminPage() {
             <button className="adm-btn-sm gold" style={{justifyContent:'center',padding:'0.55rem'}} onClick={() => { setBizDetail(null); openBizProdModal(bizDetail); }}><Tag size={14} /> Destacar productos</button>
             <button className="adm-btn-sm" style={{justifyContent:'center',padding:'0.55rem',background:'rgba(249,115,22,0.12)',color:'#f97316',border:'1px solid rgba(249,115,22,0.3)'}} onClick={() => { setBizDetail(null); openFeatBiz(bizDetail); }}><Crown size={14} /> Plan negocio</button>
             <button className={`adm-btn-sm ${bizDetail.blocked ? 'green' : 'red'}`} style={{justifyContent:'center',padding:'0.55rem'}} onClick={() => { setBizDetail(null); openBlockBiz(bizDetail._id); }}>{bizDetail.blocked ? <><CheckCircle size={14}/> Desbloquear</> : <><Ban size={14}/> Bloquear</>}</button>
+            {removeButton("businesses",bizDetail._id,bizDetail.name,!!bizDetail.virtualStore || bizDetail.owner?.role === "admin")}
             <button className="adm-btn-cancel" style={{textAlign:'center'}} onClick={() => setBizDetail(null)}>Cerrar</button>
           </div>
         </DetailModal>
