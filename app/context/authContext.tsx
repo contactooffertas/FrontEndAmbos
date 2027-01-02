@@ -35,6 +35,7 @@ export interface AuthUser {
   avatar?:              string;
   businessId?:          string;
   adminCommerce?:       boolean;
+  temporaryPasswordActive?: boolean;
   notificationsEnabled: boolean;
   productAlerts?: boolean;
   locationEnabled:      boolean;
@@ -207,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role:                 u.role,
         avatar:               u.avatar,
         businessId:           u.businessId,
+        temporaryPasswordActive: u.temporaryPasswordActive === true,
         notificationsEnabled: u.notificationsEnabled ?? false,
         locationEnabled:      u.locationEnabled      ?? false,
         lat:                  u.lat,

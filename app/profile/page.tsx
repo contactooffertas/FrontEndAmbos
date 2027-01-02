@@ -330,6 +330,9 @@ export default function ProfilePage() {
   const [avatarLoading,  setAvatarLoading]  = useState(false);
   const [profileName,    setProfileName]    = useState("");
   const [profileEmail,   setProfileEmail]   = useState("");
+  const [profileWhatsapp,setProfileWhatsapp]=useState("");
+  const [profileAddress,setProfileAddress]=useState("");
+  const [acceptClientTerms,setAcceptClientTerms]=useState(false);
   const [profileSaving,  setProfileSaving]  = useState(false);
   const [currentPwd,     setCurrentPwd]     = useState("");
   const [newPwd,         setNewPwd]         = useState("");
@@ -382,7 +385,7 @@ export default function ProfilePage() {
     setStatsLoading(true);
     fetch(`${API}/user/profile`, { headers:{ Authorization:`Bearer ${token}` } })
       .then(r => { const ct = r.headers.get("content-type")||""; if (!ct.includes("application/json")) throw new Error("HTML"); return r.json(); })
-      .then(data => { if (data.stats) setStats(data.stats); if (data.name) setProfileName(data.name); if (data.email) setProfileEmail(data.email); if (data.avatar && data.avatar !== user.avatar) updateUser({ avatar: data.avatar }); })
+      .then(data => { if (data.stats) setStats(data.stats); if (data.name) setProfileName(data.name); if (data.email) setProfileEmail(data.email); setProfileWhatsapp(data.whatsapp || ""); setProfileAddress(data.contactAddress || ""); if (data.avatar && data.avatar !== user.avatar) updateUser({ avatar: data.avatar }); })
       .catch(err => console.warn("[profile] Stats:", err.message))
       .finally(() => setStatsLoading(false));
   }, [user?.id]);
@@ -708,7 +711,7 @@ export default function ProfilePage() {
     const Swal = (await import("sweetalert2")).default;
     setProfileSaving(true);
     try {
-      const res = await fetch(`${API}/user/update`, { method:"PUT", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${getToken()}` }, body:JSON.stringify({ name:profileName, email:profileEmail }) });
+      const res = await fetch(`${API}/user/update`, { method:"PUT", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${getToken()}` }, body:JSON.stringify({ name:profileName, email:profileEmail, whatsapp:profileWhatsapp, contactAddress:profileAddress }) });
       const data = await res.json(); if (!res.ok) throw new Error(data.message||"Error");
       updateUser({ name:data.user.name, email:data.user.email });
       Swal.fire({ icon:"success", title:"Datos guardados", timer:1500, showConfirmButton:false, toast:true, position:"top-end" });
@@ -722,9 +725,10 @@ export default function ProfilePage() {
     if (newPwd.length < 6)    { Swal.fire({ icon:"warning", title:"Mínimo 6 caracteres" }); return; }
     setPwdSaving(true);
     try {
-      const res = await fetch(`${API}/user/change-password`, { method:"PUT", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${getToken()}` }, body:JSON.stringify({ currentPassword:currentPwd, newPassword:newPwd }) });
+      const res = await fetch(`${API}/user/change-password`, { method:"PUT", headers:{ "Content-Type":"application/json", Authorization:`Bearer ${getToken()}` }, body:JSON.stringify({ currentPassword:currentPwd, newPassword:newPwd, terminosAceptados:acceptClientTerms }) });
       const data = await res.json(); if (!res.ok) throw new Error(data.message||"Error");
       setCurrentPwd(""); setNewPwd(""); setConfirmPwd("");
+      if(data.relogin){await Swal.fire({icon:"success",title:"Ya tenés tu propia contraseña",text:"La clave temporal quedó desactivada. Volvé a ingresar con tu nueva contraseña."});logout();router.push("/login");return;}
       Swal.fire({ icon:"success", title:"Contraseña actualizada", timer:1800, showConfirmButton:false, toast:true, position:"top-end" });
     } catch(err:any) { Swal.fire({ icon:"error", title:err.message }); } finally { setPwdSaving(false); }
   };
@@ -1226,6 +1230,8 @@ export default function ProfilePage() {
                 <div className="profile-form-grid">
                   <div className="profile-field"><label>Nombre</label><input value={profileName} onChange={e=>setProfileName(e.target.value)} required/></div>
                   <div className="profile-field"><label>Email</label><input type="email" value={profileEmail} onChange={e=>setProfileEmail(e.target.value)} required/></div>
+                  <div className="profile-field"><label>WhatsApp (opcional)</label><input type="tel" autoComplete="tel" value={profileWhatsapp} onChange={e=>setProfileWhatsapp(e.target.value)}/></div>
+                  <div className="profile-field"><label>Dirección de contacto (opcional)</label><input autoComplete="street-address" maxLength={250} value={profileAddress} onChange={e=>setProfileAddress(e.target.value)}/></div>
                 </div>
                 <button type="submit" className="btn btn-primary profile-save-btn" disabled={profileSaving}><Save size={15} strokeWidth={1.75}/>{profileSaving?"Guardando...":"Guardar cambios"}</button>
               </form>
@@ -1234,6 +1240,7 @@ export default function ProfilePage() {
             <div className="profile-card">
               <h3><KeyRound size={15} strokeWidth={1.75}/> Seguridad</h3>
               <form className="profile-form" onSubmit={handleChangePassword}>
+                {user.temporaryPasswordActive&&<div style={{background:"#fff4e7",color:"#92400e",padding:14,borderRadius:12,lineHeight:1.5}}><strong>Cuenta con contraseña temporal</strong><p>Cuando el titular esté listo, elegí una contraseña personal de al menos 10 caracteres. La clave anterior dejará de funcionar y ya no será visible en administración.</p><label style={{display:"flex",alignItems:"flex-start",gap:8}}><input type="checkbox" checked={acceptClientTerms} onChange={e=>setAcceptClientTerms(e.target.checked)}/><span>Como titular, acepto los <Link href="/terminos">Términos y Condiciones</Link>.</span></label></div>}
                 <div className="profile-form-grid profile-form-grid-3">
                   <PasswordField name="currentPwd" label="Contraseña actual" value={currentPwd} change={setCurrentPwd}/>
                   <PasswordField name="newPwd" label="Nueva contraseña" value={newPwd} change={setNewPwd}/>

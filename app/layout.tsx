@@ -20,6 +20,9 @@ const SITE = 'https://www.rosariomarket.com.ar';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   applicationName: 'Rosario Market',
+  manifest: '/manifest.json',
+  appleWebApp: { capable: true, title: 'Rosario Market', statusBarStyle: 'default' },
+  icons: { apple: '/assets/offerton.png' },
   title: {
     default: 'Rosario Market | Negocios, productos y ofertas en Rosario',
     template: '%s | Rosario Market',
