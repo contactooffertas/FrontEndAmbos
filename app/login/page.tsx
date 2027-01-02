@@ -12,6 +12,7 @@ import {
   Store,
   Loader2,
   Lock,
+  Eye, EyeOff,
 } from "lucide-react";
 
 export default function LoginPage() {
@@ -19,6 +20,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword,setShowPassword]=useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
@@ -70,9 +72,8 @@ export default function LoginPage() {
         await Swal.fire({
           icon: "success",
           title: "¡Bienvenido!",
-          text: result.message,
-          timer: 1500,
-          showConfirmButton: false,
+          text: storedUser?.temporaryPasswordActive ? "Ingresaste con una clave temporal. Cuando el titular tome el control, puede cambiarla en Mi cuenta > Seguridad." : result.message,
+          ...(storedUser?.temporaryPasswordActive ? {confirmButtonText:"Continuar",showConfirmButton:true} : {timer:1500,showConfirmButton:false}),
         });
         const postLoginRedirect = localStorage.getItem("post_login_redirect");
         if (postLoginRedirect) localStorage.removeItem("post_login_redirect");
@@ -183,15 +184,18 @@ export default function LoginPage() {
 
           <div className="form-group">
             <label htmlFor="password">Contraseña</label>
+            <div style={{position:"relative"}}>
             <input
               id="password"
-              type="password"
+              type={showPassword?"text":"password"}
               autoComplete="current-password"
               className={`form-control ${errors.password ? "error" : ""}`}
               placeholder="Tu contraseña"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              style={{paddingRight:52}}
             />
+            <button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?"Ocultar contraseña":"Mostrar contraseña"} aria-pressed={showPassword} style={{position:"absolute",right:6,top:"50%",transform:"translateY(-50%)",width:44,height:44,display:"grid",placeItems:"center",background:"transparent",color:"#123a5a",border:0,cursor:"pointer"}}>{showPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div>
             {errors.password && <span className="form-error">{errors.password}</span>}
           </div>
 

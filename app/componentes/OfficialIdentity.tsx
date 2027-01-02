@@ -4,7 +4,7 @@ import {ShieldCheck,Store,MessageCircle} from "lucide-react";
 import {useAdminContact,useCertifiedIdentity} from "../context/AdminContactContext";
 import css from "./OfficialIdentity.module.css";
 
-export const OFFICIAL_NAME="Rosario Market - Oficial";
+export const OFFICIAL_NAME="Rosario Market";
 export const OFFICIAL_LOGO="/assets/navbarbolsa.png";
 export function useOfficialBusiness(businessId?:string|null){
   const officialId=useAdminContact();
@@ -51,7 +51,7 @@ export function OfficialStoreSpotlight(){
 export function OfficialNavLink(){
   const id=useAdminContact();
   if(!id)return null;
-  return <Link href={"/negocio/"+id} className={"category-item "+css.navOfficial} aria-label="Tienda oficial de Rosario Market" title="Rosario Market - Oficial"><ShieldCheck size={25} aria-hidden="true"/><span>Oficial</span></Link>;
+  return <Link href={"/negocio/"+id} className={"category-item "+css.navOfficial} aria-label="Tienda oficial de Rosario Market" title="Rosario Market"><ShieldCheck size={25} aria-hidden="true"/><span>Oficial</span></Link>;
 }
 export function isOfficialSearch(query:string){
   const normal=query.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();

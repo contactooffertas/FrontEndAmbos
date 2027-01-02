@@ -17,6 +17,8 @@ export default function RegisterPage() {
   const [form, setForm] = useState({
     name:     "",
     email:    "",
+    whatsapp: "",
+    contactAddress: "",
     password: "",
     confirm:  "",
     role:     "user",
@@ -80,6 +82,8 @@ export default function RegisterPage() {
         body: JSON.stringify({
           name:              form.name,
           email:             form.email,
+          whatsapp:          form.whatsapp,
+          contactAddress:    form.contactAddress,
           password:          form.password,
           role:              ["service","lodging","courier"].includes(form.role) ? "user" : form.role,
           terminosAceptados: true,
@@ -180,6 +184,8 @@ export default function RegisterPage() {
             {errors.email && <span className="form-error">{errors.email}</span>}
           </div>
 
+          <div className="form-group"><label htmlFor="whatsapp">WhatsApp (opcional)</label><input id="whatsapp" type="tel" autoComplete="tel" className="form-control" placeholder="+54 9 341..." value={form.whatsapp} onChange={e=>set("whatsapp",e.target.value)} /></div>
+          <div className="form-group"><label htmlFor="contactAddress">Dirección de contacto (opcional)</label><input id="contactAddress" autoComplete="street-address" className="form-control" value={form.contactAddress} onChange={e=>set("contactAddress",e.target.value)} maxLength={250}/></div>
           {/* Contraseñas */}
           <div className="form-row">
             <div className="form-group" style={{ position: "relative" }}>

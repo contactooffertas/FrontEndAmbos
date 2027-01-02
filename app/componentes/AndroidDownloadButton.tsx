@@ -51,13 +51,15 @@ export default function AndroidDownloadButton() {
   const [latest, setLatest] = useState<AppVersion | null>(null);
   const [playUpdate,setPlayUpdate] = useState(false);
   const [ua, setUa] = useState("");
+  const [apple,setApple]=useState(false);
+  const [standalone,setStandalone]=useState(false);
 
   useEffect(() => {
     const ctrl = new AbortController();
     const onUpdate = () => setPlayUpdate(true);
     window.addEventListener("rm-play-update",onUpdate);
     const checkListing = () => {
-      if (document.hidden || !initiallyTesting) return;
+      if (document.hidden || !initiallyTesting || /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)) return;
       fetch("/api/android-release", {signal:ctrl.signal,credentials:"omit",cache:"no-store"})
         .then(r => r.ok ? r.json() : null)
         .then(data => {
@@ -72,6 +74,8 @@ export default function AndroidDownloadButton() {
     const timer = window.setInterval(checkListing, 15*60*1000);
     document.addEventListener("visibilitychange",checkListing);
     setUa(navigator.userAgent || "");
+    setApple(/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1));
+    setStandalone(window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & {standalone?:boolean}).standalone===true);
     const actions = document.querySelector(".navbar-actions");
     setTarget(actions);
 
@@ -94,18 +98,18 @@ export default function AndroidDownloadButton() {
   const insideAndroidApp = !!nativeVersion || /;\s*wv\)/i.test(ua) || /\bwv\b/i.test(ua);
   const hasUpdate = playUpdate || !!(nativeVersion && latest && compareVersions(latest.version, nativeVersion) > 0);
 
-  if (!target || (insideAndroidApp && !hasUpdate)) return null;
+  if (!target || (apple && standalone) || (insideAndroidApp && !hasUpdate)) return null;
 
   const isUpdate = insideAndroidApp && hasUpdate;
-  const ask = testing && !isUpdate;
-  const label = isUpdate ? "Actualizar Rosario Market" : ask ? "¿Querés ser tester?" : "Descargar Rosario Market para Android";
+  const ask = !apple && testing && !isUpdate;
+  const label = apple ? "Instalar Rosario Market en iPhone o iPad" : isUpdate ? "Actualizar Rosario Market" : ask ? "¿Querés ser tester?" : "Descargar Rosario Market para Android";
   const action = { display: "block", padding: "13px 10px", borderRadius: 12, textAlign: "center" as const, fontWeight: 700, textDecoration: "none" };
   return <>
     {createPortal(
-      <a id="rosario-market-apk-action" href={ask ? (GROUP || WHATSAPP) : STORE}
-        aria-label={label} title={label} aria-haspopup={ask ? "dialog" : undefined}
+      <a id="rosario-market-apk-action" href={apple ? "https://support.apple.com/es-lamr/guide/iphone/iphea86e5236/ios" : ask ? (GROUP || WHATSAPP) : STORE}
+        aria-label={label} title={label} aria-haspopup={ask || apple ? "dialog" : undefined}
         onClick={e => {
-          if (ask && dialog.current?.showModal) {
+          if ((ask || apple) && dialog.current?.showModal) {
             e.preventDefault();
             dialog.current.showModal();
           } else {
@@ -116,6 +120,15 @@ export default function AndroidDownloadButton() {
       >
         {isUpdate ? <RefreshCw size={18} /> : <Download size={18} />}
       </a>, target)}
+    {apple && createPortal(
+      <dialog ref={dialog} aria-labelledby="rm-ios-title" id="rm-ios-dialog" style={{margin:"auto",padding:24,border:0,borderRadius:20,background:"white",color:"#123a5a",width:"min(390px, 92vw)",boxSizing:"border-box",maxHeight:"90dvh",overflowY:"auto",lineHeight:1.5}}>
+        <style>{`#rm-ios-dialog::backdrop{background:rgba(7,25,45,.66)}`}</style>
+        <img src="/assets/offerton.png" width={58} height={58} alt="" style={{borderRadius:14}}/>
+        <h2 id="rm-ios-title" style={{fontSize:24,fontWeight:800,margin:"12px 0"}}>Instalá Rosario Market en iPhone</h2>
+        <p>Usá la app web directamente desde tu pantalla de inicio, sin pasar por Google Play.</p>
+        <ol style={{paddingLeft:22,display:"grid",gap:10,margin:"16px 0"}}><li>Abrí Rosario Market en Safari.</li><li>Tocá el botón Compartir (o el menú de página).</li><li>Elegí <strong>Agregar a inicio</strong>.</li><li>Si aparece, activá <strong>Abrir como app web</strong> y tocá Agregar.</li></ol>
+        <button type="button" onClick={()=>dialog.current?.close()} style={{...action,width:"100%",background:"#f97316",color:"#123a5a",border:0,cursor:"pointer"}}>Entendido</button>
+      </dialog>,document.body)}
     {ask && createPortal(
       <dialog ref={dialog} aria-labelledby="rm-test-title" id="rm-test-dialog"
         style={{ margin:"auto", padding:24, border:0, borderRadius:20, background:"white", color:"#123a5a", width:"min(390px, 92vw)", boxSizing:"border-box", maxHeight:"90dvh", overflowY:"auto", lineHeight:1.45 }}>

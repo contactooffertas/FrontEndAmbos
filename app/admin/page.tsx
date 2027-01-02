@@ -1,4 +1,5 @@
 'use client';
+import AdminClients from '../componentes/AdminClients';
 import MarketImage from "../componentes/MarketImage";
 import { LicenseAdmin } from "../servicios/License";
 
@@ -63,7 +64,7 @@ async function panelRequest(path:string,opts:RequestInit={}){
 function apiFetch(path:string,opts?:RequestInit){return panelRequest('/admin'+path,opts)}
 function apiDirectFetch(path:string,opts?:RequestInit){return panelRequest(path,opts)}
 
-type Tab = 'campaigns' | 'identities' | 'dashboard' | 'videos' | 'funnel' | 'search-dictionary' | 'users' | 'businesses' | 'featured-biz' | 'featured-products' | 'reports' | 'product-reviews' | 'subscribers' | 'announcements' | 'business-appeals' | 'delivery-review';
+type Tab = 'clients' | 'campaigns' | 'identities' | 'dashboard' | 'videos' | 'funnel' | 'search-dictionary' | 'users' | 'businesses' | 'featured-biz' | 'featured-products' | 'reports' | 'product-reviews' | 'subscribers' | 'announcements' | 'business-appeals' | 'delivery-review';
 
 interface DeliveryReviewRow { _id: string; businessName?: string; shippedAt?: string; deliveryReviewRequestedAt?: string; deliveryReviewReason?: string; user?: { name?: string; email?: string }; businessId?: { name?: string; phone?: string }; }
 
@@ -659,6 +660,7 @@ export default function AdminPage() {
     { id: 'funnel',           icon: BarChart3,          label: 'Cookies y leads' },
     { id: 'search-dictionary',icon: Search,             label: 'Buscador / Categorías' },
     { id: 'users',            icon: Users,             label: 'Usuarios' },
+    ...(user.adminCommerce ? [{id:'clients' as const,icon:Users,label:'Mis clientes'}] : []),
     { id: 'businesses',       icon: Store,             label: 'Negocios' },
     { id: 'identities',       icon: ShieldCheck,       label: 'Perfiles oficiales' },
     { id: 'subscribers',      icon: BadgeDollarSign,   label: 'Suscriptores',      badge: expiringSubscribers },
@@ -720,6 +722,7 @@ export default function AdminPage() {
               {tab === 'videos' && 'Moderación de videos'}{tab === 'funnel' && 'Cookies y leads'}
               {tab === 'search-dictionary' && 'Buscador y Categorías'}
               {tab === 'users' && 'Usuarios'}
+          {tab === 'clients' && 'Mis clientes'}
               {tab === 'businesses' && 'Negocios'}
               {tab === 'identities' && 'Perfiles oficiales'}
               {tab === 'subscribers' && 'Suscriptores'}
@@ -834,6 +837,7 @@ export default function AdminPage() {
           </div>
         )}
 
+        {tab==='clients' && user.adminCommerce && <div className="adm-content"><AdminClients request={apiFetch}/></div>}
         {/* ════ USUARIOS ════ */}
         {tab === 'users' && (
           <div className="adm-content">
