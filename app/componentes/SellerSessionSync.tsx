@@ -1,68 +1,57 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
 import { useAuth } from "../context/authContext";
 
-const API = "https://new-backend-lovat.vercel.app/api";
+const API = process.env.NEXT_PUBLIC_API_URL || "https://new-backend-lovat.vercel.app/api";
 
-/**
- * Mantiene la identidad comercial de la sesión alineada con el negocio real.
- *
- * Un usuario puede registrarse como comprador y crear su negocio después.
- * El navbar históricamente decide su menú usando user.role, que puede quedar
- * persistido como "user" en localStorage aunque el negocio ya exista.
- *
- * Esta sincronización es deliberadamente frontend-only: no cambia permisos ni
- * escribe el rol en el backend. Solo completa la sesión local cuando el backend
- * confirma que el usuario autenticado es dueño de un negocio.
- */
+/** Refresh permissions without resetting drafts or requiring a new login after promotion. */
 export default function SellerSessionSync() {
-  const { user, updateUser } = useAuth();
-  const pathname = usePathname();
-  const lastCheckedKey = useRef<string>("");
-
+  const { user, updateUser, logout } = useAuth();
+  const logoutRef = useRef(logout);
+  logoutRef.current = logout;
+  const userId = user?.id;
   useEffect(() => {
-    if (!user || user.role === "admin") return;
-
+    if (!userId) return;
     const token = localStorage.getItem("marketplace_token");
     if (!token) return;
-
-    // Volvemos a comprobar al navegar. Es importante para el caso:
-    // comprador -> /negocio -> crea negocio -> navega a otra sección.
-    const key = `${user.id}:${pathname}`;
-    if (lastCheckedKey.current === key) return;
-    lastCheckedKey.current = key;
-
-    let cancelled = false;
-
-    fetch(`${API}/business/my-business`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    })
-      .then(async (res) => {
-        if (!res.ok) return null;
-        return res.json();
-      })
-      .then((business) => {
-        if (cancelled || !business?._id) return;
-
-        // Si la sesión ya está completa no escribimos de nuevo.
-        if (user.role === "seller" && user.businessId === business._id) return;
-
-        updateUser({
-          role: "seller",
-          businessId: business._id,
+    const controller = new AbortController();
+    let pending = false;
+    let lastChecked = 0;
+    const refresh = async (force = false) => {
+      if (pending || controller.signal.aborted || (!force && Date.now() - lastChecked < 30000)) return;
+      pending = true;
+      try {
+        const res = await fetch(`${API}/auth/session`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store", signal: controller.signal,
         });
-      })
-      .catch(() => {
-        // La comprobación no debe bloquear ni romper la navegación.
-      });
-
-    return () => {
-      cancelled = true;
+        if (controller.signal.aborted || localStorage.getItem("marketplace_token") !== token) return;
+        if (res.status === 401) { void logoutRef.current(); return; }
+        if (!res.ok) return; // Temporary network failures must not clear session or form fields.
+        const account = await res.json();
+        if (controller.signal.aborted || account.id !== userId || localStorage.getItem("marketplace_token") !== token) return;
+        if (!["user", "seller", "admin"].includes(account.role)) return;
+        // Old businesses created before role persistence remain accessible to their owners.
+        const role = account.role === "user" && account.businessId ? "seller" : account.role;
+        updateUser({ role, businessId: account.businessId || undefined, temporaryPasswordActive: account.temporaryPasswordActive === true });
+        lastChecked = Date.now();
+      } catch { /* retry on focus or next refresh */ }
+      finally { pending = false; }
     };
-  }, [user, pathname, updateUser]);
-
+    const onFocus = () => { if (document.visibilityState === "visible") void refresh(); };
+    const onBusiness = () => { void refresh(true); };
+    void refresh(true);
+    const interval = window.setInterval(onFocus, 60000);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    window.addEventListener("rm-business-updated", onBusiness);
+    return () => {
+      controller.abort(); clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+      window.removeEventListener("rm-business-updated", onBusiness);
+    };
+  }, [userId, updateUser]);
   return null;
 }

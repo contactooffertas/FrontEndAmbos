@@ -2,7 +2,7 @@
 // context/AuthContext.tsx
 
 import React, {
-  createContext, useContext, useState, useEffect, useRef, ReactNode,
+  createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode,
 } from "react";
 
 import {browserChatPushStatus,syncBrowserChatPush,registerCommercialBrowserPush,type BrowserChatPushStatus} from "../lib/browserChatPush";
@@ -177,14 +177,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     else   localStorage.removeItem("marketplace_user");
   };
 
-  const updateUser = (data: Partial<AuthUser>) => {
+  const updateUser = useCallback((data: Partial<AuthUser>) => {
     setUser(prev => {
-      if (!prev) return prev;
+      if (!prev || Object.entries(data).every(([key, value]) => prev[key as keyof AuthUser] === value)) return prev;
       const updated = { ...prev, ...data };
       localStorage.setItem("marketplace_user", JSON.stringify(updated));
       return updated;
     });
-  };
+  }, []);
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   const login = async (email: string, password: string) => {
